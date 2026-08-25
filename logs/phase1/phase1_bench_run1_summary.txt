@@ -1,0 +1,21 @@
+Phase 1 Benchmark Summary
+
+[A] exit=0 samples=200 camera_fps=28.471 output_fps=28.471 cpu_mean_pct=6.655
+  preprocess_ms: P50=0.757 P95=0.801
+  queue_wait_ms: P50=0.071 P95=0.077
+  inference_ms: P50=27.789 P95=28.834
+  postprocess_ms: P50=1.174 P95=1.225
+  end_to_end_ms: P50=62.427 P95=63.403
+  frame_age_ms: P50=30.021 P95=31.105
+  max_queued=0 overwritten=0
+[B] exit=0 samples=200 camera_fps=28.566 output_fps=28.566 cpu_mean_pct=3.613
+  preprocess_ms: P50=1.909 P95=2.433
+  queue_wait_ms: P50=0.061 P95=0.067
+  inference_ms: P50=27.851 P95=28.990
+  postprocess_ms: P50=1.091 P95=1.191
+  end_to_end_ms: P50=62.372 P95=63.605
+  frame_age_ms: P50=31.145 P95=32.390
+  max_queued=0 overwritten=0
+
+RESULT=PASS
+REASON=RGA 预处理耗时或 CPU 占用有稳定收益，且 Latest Frame 的 P95 Frame Age 未恶化

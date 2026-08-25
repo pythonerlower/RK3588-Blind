@@ -1,0 +1,287 @@
+#include "yolov5threadpool.h"
+
+#include <algorithm>
+#include <iostream>
+#include <limits>
+#include <new>
+#include <system_error>
+
+#include <pthread.h>
+#include <sched.h>
+
+namespace {
+constexpr int32_t kRk3588NpuCoreCount = 3;
+constexpr int32_t kAffinityCoreCount = 4;
+}  // namespace
+
+const char *QueuePolicyName(QueuePolicy policy)
+{
+    switch (policy) {
+    case QueuePolicy::kFifo: return "fifo";
+    case QueuePolicy::kLatest: return "latest";
+    }
+    return "unknown";
+}
+
+bool ParseQueuePolicy(const std::string &value, QueuePolicy *policy)
+{
+    if (policy == nullptr) return false;
+    if (value == "fifo") {
+        *policy = QueuePolicy::kFifo;
+        return true;
+    }
+    if (value == "latest") {
+        *policy = QueuePolicy::kLatest;
+        return true;
+    }
+    return false;
+}
+
+Yolov5ThreadPool::Yolov5ThreadPool()
+    : core_num_(0), policy_(QueuePolicy::kLatest), round_robin_idx_(0U),
+      task_id_gen_(0), stopped_(true)
+{
+}
+
+Yolov5ThreadPool::~Yolov5ThreadPool()
+{
+    Stop();
+}
+
+bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
+                           QueuePolicy policy)
+{
+    if (!workers_.empty() || !stopped_.load(std::memory_order_acquire)) {
+        std::cerr << "[ERROR] 线程池重复初始化" << std::endl;
+        return false;
+    }
+    if (model_path.empty() || core_num <= 0) {
+        std::cerr << "[ERROR] 线程池初始化参数非法: model_path_empty="
+                  << model_path.empty() << ", core_num=" << core_num << std::endl;
+        return false;
+    }
+
+    core_num_ = std::min(core_num, kRk3588NpuCoreCount);
+    policy_ = policy;
+    try {
+        // worker 数量初始化后固定；预留空间避免线程启动后 push_back 再分配失败。
+        workers_.reserve(static_cast<size_t>(core_num_));
+    } catch (const std::bad_alloc &error) {
+        std::cerr << "[ERROR] 预留 worker 容器失败: workers=" << core_num_
+                  << ", detail=" << error.what() << std::endl;
+        core_num_ = 0;
+        return false;
+    }
+    stopped_.store(false, std::memory_order_release);
+    std::cout << "[INFO] 初始化推理线程池: workers=" << core_num_
+              << ", queue_policy=" << QueuePolicyName(policy_) << std::endl;
+
+    for (int32_t index = 0; index < core_num_; ++index) {
+        Worker *worker = new (std::nothrow) Worker();
+        if (worker == nullptr) {
+            std::cerr << "[ERROR] 分配 worker 失败: index=" << index << std::endl;
+            Stop();
+            return false;
+        }
+        worker->core_id = index;
+        worker->model = new (std::nothrow) Yolov5Model();
+        if (worker->model == nullptr || !worker->model->InitWithCoreId(model_path, index)) {
+            std::cerr << "[ERROR] 初始化 NPU worker 失败: index=" << index << std::endl;
+            delete worker->model;
+            delete worker;
+            Stop();
+            return false;
+        }
+        worker->running.store(true, std::memory_order_release);
+        try {
+            worker->thread = std::thread(&Yolov5ThreadPool::WorkerLoop, this, worker);
+        } catch (const std::system_error &error) {
+            std::cerr << "[ERROR] 创建 worker 线程失败: index=" << index
+                      << ", detail=" << error.what() << std::endl;
+            delete worker->model;
+            delete worker;
+            Stop();
+            return false;
+        }
+        workers_.push_back(worker);
+
+        cpu_set_t cpu_set;
+        CPU_ZERO(&cpu_set);
+        CPU_SET(index % kAffinityCoreCount, &cpu_set);
+        const int affinity_result = pthread_setaffinity_np(
+            worker->thread.native_handle(), sizeof(cpu_set_t), &cpu_set);
+        if (affinity_result != 0) {
+            std::cerr << "[WARN] 设置 worker CPU 亲和性失败: worker=" << index
+                      << ", error=" << affinity_result << std::endl;
+        }
+    }
+    return true;
+}
+
+bool Yolov5ThreadPool::SubmitTask(
+    std::vector<unsigned char> &&input_data, int32_t input_size,
+    uint64_t frame_id, PipelineClock::time_point capture_timestamp,
+    InferenceCallback callback)
+{
+    if (stopped_.load(std::memory_order_acquire) || workers_.empty()) {
+        std::cerr << "[ERROR] 线程池未运行，拒绝 frame_id=" << frame_id << std::endl;
+        return false;
+    }
+    if (input_size <= 0 || static_cast<size_t>(input_size) != input_data.size() || !callback) {
+        std::cerr << "[ERROR] 推理任务参数非法: frame_id=" << frame_id
+                  << ", input_size=" << input_size
+                  << ", buffer_size=" << input_data.size() << std::endl;
+        return false;
+    }
+
+    InferenceTask task;
+    task.task_id = task_id_gen_.fetch_add(1, std::memory_order_relaxed);
+    task.frame_id = frame_id;
+    task.input_data = std::move(input_data);
+    task.input_size = input_size;
+    task.capture_timestamp = capture_timestamp;
+    task.submitted_timestamp = PipelineClock::now();
+    task.callback = std::move(callback);
+
+    bool accepted = false;
+    if (policy_ == QueuePolicy::kLatest) {
+        accepted = latest_slot_.Push(std::move(task));
+    } else {
+        const uint32_t worker_index = round_robin_idx_.fetch_add(1U, std::memory_order_relaxed) %
+                                      static_cast<uint32_t>(core_num_);
+        Worker *worker = workers_[worker_index];
+        {
+            std::lock_guard<std::mutex> lock(worker->mutex);
+            if (worker->task_queue.size() >= kMaxFifoDepthPerWorker) {
+                fifo_dropped_.fetch_add(1U, std::memory_order_relaxed);
+                return false;
+            }
+            try {
+                worker->task_queue.push(std::move(task));
+            } catch (const std::bad_alloc &error) {
+                fifo_dropped_.fetch_add(1U, std::memory_order_relaxed);
+                std::cerr << "[ERROR] FIFO 入队内存分配失败: frame_id=" << frame_id
+                          << ", worker=" << worker_index
+                          << ", detail=" << error.what() << std::endl;
+                return false;
+            }
+            accepted = true;
+        }
+        worker->condition.notify_one();
+    }
+
+    if (accepted) submitted_.fetch_add(1U, std::memory_order_relaxed);
+    return accepted;
+}
+
+bool Yolov5ThreadPool::PopFifoTask(Worker *worker, InferenceTask *task)
+{
+    if (worker == nullptr || task == nullptr) return false;
+    std::unique_lock<std::mutex> lock(worker->mutex);
+    worker->condition.wait(lock, [worker] {
+        return !worker->task_queue.empty() || !worker->running.load(std::memory_order_acquire);
+    });
+    if (worker->task_queue.empty()) return false;
+    *task = std::move(worker->task_queue.front());
+    worker->task_queue.pop();
+    return true;
+}
+
+void Yolov5ThreadPool::WorkerLoop(Worker *worker)
+{
+    if (worker == nullptr || worker->model == nullptr) {
+        std::cerr << "[ERROR] worker 上下文为空" << std::endl;
+        return;
+    }
+    while (worker->running.load(std::memory_order_acquire)) {
+        InferenceTask task;
+        const bool has_task = policy_ == QueuePolicy::kLatest
+                                  ? latest_slot_.WaitPop(&task)
+                                  : PopFifoTask(worker, &task);
+        if (!has_task) {
+            if (!worker->running.load(std::memory_order_acquire) ||
+                stopped_.load(std::memory_order_acquire)) break;
+            continue;
+        }
+
+        InferenceTiming timing;
+        timing.task_id = task.task_id;
+        timing.frame_id = task.frame_id;
+        timing.capture_timestamp = task.capture_timestamp;
+        timing.submitted_timestamp = task.submitted_timestamp;
+        timing.inference_start_timestamp = PipelineClock::now();
+
+        std::vector<std::vector<int8_t>> outputs;
+        const bool success = worker->model->Inference(
+            0, static_cast<void *>(task.input_data.data()), task.input_size, outputs);
+        timing.result_timestamp = PipelineClock::now();
+
+        const int64_t inference_us = std::chrono::duration_cast<std::chrono::microseconds>(
+            timing.result_timestamp - timing.inference_start_timestamp).count();
+        worker->processed_tasks.fetch_add(1U, std::memory_order_relaxed);
+        worker->total_time_us.fetch_add(inference_us, std::memory_order_relaxed);
+        if (!success) {
+            inference_failures_.fetch_add(1U, std::memory_order_relaxed);
+            std::cerr << "[ERROR] NPU 推理失败: worker=" << worker->core_id
+                      << ", frame_id=" << task.frame_id << std::endl;
+            continue;
+        }
+        completed_.fetch_add(1U, std::memory_order_relaxed);
+        if (task.callback) task.callback(timing, outputs);
+    }
+}
+
+Yolov5Model *Yolov5ThreadPool::GetFirstModel() const
+{
+    return workers_.empty() || workers_.front() == nullptr ? nullptr : workers_.front()->model;
+}
+
+void Yolov5ThreadPool::GetPerformanceStats(std::vector<int> &task_counts,
+                                           std::vector<float> &avg_times) const
+{
+    task_counts.clear();
+    avg_times.clear();
+    for (const Worker *worker : workers_) {
+        const uint64_t count = worker->processed_tasks.load(std::memory_order_relaxed);
+        const int64_t total_time = worker->total_time_us.load(std::memory_order_relaxed);
+        task_counts.push_back(count > static_cast<uint64_t>(std::numeric_limits<int>::max())
+                                  ? std::numeric_limits<int>::max() : static_cast<int>(count));
+        avg_times.push_back(count == 0U ? 0.0F : static_cast<float>(total_time) / count);
+    }
+}
+
+ThreadPoolStats Yolov5ThreadPool::GetStats() const
+{
+    ThreadPoolStats stats;
+    stats.submitted = submitted_.load(std::memory_order_relaxed);
+    stats.completed = completed_.load(std::memory_order_relaxed);
+    stats.inference_failures = inference_failures_.load(std::memory_order_relaxed);
+    stats.overwritten = latest_slot_.OverwrittenCount();
+    stats.fifo_dropped = fifo_dropped_.load(std::memory_order_relaxed);
+    if (policy_ == QueuePolicy::kLatest) {
+        stats.queued = latest_slot_.Size();
+    } else {
+        for (const Worker *worker : workers_) {
+            std::lock_guard<std::mutex> lock(worker->mutex);
+            stats.queued += worker->task_queue.size();
+        }
+    }
+    return stats;
+}
+
+void Yolov5ThreadPool::Stop()
+{
+    if (stopped_.exchange(true, std::memory_order_acq_rel)) return;
+    latest_slot_.Stop();
+    for (Worker *worker : workers_) {
+        worker->running.store(false, std::memory_order_release);
+        worker->condition.notify_all();
+    }
+    for (Worker *worker : workers_) {
+        if (worker->thread.joinable()) worker->thread.join();
+        delete worker->model;
+        delete worker;
+    }
+    workers_.clear();
+    core_num_ = 0;
+}

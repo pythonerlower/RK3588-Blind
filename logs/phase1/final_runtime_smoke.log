@@ -1,0 +1,128 @@
+[INFO] RK3588 Phase 1 启动 model=/home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn workers=3 preprocess=rga queue=latest display=0 audio=0 video_output=0 duration_s=3
+[INFO] 初始化推理线程池: workers=3, queue_policy=latest
+
+=== Yolov5Model::InitWithCoreId START (core_id=0) ===
+Initializing single context for worker 0
+Target NPU core: 0 (mask=1)
+Step 1: Calling rknn_init...
+✅ rknn_init SUCCESS, context=367240799056
+Step 2: Calling rknn_set_core_mask...
+✅ rknn_set_core_mask SUCCESS for worker 0
+Worker 0 model initialized
+Input size: 640x640x3
+=== Yolov5Model::InitWithCoreId END ===
+
+
+=== Yolov5Model::InitWithCoreId START (core_id=1) ===
+Initializing single context for worker 1
+Target NPU core: 1 (mask=2)
+Step 1: Calling rknn_init...
+✅ rknn_init SUCCESS, context=367241238912
+Step 2: Calling rknn_set_core_mask...
+✅ rknn_set_core_mask SUCCESS for worker 1
+Worker 1 model initialized
+Input size: 640x640x3
+=== Yolov5Model::InitWithCoreId END ===
+
+
+=== Yolov5Model::InitWithCoreId START (core_id=2) ===
+Initializing single context for worker 2
+Target NPU core: 2 (mask=4)
+Step 1: Calling rknn_init...
+✅ rknn_init SUCCESS, context=367251543632
+Step 2: Calling rknn_set_core_mask...
+✅ rknn_set_core_mask SUCCESS for worker 2
+Worker 2 model initialized
+Input size: 640x640x3
+=== Yolov5Model::InitWithCoreId END ===
+
+[ WARN:0] global ./modules/videoio/src/cap_gstreamer.cpp (1100) open OpenCV | GStreamer warning: Cannot query video position: status=0, value=-1, duration=-1
+Camera opened with GStreamer
+Resolution: [640 x 480] @ 30 FPS
+rga_api version 1.10.0_[8]
+🔍 Inference #1 on Context 0 (handle=367240799056)
+✅ Inference #1 completed on Context 0
+METRIC frame_id=0 capture_ms=0.377 preprocess_ms=2.995 queue_wait_ms=0.026 inference_ms=31.806 postprocess_ms=1.057 end_to_end_ms=37.065 frame_age_ms=36.688 detections=5 overwritten=0 queued=0
+METRIC frame_id=1 capture_ms=24.897 preprocess_ms=2.556 queue_wait_ms=0.070 inference_ms=37.253 postprocess_ms=0.936 end_to_end_ms=66.510 frame_age_ms=41.614 detections=5 overwritten=0 queued=0
+METRIC frame_id=2 capture_ms=30.011 preprocess_ms=2.169 queue_wait_ms=0.069 inference_ms=33.188 postprocess_ms=1.005 end_to_end_ms=66.583 frame_age_ms=36.572 detections=4 overwritten=0 queued=0
+METRIC frame_id=3 capture_ms=30.878 preprocess_ms=1.590 queue_wait_ms=0.022 inference_ms=26.414 postprocess_ms=1.150 end_to_end_ms=60.202 frame_age_ms=29.325 detections=6 overwritten=0 queued=0
+METRIC frame_id=4 capture_ms=30.906 preprocess_ms=2.375 queue_wait_ms=0.060 inference_ms=28.778 postprocess_ms=1.112 end_to_end_ms=63.443 frame_age_ms=32.537 detections=6 overwritten=0 queued=0
+METRIC frame_id=5 capture_ms=30.857 preprocess_ms=2.411 queue_wait_ms=0.065 inference_ms=28.152 postprocess_ms=1.126 end_to_end_ms=62.818 frame_age_ms=31.961 detections=6 overwritten=0 queued=0
+METRIC frame_id=6 capture_ms=30.709 preprocess_ms=2.387 queue_wait_ms=0.059 inference_ms=25.748 postprocess_ms=1.079 end_to_end_ms=60.189 frame_age_ms=29.480 detections=6 overwritten=0 queued=0
+METRIC frame_id=7 capture_ms=30.712 preprocess_ms=2.399 queue_wait_ms=0.060 inference_ms=29.050 postprocess_ms=1.054 end_to_end_ms=63.484 frame_age_ms=32.772 detections=6 overwritten=0 queued=0
+METRIC frame_id=8 capture_ms=30.855 preprocess_ms=2.388 queue_wait_ms=0.063 inference_ms=27.654 postprocess_ms=1.243 end_to_end_ms=62.414 frame_age_ms=31.559 detections=8 overwritten=0 queued=0
+METRIC frame_id=9 capture_ms=30.727 preprocess_ms=2.367 queue_wait_ms=0.022 inference_ms=25.906 postprocess_ms=1.271 end_to_end_ms=60.502 frame_age_ms=29.775 detections=8 overwritten=0 queued=0
+METRIC frame_id=10 capture_ms=30.857 preprocess_ms=2.457 queue_wait_ms=0.063 inference_ms=28.566 postprocess_ms=1.193 end_to_end_ms=63.373 frame_age_ms=32.516 detections=8 overwritten=0 queued=0
+METRIC frame_id=11 capture_ms=30.756 preprocess_ms=2.445 queue_wait_ms=0.065 inference_ms=28.003 postprocess_ms=1.197 end_to_end_ms=62.717 frame_age_ms=31.961 detections=7 overwritten=0 queued=0
+METRIC frame_id=12 capture_ms=30.647 preprocess_ms=2.362 queue_wait_ms=0.060 inference_ms=25.491 postprocess_ms=1.189 end_to_end_ms=60.008 frame_age_ms=29.361 detections=6 overwritten=0 queued=0
+METRIC frame_id=13 capture_ms=31.220 preprocess_ms=2.485 queue_wait_ms=0.063 inference_ms=28.763 postprocess_ms=1.193 end_to_end_ms=63.948 frame_age_ms=32.728 detections=7 overwritten=0 queued=0
+METRIC frame_id=14 capture_ms=30.296 preprocess_ms=2.251 queue_wait_ms=0.066 inference_ms=27.846 postprocess_ms=1.175 end_to_end_ms=61.890 frame_age_ms=31.595 detections=7 overwritten=0 queued=0
+METRIC frame_id=15 capture_ms=30.621 preprocess_ms=2.459 queue_wait_ms=0.062 inference_ms=25.926 postprocess_ms=1.182 end_to_end_ms=60.500 frame_age_ms=29.879 detections=7 overwritten=0 queued=0
+METRIC frame_id=16 capture_ms=31.344 preprocess_ms=2.462 queue_wait_ms=0.063 inference_ms=28.990 postprocess_ms=1.140 end_to_end_ms=64.227 frame_age_ms=32.883 detections=7 overwritten=0 queued=0
+METRIC frame_id=17 capture_ms=30.195 preprocess_ms=2.404 queue_wait_ms=0.067 inference_ms=27.777 postprocess_ms=1.141 end_to_end_ms=61.807 frame_age_ms=31.613 detections=7 overwritten=0 queued=0
+METRIC frame_id=18 capture_ms=30.774 preprocess_ms=2.436 queue_wait_ms=0.063 inference_ms=26.062 postprocess_ms=1.191 end_to_end_ms=60.746 frame_age_ms=29.972 detections=7 overwritten=0 queued=0
+METRIC frame_id=19 capture_ms=30.722 preprocess_ms=2.116 queue_wait_ms=0.059 inference_ms=28.741 postprocess_ms=1.156 end_to_end_ms=62.929 frame_age_ms=32.208 detections=7 overwritten=0 queued=0
+METRIC frame_id=20 capture_ms=31.248 preprocess_ms=2.244 queue_wait_ms=0.066 inference_ms=27.785 postprocess_ms=1.081 end_to_end_ms=62.631 frame_age_ms=31.383 detections=6 overwritten=0 queued=0
+METRIC frame_id=21 capture_ms=30.833 preprocess_ms=2.263 queue_wait_ms=0.060 inference_ms=26.292 postprocess_ms=1.098 end_to_end_ms=60.752 frame_age_ms=29.919 detections=7 overwritten=0 queued=0
+METRIC frame_id=22 capture_ms=30.976 preprocess_ms=2.411 queue_wait_ms=0.061 inference_ms=29.005 postprocess_ms=1.109 end_to_end_ms=63.771 frame_age_ms=32.795 detections=6 overwritten=0 queued=0
+METRIC frame_id=23 capture_ms=30.785 preprocess_ms=2.394 queue_wait_ms=0.062 inference_ms=27.908 postprocess_ms=1.058 end_to_end_ms=62.414 frame_age_ms=31.629 detections=5 overwritten=0 queued=0
+METRIC frame_id=24 capture_ms=30.729 preprocess_ms=2.337 queue_wait_ms=0.058 inference_ms=25.481 postprocess_ms=1.208 end_to_end_ms=60.021 frame_age_ms=29.292 detections=7 overwritten=0 queued=0
+METRIC frame_id=25 capture_ms=30.862 preprocess_ms=2.352 queue_wait_ms=0.060 inference_ms=28.461 postprocess_ms=1.224 end_to_end_ms=63.165 frame_age_ms=32.304 detections=8 overwritten=0 queued=0
+METRIC frame_id=26 capture_ms=30.812 preprocess_ms=2.412 queue_wait_ms=0.063 inference_ms=27.880 postprocess_ms=0.611 end_to_end_ms=61.986 frame_age_ms=31.174 detections=1 overwritten=0 queued=0
+METRIC frame_id=27 capture_ms=30.782 preprocess_ms=2.148 queue_wait_ms=0.057 inference_ms=25.982 postprocess_ms=0.886 end_to_end_ms=59.979 frame_age_ms=29.197 detections=3 overwritten=0 queued=0
+METRIC frame_id=28 capture_ms=31.148 preprocess_ms=2.382 queue_wait_ms=0.064 inference_ms=29.060 postprocess_ms=0.887 end_to_end_ms=63.746 frame_age_ms=32.598 detections=5 overwritten=0 queued=0
+METRIC frame_id=29 capture_ms=30.817 preprocess_ms=2.382 queue_wait_ms=0.062 inference_ms=27.723 postprocess_ms=0.893 end_to_end_ms=62.085 frame_age_ms=31.268 detections=3 overwritten=0 queued=0
+METRIC frame_id=30 capture_ms=30.809 preprocess_ms=2.077 queue_wait_ms=0.017 inference_ms=25.647 postprocess_ms=1.175 end_to_end_ms=59.848 frame_age_ms=29.039 detections=7 overwritten=0 queued=0
+METRIC frame_id=31 capture_ms=31.163 preprocess_ms=2.439 queue_wait_ms=0.061 inference_ms=29.004 postprocess_ms=1.045 end_to_end_ms=63.917 frame_age_ms=32.754 detections=7 overwritten=0 queued=0
+METRIC frame_id=32 capture_ms=30.822 preprocess_ms=2.399 queue_wait_ms=0.064 inference_ms=27.822 postprocess_ms=1.167 end_to_end_ms=62.480 frame_age_ms=31.658 detections=6 overwritten=0 queued=0
+METRIC frame_id=33 capture_ms=30.702 preprocess_ms=2.328 queue_wait_ms=0.021 inference_ms=26.110 postprocess_ms=1.148 end_to_end_ms=60.513 frame_age_ms=29.811 detections=7 overwritten=0 queued=0
+METRIC frame_id=34 capture_ms=30.858 preprocess_ms=2.427 queue_wait_ms=0.060 inference_ms=28.982 postprocess_ms=1.011 end_to_end_ms=63.541 frame_age_ms=32.683 detections=5 overwritten=0 queued=0
+METRIC frame_id=35 capture_ms=30.696 preprocess_ms=2.090 queue_wait_ms=0.063 inference_ms=27.983 postprocess_ms=1.009 end_to_end_ms=61.985 frame_age_ms=31.289 detections=5 overwritten=0 queued=0
+METRIC frame_id=36 capture_ms=31.295 preprocess_ms=2.430 queue_wait_ms=0.060 inference_ms=26.129 postprocess_ms=1.237 end_to_end_ms=61.354 frame_age_ms=30.059 detections=8 overwritten=0 queued=0
+METRIC frame_id=37 capture_ms=30.711 preprocess_ms=2.381 queue_wait_ms=0.064 inference_ms=28.973 postprocess_ms=1.109 end_to_end_ms=63.444 frame_age_ms=32.733 detections=5 overwritten=0 queued=0
+METRIC frame_id=38 capture_ms=30.829 preprocess_ms=2.465 queue_wait_ms=0.065 inference_ms=27.684 postprocess_ms=1.065 end_to_end_ms=62.314 frame_age_ms=31.485 detections=5 overwritten=0 queued=0
+METRIC frame_id=39 capture_ms=30.689 preprocess_ms=2.323 queue_wait_ms=0.021 inference_ms=26.096 postprocess_ms=1.060 end_to_end_ms=60.393 frame_age_ms=29.704 detections=6 overwritten=0 queued=0
+METRIC frame_id=40 capture_ms=30.914 preprocess_ms=2.423 queue_wait_ms=0.060 inference_ms=28.766 postprocess_ms=1.204 end_to_end_ms=63.573 frame_age_ms=32.659 detections=6 overwritten=0 queued=0
+METRIC frame_id=41 capture_ms=30.801 preprocess_ms=2.450 queue_wait_ms=0.060 inference_ms=28.010 postprocess_ms=1.239 end_to_end_ms=62.766 frame_age_ms=31.965 detections=7 overwritten=0 queued=0
+METRIC frame_id=42 capture_ms=30.711 preprocess_ms=2.446 queue_wait_ms=0.060 inference_ms=26.302 postprocess_ms=1.242 end_to_end_ms=60.968 frame_age_ms=30.258 detections=8 overwritten=0 queued=0
+METRIC frame_id=43 capture_ms=30.683 preprocess_ms=2.422 queue_wait_ms=0.061 inference_ms=28.993 postprocess_ms=1.063 end_to_end_ms=63.427 frame_age_ms=32.744 detections=7 overwritten=0 queued=0
+METRIC frame_id=44 capture_ms=30.800 preprocess_ms=2.403 queue_wait_ms=0.062 inference_ms=28.038 postprocess_ms=1.112 end_to_end_ms=62.619 frame_age_ms=31.819 detections=6 overwritten=0 queued=0
+METRIC frame_id=45 capture_ms=30.694 preprocess_ms=2.329 queue_wait_ms=0.021 inference_ms=25.973 postprocess_ms=1.131 end_to_end_ms=60.352 frame_age_ms=29.658 detections=8 overwritten=0 queued=0
+METRIC frame_id=46 capture_ms=30.894 preprocess_ms=2.370 queue_wait_ms=0.060 inference_ms=28.038 postprocess_ms=0.959 end_to_end_ms=62.527 frame_age_ms=31.633 detections=4 overwritten=0 queued=0
+METRIC frame_id=47 capture_ms=30.812 preprocess_ms=2.465 queue_wait_ms=0.066 inference_ms=28.040 postprocess_ms=1.091 end_to_end_ms=62.679 frame_age_ms=31.867 detections=6 overwritten=0 queued=0
+METRIC frame_id=48 capture_ms=30.717 preprocess_ms=2.114 queue_wait_ms=0.057 inference_ms=25.693 postprocess_ms=1.091 end_to_end_ms=59.798 frame_age_ms=29.081 detections=6 overwritten=0 queued=0
+METRIC frame_id=49 capture_ms=31.167 preprocess_ms=2.431 queue_wait_ms=0.060 inference_ms=28.911 postprocess_ms=1.043 end_to_end_ms=63.818 frame_age_ms=32.651 detections=6 overwritten=0 queued=0
+METRIC frame_id=50 capture_ms=30.775 preprocess_ms=2.469 queue_wait_ms=0.062 inference_ms=28.040 postprocess_ms=1.009 end_to_end_ms=62.560 frame_age_ms=31.785 detections=5 overwritten=0 queued=0
+METRIC frame_id=51 capture_ms=30.661 preprocess_ms=2.335 queue_wait_ms=0.021 inference_ms=26.153 postprocess_ms=0.995 end_to_end_ms=60.371 frame_age_ms=29.710 detections=5 overwritten=0 queued=0
+METRIC frame_id=52 capture_ms=30.866 preprocess_ms=2.377 queue_wait_ms=0.060 inference_ms=28.427 postprocess_ms=0.823 end_to_end_ms=62.760 frame_age_ms=31.894 detections=4 overwritten=0 queued=0
+METRIC frame_id=53 capture_ms=30.852 preprocess_ms=2.448 queue_wait_ms=0.063 inference_ms=27.592 postprocess_ms=1.058 end_to_end_ms=62.217 frame_age_ms=31.365 detections=6 overwritten=0 queued=0
+METRIC frame_id=54 capture_ms=30.703 preprocess_ms=2.379 queue_wait_ms=0.059 inference_ms=25.885 postprocess_ms=1.084 end_to_end_ms=60.316 frame_age_ms=29.613 detections=6 overwritten=0 queued=0
+METRIC frame_id=55 capture_ms=30.846 preprocess_ms=2.374 queue_wait_ms=0.061 inference_ms=29.089 postprocess_ms=1.089 end_to_end_ms=63.666 frame_age_ms=32.820 detections=6 overwritten=0 queued=0
+METRIC frame_id=56 capture_ms=30.901 preprocess_ms=2.386 queue_wait_ms=0.064 inference_ms=27.578 postprocess_ms=1.260 end_to_end_ms=62.394 frame_age_ms=31.493 detections=8 overwritten=0 queued=0
+METRIC frame_id=57 capture_ms=30.689 preprocess_ms=2.361 queue_wait_ms=0.058 inference_ms=26.021 postprocess_ms=1.074 end_to_end_ms=60.408 frame_age_ms=29.720 detections=5 overwritten=0 queued=0
+METRIC frame_id=58 capture_ms=30.857 preprocess_ms=2.413 queue_wait_ms=0.060 inference_ms=29.037 postprocess_ms=1.105 end_to_end_ms=63.678 frame_age_ms=32.821 detections=7 overwritten=0 queued=0
+METRIC frame_id=59 capture_ms=30.814 preprocess_ms=2.378 queue_wait_ms=0.062 inference_ms=27.991 postprocess_ms=1.238 end_to_end_ms=62.688 frame_age_ms=31.874 detections=7 overwritten=0 queued=0
+METRIC frame_id=60 capture_ms=30.786 preprocess_ms=2.360 queue_wait_ms=0.059 inference_ms=25.572 postprocess_ms=1.296 end_to_end_ms=60.279 frame_age_ms=29.493 detections=8 overwritten=0 queued=0
+METRIC frame_id=61 capture_ms=30.835 preprocess_ms=2.407 queue_wait_ms=0.059 inference_ms=29.011 postprocess_ms=1.141 end_to_end_ms=63.660 frame_age_ms=32.825 detections=7 overwritten=0 queued=0
+METRIC frame_id=62 capture_ms=30.825 preprocess_ms=2.352 queue_wait_ms=0.060 inference_ms=27.969 postprocess_ms=1.198 end_to_end_ms=62.608 frame_age_ms=31.783 detections=7 overwritten=0 queued=0
+METRIC frame_id=63 capture_ms=30.690 preprocess_ms=2.242 queue_wait_ms=0.059 inference_ms=25.909 postprocess_ms=1.334 end_to_end_ms=60.439 frame_age_ms=29.749 detections=7 overwritten=0 queued=0
+METRIC frame_id=64 capture_ms=30.985 preprocess_ms=2.425 queue_wait_ms=0.065 inference_ms=28.175 postprocess_ms=1.234 end_to_end_ms=63.090 frame_age_ms=32.105 detections=7 overwritten=0 queued=0
+METRIC frame_id=65 capture_ms=30.768 preprocess_ms=2.392 queue_wait_ms=0.063 inference_ms=28.092 postprocess_ms=1.012 end_to_end_ms=62.532 frame_age_ms=31.764 detections=6 overwritten=0 queued=0
+METRIC frame_id=66 capture_ms=30.785 preprocess_ms=2.330 queue_wait_ms=0.022 inference_ms=25.444 postprocess_ms=1.170 end_to_end_ms=59.957 frame_age_ms=29.171 detections=7 overwritten=0 queued=0
+METRIC frame_id=67 capture_ms=30.844 preprocess_ms=2.362 queue_wait_ms=0.060 inference_ms=28.985 postprocess_ms=1.164 end_to_end_ms=63.622 frame_age_ms=32.778 detections=7 overwritten=0 queued=0
+METRIC frame_id=68 capture_ms=30.833 preprocess_ms=2.350 queue_wait_ms=0.093 inference_ms=27.324 postprocess_ms=1.135 end_to_end_ms=61.940 frame_age_ms=31.107 detections=6 overwritten=0 queued=0
+METRIC frame_id=69 capture_ms=30.811 preprocess_ms=2.362 queue_wait_ms=0.035 inference_ms=25.894 postprocess_ms=1.175 end_to_end_ms=60.485 frame_age_ms=29.674 detections=7 overwritten=0 queued=0
+METRIC frame_id=70 capture_ms=30.860 preprocess_ms=2.374 queue_wait_ms=0.060 inference_ms=28.753 postprocess_ms=1.130 end_to_end_ms=63.404 frame_age_ms=32.544 detections=6 overwritten=0 queued=0
+METRIC frame_id=71 capture_ms=30.826 preprocess_ms=2.265 queue_wait_ms=0.018 inference_ms=27.854 postprocess_ms=1.264 end_to_end_ms=62.452 frame_age_ms=31.626 detections=9 overwritten=0 queued=0
+METRIC frame_id=72 capture_ms=30.189 preprocess_ms=2.337 queue_wait_ms=0.062 inference_ms=25.349 postprocess_ms=1.150 end_to_end_ms=59.321 frame_age_ms=29.132 detections=6 overwritten=0 queued=0
+METRIC frame_id=73 capture_ms=30.833 preprocess_ms=2.402 queue_wait_ms=0.064 inference_ms=28.967 postprocess_ms=1.069 end_to_end_ms=63.542 frame_age_ms=32.709 detections=6 overwritten=0 queued=0
+METRIC frame_id=74 capture_ms=30.789 preprocess_ms=2.401 queue_wait_ms=0.063 inference_ms=27.639 postprocess_ms=1.161 end_to_end_ms=62.258 frame_age_ms=31.469 detections=7 overwritten=0 queued=0
+METRIC frame_id=75 capture_ms=30.796 preprocess_ms=2.392 queue_wait_ms=0.060 inference_ms=26.027 postprocess_ms=1.196 end_to_end_ms=60.678 frame_age_ms=29.882 detections=6 overwritten=0 queued=0
+METRIC frame_id=76 capture_ms=30.798 preprocess_ms=2.390 queue_wait_ms=0.064 inference_ms=28.762 postprocess_ms=1.125 end_to_end_ms=63.345 frame_age_ms=32.547 detections=7 overwritten=0 queued=0
+METRIC frame_id=77 capture_ms=30.832 preprocess_ms=2.421 queue_wait_ms=0.061 inference_ms=27.907 postprocess_ms=1.190 end_to_end_ms=62.618 frame_age_ms=31.786 detections=8 overwritten=0 queued=0
+METRIC frame_id=78 capture_ms=30.645 preprocess_ms=2.346 queue_wait_ms=0.059 inference_ms=25.943 postprocess_ms=1.319 end_to_end_ms=60.521 frame_age_ms=29.877 detections=7 overwritten=0 queued=0
+METRIC frame_id=79 capture_ms=30.876 preprocess_ms=2.388 queue_wait_ms=0.061 inference_ms=28.650 postprocess_ms=1.197 end_to_end_ms=63.379 frame_age_ms=32.503 detections=7 overwritten=0 queued=0
+[INFO] 达到运行时长，停止采集: duration_s=3
+Read thread exited
+METRIC frame_id=80 capture_ms=30.852 preprocess_ms=2.440 queue_wait_ms=0.061 inference_ms=33.554 postprocess_ms=1.137 end_to_end_ms=68.250 frame_age_ms=37.398 detections=8 overwritten=0 queued=0
+SUMMARY captured=81 submitted=81 processed=81 overwritten=0 fifo_dropped=0 inference_failures=0 capture_runtime_ms=3021.431

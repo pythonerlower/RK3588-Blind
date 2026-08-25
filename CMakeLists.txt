@@ -1,0 +1,88 @@
+cmake_minimum_required(VERSION 3.16 FATAL_ERROR)
+project(rk3588_blind_phase1 VERSION 1.0.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(BUILD_RUNTIME "构建依赖 RKNN/RGA/OpenCV 的板端程序" ON)
+option(BUILD_TESTING "构建宿主机可运行的纯逻辑测试" ON)
+
+find_package(Threads REQUIRED)
+
+add_library(phase1_letterbox STATIC src/video/letterbox.cpp)
+target_include_directories(phase1_letterbox PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_options(phase1_letterbox PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+if(BUILD_RUNTIME)
+    find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs highgui videoio)
+    find_path(RGA_INCLUDE_DIR rga/im2d.hpp REQUIRED)
+    find_library(RGA_LIBRARY rga REQUIRED)
+
+    set(REFERENCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/reference/threadcamera_end)
+    set(RKNN_INCLUDE_DIR ${REFERENCE_DIR}/librknn_api/include)
+    set(RKNN_LIBRARY ${REFERENCE_DIR}/librknn_api/aarch64/librknnrt.so)
+    if(NOT EXISTS ${RKNN_INCLUDE_DIR}/rknn_api.h)
+        message(FATAL_ERROR "缺少 RKNN 头文件: ${RKNN_INCLUDE_DIR}/rknn_api.h")
+    endif()
+    if(NOT EXISTS ${RKNN_LIBRARY})
+        message(FATAL_ERROR "缺少 RKNN 动态库: ${RKNN_LIBRARY}")
+    endif()
+
+    add_library(nn_process SHARED ${REFERENCE_DIR}/src/postprocess.cpp)
+    target_include_directories(nn_process PUBLIC ${REFERENCE_DIR}/src)
+
+    add_library(model_engine SHARED ${REFERENCE_DIR}/src/yolov5model.cpp)
+    target_include_directories(model_engine PUBLIC
+        ${REFERENCE_DIR}/src
+        ${RKNN_INCLUDE_DIR}
+    )
+    target_link_libraries(model_engine PRIVATE ${RKNN_LIBRARY} nn_process ${OpenCV_LIBS})
+
+    add_library(phase1_preprocess STATIC src/video/rga_preprocess.cpp)
+    target_include_directories(phase1_preprocess PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${OpenCV_INCLUDE_DIRS}
+        ${RGA_INCLUDE_DIR}
+    )
+    target_link_libraries(phase1_preprocess PUBLIC phase1_letterbox ${RGA_LIBRARY} ${OpenCV_LIBS})
+    target_compile_options(phase1_preprocess PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+    add_executable(yolov5_phase1
+        src/main_thread_camera.cpp
+        src/yolov5threadpool.cpp
+    )
+    target_include_directories(yolov5_phase1 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${REFERENCE_DIR}/src
+        ${RKNN_INCLUDE_DIR}
+        ${OpenCV_INCLUDE_DIRS}
+    )
+    target_link_libraries(yolov5_phase1 PRIVATE
+        phase1_preprocess
+        model_engine
+        nn_process
+        Threads::Threads
+        ${OpenCV_LIBS}
+    )
+
+    # 独立 RGA smoke 不初始化摄像头/RKNN，先隔离验证旧 BSP 的 IM2D 路径。
+    add_executable(rga_preprocess_smoke tests/rga_preprocess_smoke.cpp)
+    target_include_directories(rga_preprocess_smoke PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${OpenCV_INCLUDE_DIRS}
+    )
+    target_link_libraries(rga_preprocess_smoke PRIVATE phase1_preprocess ${OpenCV_LIBS})
+    target_compile_options(rga_preprocess_smoke PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+if(BUILD_TESTING)
+    enable_testing()
+    add_executable(phase1_unit_tests
+        tests/phase1_unit_tests.cpp
+    )
+    target_include_directories(phase1_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(phase1_unit_tests PRIVATE phase1_letterbox Threads::Threads)
+    target_compile_options(phase1_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME phase1_unit_tests COMMAND phase1_unit_tests)
+endif()

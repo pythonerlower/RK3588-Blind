@@ -1,0 +1,21 @@
+Phase 1 Benchmark Summary
+
+[A] exit=0 samples=200 camera_fps=28.526 output_fps=28.526 cpu_mean_pct=7.193
+  preprocess_ms: P50=0.762 P95=0.841
+  queue_wait_ms: P50=0.071 P95=0.078
+  inference_ms: P50=27.738 P95=28.878
+  postprocess_ms: P50=1.161 P95=1.231
+  end_to_end_ms: P50=62.409 P95=63.472
+  frame_age_ms: P50=30.014 P95=31.139
+  max_queued=0 overwritten=0
+[B] exit=0 samples=201 camera_fps=28.593 output_fps=28.593 cpu_mean_pct=3.727
+  preprocess_ms: P50=1.937 P95=2.445
+  queue_wait_ms: P50=0.061 P95=0.068
+  inference_ms: P50=27.884 P95=29.023
+  postprocess_ms: P50=1.135 P95=1.200
+  end_to_end_ms: P50=62.481 P95=63.670
+  frame_age_ms: P50=31.328 P95=32.699
+  max_queued=0 overwritten=0
+
+RESULT=WARN
+REASON=正确性/有界队列通过，但性能收益或 Frame Age 条件未同时满足

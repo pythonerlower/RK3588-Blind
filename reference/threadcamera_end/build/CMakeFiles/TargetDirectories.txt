@@ -1,0 +1,5 @@
+/home/elf/threadcamera_espeak/build/CMakeFiles/nn_process.dir
+/home/elf/threadcamera_espeak/build/CMakeFiles/model_engine.dir
+/home/elf/threadcamera_espeak/build/CMakeFiles/yolov5_thread_pool.dir
+/home/elf/threadcamera_espeak/build/CMakeFiles/edit_cache.dir
+/home/elf/threadcamera_espeak/build/CMakeFiles/rebuild_cache.dir
