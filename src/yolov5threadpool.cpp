@@ -11,7 +11,6 @@
 
 namespace {
 constexpr int32_t kRk3588NpuCoreCount = 3;
-constexpr int32_t kAffinityCoreCount = 4;
 constexpr size_t kMaxSchedulerWorkers = 3U;
 }  // namespace
 
@@ -28,7 +27,8 @@ Yolov5ThreadPool::~Yolov5ThreadPool()
 }
 
 bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
-                           QueuePolicy policy, rk3588_blind::RknnIoMode io_mode)
+                           QueuePolicy policy, rk3588_blind::RknnIoMode io_mode,
+                           const std::vector<int32_t> &worker_cpu_ids)
 {
     if (!workers_.empty() || !stopped_.load(std::memory_order_acquire)) {
         std::cerr << "[ERROR] 线程池重复初始化" << std::endl;
@@ -57,7 +57,8 @@ bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
     stopped_.store(false, std::memory_order_release);
     std::cout << "[INFO] 初始化推理线程池: workers=" << core_num_
               << ", queue_policy=" << rk3588_blind::QueuePolicyName(policy_)
-              << ", io_mode=" << rk3588_blind::RknnIoModeName(io_mode_) << std::endl;
+              << ", io_mode=" << rk3588_blind::RknnIoModeName(io_mode_)
+              << ", explicit_cpu_affinity=" << !worker_cpu_ids.empty() << std::endl;
 
     for (int32_t index = 0; index < core_num_; ++index) {
         Worker *worker = new (std::nothrow) Worker();
@@ -67,6 +68,10 @@ bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
             return false;
         }
         worker->core_id = index;
+        worker->cpu_id = worker_cpu_ids.empty()
+                             ? -1
+                             : worker_cpu_ids[static_cast<size_t>(index) %
+                                              worker_cpu_ids.size()];
         worker->model = new (std::nothrow) Yolov5Model();
         if (worker->model == nullptr ||
             !worker->model->InitWithCoreId(model_path, index, io_mode_)) {
@@ -89,14 +94,29 @@ bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
         }
         workers_.push_back(worker);
 
-        cpu_set_t cpu_set;
-        CPU_ZERO(&cpu_set);
-        CPU_SET(index % kAffinityCoreCount, &cpu_set);
-        const int affinity_result = pthread_setaffinity_np(
-            worker->thread.native_handle(), sizeof(cpu_set_t), &cpu_set);
-        if (affinity_result != 0) {
-            std::cerr << "[WARN] 设置 worker CPU 亲和性失败: worker=" << index
-                      << ", error=" << affinity_result << std::endl;
+        if (worker->cpu_id >= 0) {
+            cpu_set_t cpu_set;
+            CPU_ZERO(&cpu_set);
+            CPU_SET(worker->cpu_id, &cpu_set);
+            const int affinity_result = pthread_setaffinity_np(
+                worker->thread.native_handle(), sizeof(cpu_set_t), &cpu_set);
+            cpu_set_t verified_set;
+            CPU_ZERO(&verified_set);
+            const int verify_result = affinity_result == 0
+                                          ? pthread_getaffinity_np(worker->thread.native_handle(),
+                                                                   sizeof(cpu_set_t), &verified_set)
+                                          : affinity_result;
+            if (affinity_result != 0 || verify_result != 0 ||
+                CPU_COUNT(&verified_set) != 1 || !CPU_ISSET(worker->cpu_id, &verified_set)) {
+                std::cerr << "[ERROR] 显式 worker CPU 亲和性设置/回读失败: worker="
+                          << index << ", requested_cpu=" << worker->cpu_id
+                          << ", set_error=" << affinity_result
+                          << ", verify_error=" << verify_result << std::endl;
+                Stop();
+                return false;
+            }
+            std::cout << "[INFO] worker CPU 亲和性已回读确认: worker=" << index
+                      << ", cpu=" << worker->cpu_id << std::endl;
         }
     }
     return true;
@@ -262,6 +282,7 @@ void Yolov5ThreadPool::WorkerLoop(Worker *worker)
         timing.task_id = task.task_id;
         timing.worker_id = worker->core_id;
         timing.core_id = worker->core_id;
+        timing.cpu_id = worker->cpu_id;
         timing.frame_id = task.frame_id;
         timing.capture_timestamp = task.capture_timestamp;
         timing.submitted_timestamp = task.submitted_timestamp;
@@ -351,6 +372,7 @@ std::vector<WorkerPerformanceStats> Yolov5ThreadPool::GetWorkerStats() const
             WorkerPerformanceStats stats;
             stats.worker_id = static_cast<int32_t>(index);
             stats.core_id = worker->core_id;
+            stats.cpu_id = worker->cpu_id;
             stats.core_mask_bound = worker->model != nullptr &&
                                     worker->model->IsCoreMaskBound();
             stats.processed_tasks = count;

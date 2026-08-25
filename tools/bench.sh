@@ -2,7 +2,7 @@
 set -u
 set -o pipefail
 
-# Phase1/2 自动 A/B；Phase3 改变 worker 数；Phase4 固定视频做 SiLU/ReLU A/B。
+# Phase1/2 自动 A/B；Phase3 worker；Phase4 模型；Phase5 可恢复的系统单变量实验。
 phase=""
 duration=15
 binary=""
@@ -13,6 +13,7 @@ camera="/dev/video11"
 input_video="/home/elf/threadcamera_end/build/output.avi"
 profile_dir="models/build_logs"
 telemetry_sudo=0
+phase5_cases="stock,balanced,benchmark"
 
 while (($# > 0)); do
     case "$1" in
@@ -25,12 +26,13 @@ while (($# > 0)); do
         --input-video) input_video="${2-}"; shift 2 ;;
         --profile-dir) profile_dir="${2-}"; shift 2 ;;
         --telemetry-sudo) telemetry_sudo=1; shift ;;
+        --phase5-cases) phase5_cases="${2-}"; shift 2 ;;
         *) echo "[ERROR] 未知参数: $1" >&2; exit 2 ;;
     esac
 done
 
-if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" ]]; then
-    echo "[ERROR] --phase 仅支持 1、2、3 或 4" >&2
+if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" && "$phase" != "5" ]]; then
+    echo "[ERROR] --phase 仅支持 1、2、3、4 或 5" >&2
     exit 2
 fi
 if ((binary_explicit == 0)); then
@@ -40,17 +42,21 @@ if ((binary_explicit == 0)); then
         binary="./build/yolov5_phase2"
     elif [[ "$phase" == "3" ]]; then
         binary="./build/yolov5_phase3"
-    else
+    elif [[ "$phase" == "4" ]]; then
         # 板端按 Phase 隔离构建目录；普通 build 仍作为开发者本地默认回退。
         if [[ -x "./build-phase4/phase4_model_probe" ]]; then
             binary="./build-phase4/phase4_model_probe"
         else
             binary="./build/phase4_model_probe"
         fi
+    else
+        binary="./build-phase5/yolov5_phase5"
+        [[ -x "$binary" ]] || binary="./build/yolov5_phase5"
     fi
 fi
 minimum_duration=6
 if [[ "$phase" == "3" ]]; then minimum_duration=9; fi
+if [[ "$phase" == "5" ]]; then minimum_duration=15; fi
 if [[ ! "$duration" =~ ^[0-9]+$ ]] || ((duration < minimum_duration || duration > 86400)); then
     echo "[ERROR] --duration 必须是 ${minimum_duration}..86400 的整数" >&2
     exit 2
@@ -157,6 +163,34 @@ run_phase4_profile() {
     return "$profile_exit"
 }
 
+run_phase5_case() {
+    local case_name="$1"
+    local affinity_args=(--worker-cpus none)
+    local performance_cpus=""
+    echo "PROFILE_BEGIN label=$case_name profile=$case_name" | tee -a "$raw"
+    if ! scripts/perf_profile.sh "$case_name" >>"$raw" 2>&1; then
+        echo "PROFILE_END label=$case_name exit=1" | tee -a "$raw"
+        return 1
+    fi
+    echo "PROFILE_END label=$case_name exit=0" | tee -a "$raw"
+    if [[ "$case_name" == "affinity-a76" || "$case_name" == "affinity-a76-cpuidle" || "$case_name" == "balanced" || "$case_name" == "benchmark" ]]; then
+        performance_cpus="$(scripts/perf_profile.sh print-performance-cpus)" || return 1
+        affinity_args=(--worker-cpus "$performance_cpus")
+    fi
+    echo "RUN_BEGIN label=$case_name profile=$case_name worker_cpus=${affinity_args[1]}" | tee -a "$raw"
+    "$binary" "$model" 1 --preprocess rga --queue latest --io zero-copy \
+        "${affinity_args[@]}" --headless --no-audio --no-video-output \
+        --camera "$camera" --duration "$run_seconds" >>"$raw" 2>&1 &
+    local app_pid=$!
+    python3 tools/telemetry.py --pid "$app_pid" --output "$telemetry" --label "$case_name" &
+    local telemetry_pid=$!
+    wait "$app_pid"
+    local app_exit=$?
+    wait "$telemetry_pid" 2>/dev/null || true
+    echo "RUN_END label=$case_name exit=$app_exit" | tee -a "$raw"
+    return "$app_exit"
+}
+
 if [[ "$phase" == "1" ]]; then
     run_case A opencv fifo copy
     run_case B rga latest copy
@@ -181,7 +215,7 @@ elif [[ "$phase" == "3" ]]; then
     run_case W3 rga latest zero-copy 3
     python3 tools/summarize_phase3.py \
         --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
-else
+elif [[ "$phase" == "4" ]]; then
     # profile 单独运行，避免 RKNN_FLAG_COLLECT_PERF_MASK 污染 latency A/B。
     mkdir -p "$profile_dir/baseline" "$profile_dir/relu" || exit 1
     run_phase4_case SILU "$model" || true
@@ -192,4 +226,53 @@ else
         --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary" \
         --baseline-profile "$profile_dir/baseline/operator_profile.txt" \
         --relu-profile "$profile_dir/relu/operator_profile.txt"
+else
+    if ((EUID != 0)); then
+        echo "[ERROR] Phase5 修改 sysfs，必须以 root 运行整个 benchmark" >&2
+        exit 1
+    fi
+    IFS=',' read -r -a phase5_case_array <<<"$phase5_cases"
+    if ((${#phase5_case_array[@]} == 0)); then
+        echo "[ERROR] --phase5-cases 不得为空" >&2
+        exit 2
+    fi
+    for case_name in "${phase5_case_array[@]}"; do
+        case "$case_name" in
+            stock|a76-performance|npu-performance|cpu-npu-performance|all-cpu-npu-performance|affinity-a76|affinity-a76-cpuidle|ddr-performance|cpuidle-latency|iowait-boost|balanced|benchmark) ;;
+            *) echo "[ERROR] 非法 Phase5 case: $case_name" >&2; exit 2 ;;
+        esac
+    done
+    run_seconds=$((duration / ${#phase5_case_array[@]}))
+    ((run_seconds >= 5)) || { echo "[ERROR] 每个 Phase5 case 至少需要 5 秒" >&2; exit 2; }
+    phase5_state="${RK3588_PROFILE_STATE-/run/rk3588_blind/perf_profile.state}"
+    cleanup_phase5() {
+        if [[ -s "$phase5_state" ]]; then
+            scripts/perf_profile.sh stock >>"$raw" 2>&1
+            local restore_exit=$?
+            echo "PROFILE_RESTORE exit=$restore_exit" | tee -a "$raw"
+            return "$restore_exit"
+        fi
+        echo "PROFILE_RESTORE exit=0" | tee -a "$raw"
+    }
+    handle_phase5_signal() {
+        cleanup_phase5 || true
+        trap - EXIT INT TERM
+        exit 130
+    }
+    trap cleanup_phase5 EXIT
+    trap handle_phase5_signal INT TERM
+    if [[ -s "$phase5_state" ]]; then
+        cleanup_phase5 || exit 1
+    fi
+    for case_name in "${phase5_case_array[@]}"; do
+        run_phase5_case "$case_name" || true
+    done
+    if ! cleanup_phase5; then
+        trap - EXIT INT TERM
+        exit 1
+    fi
+    trap - EXIT INT TERM
+    python3 tools/summarize_phase5.py \
+        --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary" \
+        --cases "$phase5_cases"
 fi

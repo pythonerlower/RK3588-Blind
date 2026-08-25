@@ -29,6 +29,7 @@
 #include <limits>
 #include <new>
 #include "video/rga_preprocess.h"
+#include "runtime/cpu_affinity.h"
 
 using namespace cv;
 using namespace std;
@@ -927,6 +928,7 @@ void inference_callback(const InferenceTiming& timing,
               << "METRIC frame_id=" << timing.frame_id
               << " worker_id=" << timing.worker_id
               << " core_id=" << timing.core_id
+              << " cpu_id=" << timing.cpu_id
               << " capture_ms=" << capture_ms
               << " preprocess_ms=" << preprocess_ms
               << " input_copy_ms=" << timing.input_copy_ms
@@ -1217,6 +1219,8 @@ struct ProgramOptions {
     std::string model_path;
     // ELF2 Phase3 三轮实测表明单路 30 FPS 输入下 1 worker 延迟更低且吞吐等价。
     int32_t num_threads = 1;
+    // 默认交给调度器；Phase5 A/B 只有显式传入真实 topology 结果时才绑核。
+    std::vector<int32_t> worker_cpu_ids;
 };
 
 void PrintUsage(const char *program)
@@ -1227,6 +1231,7 @@ void PrintUsage(const char *program)
         << "  --preprocess opencv|rga  选择预处理后端（默认 rga）\n"
         << "  --io copy|zero-copy      RKNN 输入模式（默认 zero-copy）\n"
         << "  --queue fifo|latest      选择推理队列（默认 latest）\n"
+        << "  --worker-cpus none|LIST  显式绑定 worker，如 4,5,6,7（默认 none）\n"
         << "  --headless | --display   关闭/启用窗口（benchmark 使用 headless）\n"
         << "  --duration SECONDS       到时后正常退出，0 表示持续运行\n"
         << "  --camera /dev/videoN     指定摄像头设备\n"
@@ -1307,6 +1312,15 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
                 std::cerr << "[ERROR] --queue 仅支持 fifo 或 latest" << std::endl;
                 return false;
             }
+        } else if (argument == "--worker-cpus") {
+            const char *value = require_value("--worker-cpus");
+            std::string error;
+            if (value == nullptr || !rk3588_blind::ParseCpuList(
+                                        value == nullptr ? "" : value,
+                                        &options->worker_cpu_ids, &error)) {
+                std::cerr << "[ERROR] --worker-cpus 非法: " << error << std::endl;
+                return false;
+            }
         } else if (argument == "--headless") {
             runtime_config.display = false;
         } else if (argument == "--display") {
@@ -1385,12 +1399,13 @@ int main(int argc, char* argv[])
     std::signal(SIGINT, handle_termination_signal);
     std::signal(SIGTERM, handle_termination_signal);
     init_fps();
-    std::cout << "[INFO] RK3588 Phase 3 启动"
+    std::cout << "[INFO] RK3588 视觉链路启动"
               << " model=" << options.model_path
               << " workers=" << options.num_threads
               << " preprocess=" << rk3588_blind::PreprocessBackendName(runtime_config.preprocess)
               << " io_mode=" << rk3588_blind::RknnIoModeName(runtime_config.io_mode)
               << " queue=" << rk3588_blind::QueuePolicyName(runtime_config.queue_policy)
+              << " worker_cpus=" << rk3588_blind::FormatCpuList(options.worker_cpu_ids)
               << " display=" << runtime_config.display
               << " audio=" << enable_audio_output.load()
               << " video_output=" << enable_video_output.load()
@@ -1399,7 +1414,8 @@ int main(int argc, char* argv[])
     Yolov5ThreadPool pool;
     thread_pool = &pool;
     if (!pool.Init(options.model_path, options.num_threads,
-                   runtime_config.queue_policy, runtime_config.io_mode)) {
+                   runtime_config.queue_policy, runtime_config.io_mode,
+                   options.worker_cpu_ids)) {
         std::cerr << "[ERROR] 推理线程池初始化失败" << std::endl;
         thread_pool = nullptr;
         return EXIT_FAILURE;
@@ -1478,6 +1494,7 @@ int main(int argc, char* argv[])
         std::cout << std::fixed << std::setprecision(3)
                   << "WORKER_SUMMARY worker_id=" << worker.worker_id
                   << " core_id=" << worker.core_id
+                  << " cpu_id=" << worker.cpu_id
                   << " core_mask_bound=" << (worker.core_mask_bound ? 1 : 0)
                   << " tasks=" << worker.processed_tasks
                   << " pending=" << worker.pending_tasks

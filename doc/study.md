@@ -69,3 +69,23 @@ bench 由 sudo 启动，结束后恢复产物所有权。
 非交互 SSH 中预先执行的 `sudo -v` 时间戳没有被脚本内 `sudo -n` 稳定命中。
 这属于权限会话上下文问题，不是推理代码故障。修正后连续三轮和最终 fresh run
 均 PASS。完整证据见 `logs/phase4/phase4_development_log.md`。
+
+# Phase5 performance governor 下无条件预降 min 导致 stock 恢复误判
+
+## 问题
+
+Phase5 首轮 sysfs 单变量实验中，所有 profile 在恢复 stock 时失败，但回读的最终节点
+又与快照一致。
+
+## 调试过程
+
+沿 raw 定位第一个错误状态：policy0 的 stock 为 performance、min=max=1.8 GHz，脚本
+却无条件先请求 408 MHz。BSP 保持 1.8 GHz，严格回读因此报告失败。逐项对照快照确认
+板卡没有遗留修改后，将预降频限制为“当前 min 高于目标 max”时才执行，并补充回归测试。
+修复后 ELF2 所有节点恢复和回读成功，三轮 A/B 及最终验收的 `stock_restore_exit` 均为 0。
+
+## 原因
+
+恢复算法把仅用于解决 `min > target max` 的顺序约束扩大成无条件动作，忽略了
+performance governor 对频率中间态的 BSP 限制。最终规则是：保存真实状态、只做必要
+的顺序调整、每个目标值严格回读，不能用固定“默认频率”猜测板卡状态。

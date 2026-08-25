@@ -1,0 +1,13 @@
+[Unit]
+Description=RK3588 Blind verified performance profile
+After=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# 中文说明：仅在 balanced 已经通过 ELF2 A/B 后安装本服务。
+ExecStart=/opt/rk3588-blind/scripts/perf_profile.sh balanced
+ExecStop=/opt/rk3588-blind/scripts/perf_profile.sh stock
+
+[Install]
+WantedBy=multi-user.target

@@ -26,6 +26,7 @@ struct InferenceTiming {
     int32_t task_id = -1;
     int32_t worker_id = -1;
     int32_t core_id = -1;
+    int32_t cpu_id = -1;
     uint64_t frame_id = 0U;
     PipelineClock::time_point capture_timestamp{};
     PipelineClock::time_point submitted_timestamp{};
@@ -70,6 +71,7 @@ struct ThreadPoolStats {
 struct WorkerPerformanceStats {
     int32_t worker_id = -1;
     int32_t core_id = -1;
+    int32_t cpu_id = -1;
     bool core_mask_bound = false;
     uint64_t processed_tasks = 0U;
     uint64_t pending_tasks = 0U;
@@ -85,7 +87,8 @@ public:
     Yolov5ThreadPool &operator=(const Yolov5ThreadPool &) = delete;
 
     bool Init(const std::string &model_path, int32_t core_num, QueuePolicy policy,
-              rk3588_blind::RknnIoMode io_mode);
+              rk3588_blind::RknnIoMode io_mode,
+              const std::vector<int32_t> &worker_cpu_ids = {});
 
     /* input_data 的所有权移入线程池，避免提交时再次复制整帧。 */
     bool SubmitTask(std::vector<unsigned char> &&input_data, int32_t input_size,
@@ -122,6 +125,7 @@ private:
         std::condition_variable condition;
         std::atomic<bool> running{false};
         int32_t core_id = -1;
+        int32_t cpu_id = -1;
         Yolov5Model *model = nullptr;
         std::atomic<uint64_t> processed_tasks{0U};
         std::atomic<int64_t> total_time_us{0};

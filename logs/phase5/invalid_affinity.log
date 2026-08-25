@@ -1,0 +1,23 @@
+[ERROR] --worker-cpus 非法: CPU ID 重复: 4
+用法: ./build-phase5/yolov5_phase5 <model_path> [num_threads] [选项]
+  num_threads             NPU worker 数 1..3（默认 1，ELF2 Phase3 实测）
+  --preprocess opencv|rga  选择预处理后端（默认 rga）
+  --io copy|zero-copy      RKNN 输入模式（默认 zero-copy）
+  --queue fifo|latest      选择推理队列（默认 latest）
+  --worker-cpus none|LIST  显式绑定 worker，如 4,5,6,7（默认 none）
+  --headless | --display   关闭/启用窗口（benchmark 使用 headless）
+  --duration SECONDS       到时后正常退出，0 表示持续运行
+  --camera /dev/videoN     指定摄像头设备
+  --snapshot PATH          保存首帧带框图，用于 headless 正确性检查
+  --no-audio | --audio     关闭/启用原有语音播报
+  --no-video-output        关闭录像
+  --video-output PATH      启用录像并设置输出路径
+DUPLICATE_EXIT=1
+[INFO] RK3588 视觉链路启动 model=/home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn workers=1 preprocess=rga io_mode=zero-copy queue=latest worker_cpus=99 display=0 audio=0 video_output=0 duration_s=0
+[INFO] 初始化推理线程池: workers=1, queue_policy=latest, io_mode=zero-copy, explicit_cpu_affinity=1
+[INFO] RKNN worker 初始化: core_id=0, core_mask=RKNN_NPU_CORE_0, core_mask_bound=1, io_mode=zero-copy, collect_perf=0, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=0, capacity=1228800, width_stride=640
+[ERROR] 显式 worker CPU 亲和性设置/回读失败: worker=0, requested_cpu=99, set_error=22, verify_error=22
+[ERROR] 推理线程池初始化失败
+OFFLINE_EXIT=1

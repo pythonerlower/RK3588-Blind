@@ -1,0 +1,18 @@
+TOPOLOGY performance_cpus=4,5,6,7
+CPU_POLICY path=/sys/devices/system/cpu/cpufreq/policy0 affected=0 1 2 3 governor=performance min=1800000 max=1800000 cur=1800000
+CPU_POLICY path=/sys/devices/system/cpu/cpufreq/policy4 affected=4 5 governor=performance min=408000 max=2256000 cur=2256000
+CPU_POLICY path=/sys/devices/system/cpu/cpufreq/policy6 affected=6 7 governor=performance min=408000 max=2256000 cur=2256000
+DEVFREQ name=dmc path=/sys/class/devfreq/dmc governor=dmc_ondemand min=528000000 max=2112000000 cur=528000000
+DEVFREQ name=fdab0000.npu path=/sys/class/devfreq/fdab0000.npu governor=rknpu_ondemand min=300000000 max=1000000000 cur=1000000000
+CPUIDLE state=state0 name=WFI latency=1 residency=1 disable=0
+CPUIDLE state=state1 name=cpu-sleep latency=220 residency=1000 disable=0
+CPU cpu_id=0 capacity=422 midr=0x00000000412fd050
+CPU cpu_id=1 capacity=422 midr=0x00000000412fd050
+CPU cpu_id=2 capacity=422 midr=0x00000000412fd050
+CPU cpu_id=3 capacity=422 midr=0x00000000412fd050
+CPU cpu_id=4 capacity=1024 midr=0x00000000414fd0b0
+CPU cpu_id=5 capacity=1024 midr=0x00000000414fd0b0
+CPU cpu_id=6 capacity=1024 midr=0x00000000414fd0b0
+CPU cpu_id=7 capacity=1024 midr=0x00000000414fd0b0
+IOWAIT_BOOST nodes=unsupported_by_current_BSP
+STATE_FILE_CLEARED=1

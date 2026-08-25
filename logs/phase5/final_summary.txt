@@ -1,0 +1,14 @@
+Phase 5 Benchmark Summary
+
+cases=stock,balanced,benchmark
+[stock] exit=0 profile_exit=0 samples=440 fps=29.299 inference_p50_ms=25.697 inference_p95_ms=26.254 queue_p95_ms=0.074 e2e_p50_ms=60.796 e2e_p95_ms=61.463 frame_age_p95_ms=28.204 cpu_mean_mhz=2028.0 npu_mean_mhz=1000.0 ddr_mean_mhz=2009.8 temp_max_c=55.5
+[balanced] exit=0 profile_exit=0 samples=440 fps=29.309 inference_p50_ms=22.367 inference_p95_ms=22.403 queue_p95_ms=0.013 e2e_p50_ms=56.631 e2e_p95_ms=56.698 frame_age_p95_ms=23.379 cpu_mean_mhz=2028.0 npu_mean_mhz=1000.0 ddr_mean_mhz=2027.2 temp_max_c=57.3
+[benchmark] exit=0 profile_exit=0 samples=441 fps=29.356 inference_p50_ms=22.357 inference_p95_ms=22.394 queue_p95_ms=0.013 e2e_p50_ms=56.503 e2e_p95_ms=56.672 frame_age_p95_ms=23.347 cpu_mean_mhz=2028.0 npu_mean_mhz=1000.0 ddr_mean_mhz=2112.0 temp_max_c=58.2
+
+DELTA label=balanced inference_p95_improvement_pct=14.670 e2e_p95_improvement_pct=7.752 frame_age_p95_improvement_pct=17.106
+DELTA label=benchmark inference_p95_improvement_pct=14.704 e2e_p95_improvement_pct=7.795 frame_age_p95_improvement_pct=17.220
+BALANCED_DECISION recommended=1 e2e_p95_improvement_pct=7.752 temp_delta_c=1.846
+
+stock_restore_exit=0
+RESULT=PASS
+REASON=所有 case 正常退出、指标完整且 stock 已恢复

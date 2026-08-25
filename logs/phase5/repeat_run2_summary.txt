@@ -1,0 +1,15 @@
+Phase 5 Benchmark Summary
+
+cases=stock,affinity-a76,affinity-a76-cpuidle,cpuidle-latency
+[stock] exit=0 profile_exit=0 samples=440 fps=29.310 inference_p50_ms=25.706 inference_p95_ms=26.165 queue_p95_ms=0.073 e2e_p50_ms=60.736 e2e_p95_ms=61.334 frame_age_p95_ms=28.051 cpu_mean_mhz=2028.0 npu_mean_mhz=1000.0 ddr_mean_mhz=2027.2 temp_max_c=58.2
+[affinity-a76] exit=0 profile_exit=0 samples=440 fps=29.316 inference_p50_ms=23.566 inference_p95_ms=23.765 queue_p95_ms=0.014 e2e_p50_ms=57.731 e2e_p95_ms=58.001 frame_age_p95_ms=24.695 cpu_mean_mhz=2028.0 npu_mean_mhz=1000.0 ddr_mean_mhz=2009.8 temp_max_c=60.1
+[affinity-a76-cpuidle] exit=0 profile_exit=0 samples=440 fps=29.328 inference_p50_ms=22.323 inference_p95_ms=22.369 queue_p95_ms=0.014 e2e_p50_ms=56.480 e2e_p95_ms=56.636 frame_age_p95_ms=23.319 cpu_mean_mhz=2028.0 npu_mean_mhz=1000.0 ddr_mean_mhz=2027.2 temp_max_c=60.1
+[cpuidle-latency] exit=0 profile_exit=0 samples=441 fps=29.343 inference_p50_ms=24.488 inference_p95_ms=24.609 queue_p95_ms=0.033 e2e_p50_ms=59.471 e2e_p95_ms=59.685 frame_age_p95_ms=26.418 cpu_mean_mhz=2028.0 npu_mean_mhz=1000.0 ddr_mean_mhz=2009.8 temp_max_c=61.9
+
+DELTA label=affinity-a76 inference_p95_improvement_pct=9.173 e2e_p95_improvement_pct=5.434 frame_age_p95_improvement_pct=11.965
+DELTA label=affinity-a76-cpuidle inference_p95_improvement_pct=14.509 e2e_p95_improvement_pct=7.660 frame_age_p95_improvement_pct=16.869
+DELTA label=cpuidle-latency inference_p95_improvement_pct=5.948 e2e_p95_improvement_pct=2.689 frame_age_p95_improvement_pct=5.823
+
+stock_restore_exit=0
+RESULT=PASS
+REASON=所有 case 正常退出、指标完整且 stock 已恢复

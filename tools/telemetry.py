@@ -63,6 +63,35 @@ def read_rss_kb(pid: int) -> int:
     return -1
 
 
+def read_sched_counters(pid: int) -> Tuple[int, int]:
+    switches = -1
+    migrations = -1
+    for line in read_text(f"/proc/{pid}/sched").splitlines():
+        if ":" not in line:
+            continue
+        name, value = (field.strip() for field in line.split(":", 1))
+        try:
+            if name == "nr_switches":
+                switches = int(value)
+            elif name == "se.nr_migrations":
+                migrations = int(value)
+        except ValueError:
+            continue
+    return switches, migrations
+
+
+def read_cpuidle() -> str:
+    values: List[str] = []
+    for path in sorted(glob.glob(
+            "/sys/devices/system/cpu/cpu[0-9]*/cpuidle/state*")):
+        cpu_name = path.split("/")[-3]
+        state_name = path.split("/")[-1]
+        values.append(
+            f"{cpu_name}:{state_name}:{read_text(path + '/usage') or '-1'}:"
+            f"{read_text(path + '/time') or '-1'}:{read_text(path + '/disable') or '-1'}")
+    return ";".join(values)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="采集 CPU/NPU/RSS/温度遥测")
     parser.add_argument("--pid", type=int, required=True)
@@ -81,11 +110,25 @@ def main() -> int:
         "/sys/class/devfreq/*rknpu*/cur_freq",
         "/sys/class/devfreq/fdab0000.npu/cur_freq",
     ])
+    npu_governor_path = first_existing([
+        "/sys/class/devfreq/*rknpu*/governor",
+        "/sys/class/devfreq/fdab0000.npu/governor",
+    ])
+    ddr_freq_path = first_existing([
+        "/sys/class/devfreq/dmc/cur_freq",
+        "/sys/class/devfreq/*dmc*/cur_freq",
+    ])
+    ddr_governor_path = first_existing([
+        "/sys/class/devfreq/dmc/governor",
+        "/sys/class/devfreq/*dmc*/governor",
+    ])
     temperature_path = first_existing([
         "/sys/class/thermal/thermal_zone*/temp",
     ])
     cpu_freq_paths = sorted(glob.glob(
         "/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq"))
+    cpu_governor_paths = sorted(glob.glob(
+        "/sys/devices/system/cpu/cpufreq/policy*/scaling_governor"))
 
     previous = read_cpu_times()
     started = time.monotonic()
@@ -95,6 +138,8 @@ def main() -> int:
             writer.writerow([
                 "label", "elapsed_s", "cpu_total_pct", "cpu_per_core_pct",
                 "cpu_freq_khz", "npu_load", "npu_freq_hz", "rss_kb", "temperature_milli_c",
+                "cpu_governors", "npu_governor", "ddr_freq_hz", "ddr_governor",
+                "cpuidle", "context_switches", "cpu_migrations",
             ])
         while os.path.exists(f"/proc/{args.pid}"):
             time.sleep(args.interval)
@@ -104,6 +149,7 @@ def main() -> int:
             per_core = ";".join(
                 f"{name}:{usage[name]:.2f}" for name in sorted(usage) if name != "cpu")
             frequencies = ";".join(read_text(path) or "-1" for path in cpu_freq_paths)
+            sched_switches, sched_migrations = read_sched_counters(args.pid)
             writer.writerow([
                 args.label,
                 f"{time.monotonic() - started:.3f}",
@@ -114,6 +160,13 @@ def main() -> int:
                 read_text(npu_freq_path) if npu_freq_path else "",
                 read_rss_kb(args.pid),
                 read_text(temperature_path) if temperature_path else "",
+                ";".join(read_text(path) or "UNAVAILABLE" for path in cpu_governor_paths),
+                read_text(npu_governor_path) if npu_governor_path else "",
+                read_text(ddr_freq_path) if ddr_freq_path else "",
+                read_text(ddr_governor_path) if ddr_governor_path else "",
+                read_cpuidle(),
+                sched_switches,
+                sched_migrations,
             ])
             stream.flush()
     return 0

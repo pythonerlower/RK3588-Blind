@@ -1,7 +1,7 @@
-# RK3588 Blind — Phase 4
+# RK3588 Blind — Phase 5
 
-本目录在 Phase3 的稳定实时链路上新增独立 RKNN operator profile 和固定样例
-SiLU/ReLU A/B；生产默认仍使用已验证的 SiLU baseline。
+本目录在 Phase4 基线上完成 CPU topology、A76 affinity、CPU/NPU/DMC governor、
+CPUIdle 与 iowait boost 的 ELF2 单变量实验；生产模型仍使用已验证的 SiLU baseline。
 
 ```text
 OV13855 NV12 → Latest Frame → 最先空闲的 worker
@@ -23,6 +23,9 @@ OV13855 NV12 → Latest Frame → 最先空闲的 worker
 - FIFO 使用最短 pending worker 优先；Latest 使用共享单槽，由空闲 worker 直接领取。
 - ELF2 三轮实测默认选择 1 worker；CLI 仍允许显式运行 1/2/3 worker。
 - bbox 使用同一帧的 `scale/padding` 逆映射，消除 640×480 拉伸。
+- worker 默认不绑核；`--worker-cpus` 只接受显式、无重复的 CPU ID，并回读确认。
+- `perf_profile.sh` 自动发现当前 BSP 节点、原子保存 stock、严格回读并支持恢复。
+- ELF2 三轮实测 balanced 仅保留 A76 affinity 与 220 μs CPUIdle state1 调整。
 
 ## 项目程序文件结构
 
@@ -34,6 +37,7 @@ RK3588_blind/
 │   ├── yolov5model.*              # 本地 RKNN context、copy/zero-copy 输入与安全 output 生命周期
 │   ├── yolov5threadpool.*         # RKNN 三 worker 与 FIFO/Latest 双调度策略
 │   ├── runtime/
+│   │   ├── cpu_affinity.*         # 显式 CPU 列表契约；默认不猜测核类型
 │   │   ├── io_mode.*              # copy/zero-copy CLI 稳定枚举
 │   │   ├── rknn_io_buffer.*       # RKNN DMA + RGA handle 的 RAII 与缓存所有权边界
 │   │   └── worker_scheduler.*     # 队列策略与最短 pending worker 选择
@@ -49,10 +53,14 @@ RK3588_blind/
 │   ├── rga_preprocess_smoke.cpp   # 合成 NV12 的板端 RGA/OpenCV 一致性检查
 │   └── zero_copy_parity_smoke.cpp # 固定帧逐 tensor 比较 copy/zero-copy 输出
 ├── tools/
-│   ├── bench.sh                   # Phase 1/2 A/B 与 Phase3 1/2/3 worker 入口
+│   ├── bench.sh                   # Phase1~5 统一 benchmark 与 Phase5 自动回滚
 │   ├── telemetry.py               # CPU/NPU/频率/RSS/温度只读采集
 │   └── summarize_phase*.py        # P50/P95、三核负载与 PASS/WARN/FAIL 汇总
 ├── reports/                       # benchmark 生成物（不纳入 Git）
+├── scripts/
+│   ├── perf_profile.sh            # stock/balanced/benchmark 与单变量 sysfs profile
+│   ├── phase5_probe.sh            # 只读 topology/BSP 节点探测
+│   └── rk3588-blind-perf.service  # 可选 systemd oneshot 模板（默认不安装）
 ├── logs/                          # 开发、调试和板端验证记录
 ├── docs/                          # 项目状态、开源采用说明和硬件手册
 ├── plan/                          # 分 Phase 目标与验收标准
@@ -113,6 +121,31 @@ sudo ./tools/bench.sh --phase 4 --duration 15 \
 最终 ELF2 三轮结果：ReLU inference P50 改善 31.57%~31.76%，但固定样例
 class multiset Jaccard 仅 0.508，故决策为 `KEEP_RELU_AS_EXPERIMENT`。不能据此声称
 精度无损。完整证据见 `logs/phase4/phase4_verification.md`。
+
+## Phase 5 Benchmark 与 balanced 运行
+
+```bash
+# 中文说明：最终对比 stock、balanced、benchmark；退出时无条件恢复本轮 stock 快照。
+sudo ./tools/bench.sh --phase 5 --duration 45 \
+  --binary ./build-phase5/yolov5_phase5 \
+  --phase5-cases stock,balanced,benchmark
+
+# 中文说明：产品运行前应用已验证的 balanced sysfs 部分，并动态取得性能核列表。
+sudo ./scripts/perf_profile.sh balanced
+performance_cpus="$(./scripts/perf_profile.sh print-performance-cpus)"
+./build-phase5/yolov5_phase5 \
+  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn 1 \
+  --preprocess rga --io zero-copy --queue latest \
+  --worker-cpus "$performance_cpus" --headless --no-audio --no-video-output
+
+# 中文说明：程序停止后恢复启动前实际状态，不写死其他板卡的 governor/频率。
+sudo ./scripts/perf_profile.sh stock
+```
+
+最终 ELF2 数据：balanced 相比 stock 的 Inference P95 改善 14.670%，E2E P95 改善
+7.752%，Frame Age P95 改善 17.106%，最大温升 1.846 ℃。benchmark 仅额外改善约
+0.04 个百分点，因此全 CPU/NPU/DDR 锁频不进入默认配置。完整证据见
+`logs/phase5/phase5_verification.md`。
 
 ## Phase 3 Benchmark（保留回归入口）
 
