@@ -2,45 +2,44 @@
 
 ## Current Goal
 
-Phase3 已完成并收口；三核绑定真实有效，但单路 30 FPS 默认选择 1 worker。
+Phase4 已完成并收口；ReLU 候选性能收益可重复，但固定样例检测差异明显，保留为实验候选。
 
 ## Acceptance Criteria
 
-- worker0/1/2 必须分别固定绑定 NPU Core0/1/2，绑定失败不得降级 AUTO。
-- 每帧可追踪实际 worker/core，退出时输出任务数、平均推理和 pending 水位。
-- Latest 使用空闲 worker 竞争单槽；FIFO 使用最短 pending worker 优先。
-- `./tools/bench.sh --phase 3 --duration 15` 可复现 1/2/3 worker 与真实 NPU 负载。
-- 区分 single-context latency 与 aggregate throughput，并自动选择默认 worker 数。
-- 无同帧 batch duplicate、推理/预处理失败、队列越界或未排空 worker。
+- 保存 baseline/ReLU 模型元数据和官方 RKNN operator profile。
+- 自动导出 Top Hot Ops，并分析 ConvExSwish/ConvRelu/MacUsage/NPU Cycles。
+- `./tools/bench.sh --phase 4 --duration 15` 使用同一批固定输入完成 A/B。
+- 记录 inference P50/P95、processed FPS、NPU load 和 fixed-sample agreement。
+- 候选模型不得在没有精度证据时自动替换生产 baseline。
 
 ## Current Status
 
-Phase3 判定为 **PERF_PASS**。三轮和最终 1/2/3 worker benchmark 均为 PASS，
-均选择 `best_worker_count=1`；默认实时配置已改为 1 worker。
+Phase4 判定为 **PERF_PASS（实验候选）**。三轮和最终 benchmark 均 PASS，
+自动决策均为 `KEEP_RELU_AS_EXPERIMENT`。
 
 ## Completed
 
-- 固定核绑定由软告警升级为强契约；W3 三核 debugfs 负载和 47/47/46 任务分布通过。
-- `METRIC` 增加 worker/core；`WORKER_SUMMARY` 增加绑定、任务、pending 和平均推理。
-- FIFO 改为 availability-aware，调度锁内完成最短负载选择与预占；Latest 保持共享单槽。
-- 新增 Phase3 C++ 调度测试、Python 汇总器测试及 1/2/3 worker 自动 benchmark。
-- 宿主机和 ELF2 均 4/4 测试通过；帮助、非法 worker、默认真实运行路径通过。
-- 三轮中位聚合 FPS 约 27.978/28.048/28.045；1 worker inference/E2E P95 最低。
+- 新增固定视频 `phase4_model_probe`，profile 与正常计时 context 严格隔离。
+- Runtime 1.5.1 profile 自动解析 93 个 baseline 和 86 个 ReLU 算子行。
+- 三轮 ReLU P50 改善 31.57%~31.76%，processed FPS 约 54.3 vs 37.2。
+- 固定 20 帧 Jaccard 0.508、exact ratio 0.300，明确禁止写成精度无损。
+- baseline/ReLU 真实摄像头 RGA/Zero-Copy 链路均退出 0、worker 排空。
+- 宿主机和 ELF2 均 5/5 测试通过；非法帧数和缺失视频错误路径通过。
 
 ## Decisions
 
-- 单路 30 FPS 摄像头下吞吐已由 1 worker 满足；2/3 context 仅增加竞争和尾延迟。
-- 聚合吞吐距最优 2% 内优先更少 worker，避免把短时噪声当作扩 context 的收益。
-- 本 Phase 不混入 `rknn_dup_context`、模型、CPU/NPU governor、DDR 或算子融合。
-- root-only debugfs 缺失时必须 WARN/UNVERIFIED，不能以 API success 代替真实负载。
+- ReLU 性能收益只称 candidate-level comparison，不能全部归因于单一激活函数。
+- 缺少完整标注验证集和原始训练/转换工程时，生产默认继续使用 SiLU baseline。
+- profile 只用于诊断，不在生产 context 开启 `RKNN_FLAG_COLLECT_PERF_MASK`。
+- 本 Phase 不修改 Cin/Cout、backbone、channel width 或 network topology。
 
 ## Known Limitations
 
-- 结论只适用于当前 OV13855、YOLOv5s、Runtime 1.5.1 / driver 0.9.6 和未锁频环境。
-- 三核仍适用于离线高吞吐输入或后续实验；当前默认 1 不表示三核功能无效。
-- `rknn_dup_context` 的共享权重/RSS 收益仍未验证。
+- 固定样例只覆盖到 person；其他道路核心类别和完整 mAP 均未验证。
+- Runtime 1.5.1 profile 未提供 MappingEfficiency 原始字段。
+- 两个预编译模型的精确上游 commit 和原始 convert/build 控制台日志未找到。
 
 ## Next Step
 
-按计划优先级进入 Phase6 的 CPU/NPU/DDR/CPUIdle 单变量实验；Phase4 算子 profile 与
-Phase5 模型优化可继续保持解耦，不阻塞多模态主线。
+按当前计划进入 Phase5 的 CPU/NPU/DDR/CPUIdle 单变量实验；生产模型保持 baseline，
+ReLU 仅在后续获得标注集精度证据时重新评估。

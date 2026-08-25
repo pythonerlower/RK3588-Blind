@@ -72,7 +72,8 @@ Yolov5Model::~Yolov5Model()
 }
 
 bool Yolov5Model::InitWithCoreId(const std::string &model_path, int32_t core_id,
-                                 rk3588_blind::RknnIoMode io_mode)
+                                 rk3588_blind::RknnIoMode io_mode,
+                                 bool collect_performance)
 {
     Release();
     if (core_id < 0 || core_id >= kRk3588NpuCoreCount || model_path.empty()) {
@@ -83,8 +84,11 @@ bool Yolov5Model::InitWithCoreId(const std::string &model_path, int32_t core_id,
 
     std::vector<uint8_t> model_data;
     if (!LoadModel(model_path, &model_data)) return false;
+    // 算子 profile 会改变 Runtime 执行开销，必须显式开启，生产默认路径保持关闭。
+    const uint32_t init_flags = collect_performance
+                                    ? RKNN_FLAG_COLLECT_PERF_MASK : 0U;
     int ret = rknn_init(&context_, model_data.data(),
-                        static_cast<uint32_t>(model_data.size()), 0U, nullptr);
+                        static_cast<uint32_t>(model_data.size()), init_flags, nullptr);
     if (ret != RKNN_SUCC || context_ == 0) {
         std::cerr << "[ERROR] rknn_init 失败: core_id=" << core_id
                   << ", ret=" << ret << std::endl;
@@ -102,6 +106,7 @@ bool Yolov5Model::InitWithCoreId(const std::string &model_path, int32_t core_id,
     }
     core_id_ = core_id;
     core_mask_bound_ = true;
+    collect_performance_ = collect_performance;
     io_mode_ = io_mode;
 
     rknn_sdk_version version{};
@@ -111,6 +116,7 @@ bool Yolov5Model::InitWithCoreId(const std::string &model_path, int32_t core_id,
                   << ", core_mask=" << CoreMaskName(core_id)
                   << ", core_mask_bound=1"
                   << ", io_mode=" << rk3588_blind::RknnIoModeName(io_mode)
+                  << ", collect_perf=" << (collect_performance_ ? 1 : 0)
                   << ", api=" << version.api_version
                   << ", driver=" << version.drv_version << std::endl;
     } else {
@@ -215,12 +221,66 @@ void Yolov5Model::Release()
     context_ = 0;
     core_id_ = -1;
     core_mask_bound_ = false;
+    collect_performance_ = false;
     channel_ = 0;
     width_ = 0;
     height_ = 0;
     io_num_ = rknn_input_output_num{};
     input_atts_.clear();
     output_atts_.clear();
+}
+
+bool Yolov5Model::QueryPerformance(std::string *detail,
+                                   int64_t *run_duration_us,
+                                   std::string *error) const
+{
+    constexpr uint64_t kMaxProfileBytes = 16U * 1024U * 1024U;
+    if (detail == nullptr || run_duration_us == nullptr) {
+        if (error != nullptr) *error = "profile 输出参数为空";
+        return false;
+    }
+    detail->clear();
+    *run_duration_us = 0;
+    if (context_ == 0 || !collect_performance_) {
+        if (error != nullptr) *error = "RKNN context 未启用性能采集";
+        return false;
+    }
+
+    rknn_perf_detail performance_detail{};
+    int ret = rknn_query(context_, RKNN_QUERY_PERF_DETAIL,
+                         &performance_detail, sizeof(performance_detail));
+    if (ret != RKNN_SUCC || performance_detail.perf_data == nullptr ||
+        performance_detail.data_len == 0U ||
+        performance_detail.data_len > kMaxProfileBytes) {
+        if (error != nullptr) {
+            *error = "查询 RKNN 算子 profile 失败: ret=" + std::to_string(ret) +
+                     ", bytes=" + std::to_string(performance_detail.data_len);
+        }
+        return false;
+    }
+
+    rknn_perf_run performance_run{};
+    ret = rknn_query(context_, RKNN_QUERY_PERF_RUN,
+                     &performance_run, sizeof(performance_run));
+    if (ret != RKNN_SUCC || performance_run.run_duration <= 0) {
+        if (error != nullptr) {
+            *error = "查询 RKNN 单次运行耗时失败: ret=" + std::to_string(ret) +
+                     ", duration_us=" + std::to_string(performance_run.run_duration);
+        }
+        return false;
+    }
+
+    try {
+        detail->assign(performance_detail.perf_data,
+                       static_cast<size_t>(performance_detail.data_len));
+    } catch (const std::bad_alloc &exception) {
+        if (error != nullptr) {
+            *error = std::string("复制 RKNN profile 失败: ") + exception.what();
+        }
+        return false;
+    }
+    *run_duration_us = performance_run.run_duration;
+    return true;
 }
 
 bool Yolov5Model::InferenceCopy(const void *input_data, size_t input_size,

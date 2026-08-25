@@ -20,7 +20,8 @@ public:
 
     /* 每个实例拥有一个 context；只允许所属 worker 线程调用推理接口。 */
     bool InitWithCoreId(const std::string &model_path, int32_t core_id,
-                        rk3588_blind::RknnIoMode io_mode);
+                        rk3588_blind::RknnIoMode io_mode,
+                        bool collect_performance = false);
     void Release();
 
     bool InferenceCopy(const void *input_data, size_t input_size,
@@ -30,6 +31,13 @@ public:
                               const rk3588_blind::LetterboxTransform &transform,
                               std::string *error);
     bool InferencePrepared(std::vector<std::vector<int8_t>> *outputs);
+
+    /*
+     * 仅在 collect_performance=true 初始化且至少成功推理一次后调用。
+     * RKNN 返回的字符串由 Runtime 持有，本接口立即复制，避免 context 释放后悬空。
+     */
+    bool QueryPerformance(std::string *detail, int64_t *run_duration_us,
+                          std::string *error) const;
 
     int32_t GetInputWidth() const { return width_; }
     int32_t GetInputHeight() const { return height_; }
@@ -48,6 +56,7 @@ private:
     int32_t width_ = 0;
     int32_t height_ = 0;
     bool core_mask_bound_ = false;
+    bool collect_performance_ = false;
     rknn_input_output_num io_num_{};
     std::vector<rknn_tensor_attr> input_atts_;
     std::vector<rknn_tensor_attr> output_atts_;

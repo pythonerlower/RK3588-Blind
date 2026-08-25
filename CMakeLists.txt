@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16 FATAL_ERROR)
-project(rk3588_blind_phase3 VERSION 3.0.0 LANGUAGES CXX)
+project(rk3588_blind_phase4 VERSION 4.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -134,6 +134,19 @@ if(BUILD_RUNTIME)
         phase1_preprocess model_engine phase2_io_mode ${OpenCV_LIBS}
     )
     target_compile_options(zero_copy_parity_smoke PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+    # Phase4 使用固定视频帧隔离摄像头变化；profile context 与生产 context 分离。
+    add_executable(phase4_model_probe tests/phase4_model_probe.cpp)
+    target_include_directories(phase4_model_probe PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${REFERENCE_DIR}/src
+        ${RKNN_INCLUDE_DIR}
+        ${OpenCV_INCLUDE_DIRS}
+    )
+    target_link_libraries(phase4_model_probe PRIVATE
+        phase1_preprocess model_engine phase2_io_mode nn_process ${OpenCV_LIBS}
+    )
+    target_compile_options(phase4_model_probe PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
 if(BUILD_TESTING)
@@ -160,4 +173,6 @@ if(BUILD_TESTING)
     add_test(NAME phase3_unit_tests COMMAND phase3_unit_tests)
     add_test(NAME phase3_summary_tests
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_summarize_phase3.py)
+    add_test(NAME phase4_summary_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_summarize_phase4.py)
 endif()

@@ -1,6 +1,7 @@
-# RK3588 Blind — Phase 3
+# RK3588 Blind — Phase 4
 
-本目录在 Phase2 的 RGA + RKNN 输入 Zero-Copy 基线上完成 NPU worker/core 调度验证：
+本目录在 Phase3 的稳定实时链路上新增独立 RKNN operator profile 和固定样例
+SiLU/ReLU A/B；生产默认仍使用已验证的 SiLU baseline。
 
 ```text
 OV13855 NV12 → Latest Frame → 最先空闲的 worker
@@ -101,7 +102,19 @@ DISPLAY=:0 ./build/yolov5_phase3 \
   /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn
 ```
 
-## Phase 3 Benchmark
+## Phase 4 Benchmark
+
+```bash
+# 中文说明：固定同一视频的前 20 帧，正常计时和 operator profile 分开运行。
+sudo ./tools/bench.sh --phase 4 --duration 15 \
+  --binary ./build-phase4/phase4_model_probe --telemetry-sudo
+```
+
+最终 ELF2 三轮结果：ReLU inference P50 改善 31.57%~31.76%，但固定样例
+class multiset Jaccard 仅 0.508，故决策为 `KEEP_RELU_AS_EXPERIMENT`。不能据此声称
+精度无损。完整证据见 `logs/phase4/phase4_verification.md`。
+
+## Phase 3 Benchmark（保留回归入口）
 
 ```bash
 # 中文说明：debugfs 负载需要 root；交互终端先缓存 sudo 凭据。

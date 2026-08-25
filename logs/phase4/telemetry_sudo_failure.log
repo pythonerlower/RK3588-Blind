@@ -1,0 +1,9 @@
+RUN_BEGIN label=SILU model=/home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn fixed_input=/home/elf/threadcamera_end/build/output.avi
+[ERROR] --telemetry-sudo 需要预先建立 sudo 凭据缓存
+RUN_BEGIN label=RELU model=/home/elf/threadcamera_end/weight/rk3588/yolov5s_relu.rknn fixed_input=/home/elf/threadcamera_end/build/output.avi
+[ERROR] --telemetry-sudo 需要预先建立 sudo 凭据缓存
+RESULT=FAIL
+REASON=SILU benchmark 失败或无指标
+REASON=RELU benchmark 失败或无指标
+
+# 说明：这是第二轮失败 raw 的关键摘录；根因与闭环见 phase4_development_log.md。

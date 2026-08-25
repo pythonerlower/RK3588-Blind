@@ -52,3 +52,20 @@ ELF2 的非交互 sudo timestamp 与调用进程作用域相关，而不是简�
 自动化脚本不能假定外层 `sudo -v` 一定能授权子 shell 内的 `sudo -n`。最终约定：人类
 交互终端先 `sudo -v`；无 TTY 自动化则在已认证 shell 中 source benchmark，且任何
 遥测缺失都必须标记 UNVERIFIED。
+# 非交互 SSH 下 Phase4 NPU 遥测 sudo 凭据未复用
+
+## 问题
+
+Phase4 第二轮 A/B 立即无指标失败，但两个模型的单帧 operator profile 正常。
+
+## 调试过程
+
+读取 raw 的第一个错误状态，确认 `--telemetry-sudo` 的 `sudo -n true` 前置检查
+失败；用 profile 成功排除模型、NPU 和固定视频故障。随后只改变权限启动方式，整段
+bench 由 sudo 启动，结束后恢复产物所有权。
+
+## 原因
+
+非交互 SSH 中预先执行的 `sudo -v` 时间戳没有被脚本内 `sudo -n` 稳定命中。
+这属于权限会话上下文问题，不是推理代码故障。修正后连续三轮和最终 fresh run
+均 PASS。完整证据见 `logs/phase4/phase4_development_log.md`。

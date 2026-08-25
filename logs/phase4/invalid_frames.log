@@ -1,0 +1,7 @@
+[ERROR] --frames 必须是 1..100 的整数
+用法: ./build-phase4/phase4_model_probe <model.rknn> --input-video PATH [选项]
+  --frames N              固定样例帧数 1..100（默认 20）
+  --warmup N              正式计时前预热次数 0..100（默认 3）
+  --duration SECONDS      循环固定样例的计时秒数 0..3600；0 只跑一轮
+  --profile-output PATH   显式启用 RKNN profile 并保存官方原始输出
+INVALID_FRAMES_EXIT=2

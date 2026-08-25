@@ -1,0 +1,14 @@
+[INFO] RKNN worker 初始化: core_id=0, core_mask=RKNN_NPU_CORE_0, core_mask_bound=1, io_mode=copy, collect_perf=0, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+MODEL_CONTRACT input_width=640 input_height=640 input_channels=3 output_count=3 collect_profile=0
+OUTPUT_CONTRACT index=0 name=output0 dims=1x255x80x80 type=2 format=0 quant_type=2 zero_point=-128 scale=0.00392157
+OUTPUT_CONTRACT index=1 name=343 dims=1x255x40x40 type=2 format=0 quant_type=2 zero_point=-128 scale=0.00392157
+OUTPUT_CONTRACT index=2 name=345 dims=1x255x20x20 type=2 format=0 quant_type=2 zero_point=-128 scale=0.00392157
+[ WARN:0] global ./modules/videoio/src/cap_gstreamer.cpp (873) open OpenCV | GStreamer warning: Error opening bin: no source element for URI "/tmp/not-exist.avi"
+[ WARN:0] global ./modules/videoio/src/cap_gstreamer.cpp (616) isPipelinePlaying OpenCV | GStreamer warning: GStreamer: pipeline have not been created
+[ERROR:0] global ./modules/videoio/src/cap.cpp (164) open VIDEOIO(CV_IMAGES): raised OpenCV exception:
+
+OpenCV(4.5.4) ./modules/videoio/src/cap_images.cpp:253: error: (-5:Bad argument) CAP_IMAGES: can't find starting number (in the name of file): /tmp/not-exist.avi in function 'icvExtractPattern'
+
+
+[ERROR] 打开固定样例视频失败: path=/tmp/not-exist.avi
+INVALID_VIDEO_EXIT=1
