@@ -1,0 +1,12 @@
+Phase 6 Audio/Vision Integration Summary
+
+runtime_exit=0
+vision_samples=440 inference_p95_ms=26.182 e2e_p95_ms=60.987 frame_age_p95_ms=27.723
+captured_samples=241152 nonzero_samples=236873 capture_overruns=0 pcm_drops=0
+vad_begins=1 vad_ends=1 asr_nonempty=1 asr_decode_ms=192.305 asr_rtf=0.071
+playback_synthesized=1 playback_underruns=0 first_audio_ms=0.727
+fixed_commands_matched=3 fixed_commands_total=5
+telemetry_rows=36
+
+RESULT=PASS
+REASON=MIC/VAD/ASR/TTS/视觉并发与固定命令均满足 Phase6 功能门

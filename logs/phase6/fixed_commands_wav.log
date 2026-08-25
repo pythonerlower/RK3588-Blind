@@ -1,0 +1,45 @@
+CASE_BEGIN name=ahead text=前面有什么 expected=describe_ahead
+AUDIO_ASR_CONFIG provider=cpu threads=2 language=zh vad_window=512 vad_threshold=0.25
+VAD_EVENT state=SPEECH_BEGIN latency_ms=18.533
+VAD_EVENT state=SPEECHING latency_ms=19.466
+VAD_EVENT state=SPEECH_END latency_ms=33.922
+ASR_RESULT text="前面有什么？" command=describe_ahead decode_ms=144.645 speech_end_to_result_ms=144.969 rtf=0.082
+VAD_EVENT state=SILENCE latency_ms=179.023
+AUDIO_FILE_SUMMARY wav=/tmp/phase6_commands/ahead.wav expected=describe_ahead results=1 matched=1 vad_begins=1 vad_ends=1 asr_nonempty=1 drops=0 failures=0
+CASE_END name=ahead exit=0
+CASE_BEGIN name=vehicle text=有没有车 expected=check_vehicle
+AUDIO_ASR_CONFIG provider=cpu threads=2 language=zh vad_window=512 vad_threshold=0.25
+VAD_EVENT state=SPEECH_BEGIN latency_ms=15.345
+VAD_EVENT state=SPEECHING latency_ms=16.227
+VAD_EVENT state=SPEECH_END latency_ms=30.777
+ASR_RESULT text="有没有车？" command=check_vehicle decode_ms=120.181 speech_end_to_result_ms=120.502 rtf=0.087
+VAD_EVENT state=SILENCE latency_ms=151.400
+AUDIO_FILE_SUMMARY wav=/tmp/phase6_commands/vehicle.wav expected=check_vehicle results=1 matched=1 vad_begins=1 vad_ends=1 asr_nonempty=1 drops=0 failures=0
+CASE_END name=vehicle exit=0
+CASE_BEGIN name=light text=红绿灯是什么 expected=traffic_light
+AUDIO_ASR_CONFIG provider=cpu threads=2 language=zh vad_window=512 vad_threshold=0.25
+VAD_EVENT state=SPEECH_BEGIN latency_ms=20.188
+VAD_EVENT state=SPEECHING latency_ms=21.157
+VAD_EVENT state=SPEECH_END latency_ms=35.861
+ASR_RESULT text="当绿灯是什么？" command=unknown decode_ms=154.922 speech_end_to_result_ms=155.234 rtf=0.075
+VAD_EVENT state=SILENCE latency_ms=191.228
+AUDIO_FILE_SUMMARY wav=/tmp/phase6_commands/light.wav expected=traffic_light results=1 matched=0 vad_begins=1 vad_ends=1 asr_nonempty=1 drops=0 failures=0
+CASE_END name=light exit=0
+CASE_BEGIN name=repeat text=重复一下 expected=repeat
+AUDIO_ASR_CONFIG provider=cpu threads=2 language=zh vad_window=512 vad_threshold=0.25
+VAD_EVENT state=SPEECH_BEGIN latency_ms=19.585
+VAD_EVENT state=SPEECHING latency_ms=20.529
+VAD_EVENT state=SPEECH_END latency_ms=34.225
+ASR_RESULT text="重复一下。" command=repeat decode_ms=132.318 speech_end_to_result_ms=132.641 rtf=0.084
+VAD_EVENT state=SILENCE latency_ms=167.001
+AUDIO_FILE_SUMMARY wav=/tmp/phase6_commands/repeat.wav expected=repeat results=1 matched=1 vad_begins=1 vad_ends=1 asr_nonempty=1 drops=0 failures=0
+CASE_END name=repeat exit=0
+CASE_BEGIN name=stop text=停止播报 expected=stop_playback
+AUDIO_ASR_CONFIG provider=cpu threads=2 language=zh vad_window=512 vad_threshold=0.25
+VAD_EVENT state=SPEECH_BEGIN latency_ms=19.046
+VAD_EVENT state=SPEECHING latency_ms=19.970
+VAD_EVENT state=SPEECH_END latency_ms=32.560
+ASR_RESULT text="连止播报。" command=unknown decode_ms=124.681 speech_end_to_result_ms=124.993 rtf=0.086
+VAD_EVENT state=SILENCE latency_ms=157.679
+AUDIO_FILE_SUMMARY wav=/tmp/phase6_commands/stop.wav expected=stop_playback results=1 matched=0 vad_begins=1 vad_ends=1 asr_nonempty=1 drops=0 failures=0
+CASE_END name=stop exit=0

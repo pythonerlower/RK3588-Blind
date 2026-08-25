@@ -1958,9 +1958,9 @@
 > Phase 1  RGA + Latest Frame                  已完成
 > Phase 2  DMA / Zero-Copy                    已完成
 > Phase 3  NPU worker / multi-context         已完成
-> Phase 4  Operator Profile + SiLU/ReLU
-> Phase 5  CPU/NPU/DDR/CPUIdle 系统调优
-> Phase 6  Audio I/O + VAD + SenseVoice ASR
+> Phase 4  Operator Profile + SiLU/ReLU       已完成
+> Phase 5  CPU/NPU/DDR/CPUIdle 系统调优       已完成
+> Phase 6  Audio I/O + VAD + SenseVoice ASR   已完成
 > Phase 7  SafetyEvent + SceneState + 多模态协同
 > Phase 8  MPP H.264 Record + PC Stream
 > Phase 9  Final Integration

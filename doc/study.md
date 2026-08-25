@@ -89,3 +89,71 @@ Phase5 首轮 sysfs 单变量实验中，所有 profile 在恢复 stock 时失�
 恢复算法把仅用于解决 `min > target max` 的顺序约束扩大成无条件动作，忽略了
 performance governor 对频率中间态的 BSP 限制。最终规则是：保存真实状态、只做必要
 的顺序调整、每个目标值严格回读，不能用固定“默认频率”猜测板卡状态。
+
+# Phase6 eSpeak `zh` voice 可枚举但库初始化失败
+
+## 问题
+
+`espeak-ng --voices=zh` 能列出中文条目，但 `espeak_SetVoiceByName("zh")` 返回
+`EE_NOT_FOUND(2)`，persistent playback 无法启动。
+
+## 调试过程
+
+把 voice/rate/volume 三步返回码拆开，确认第一个错误状态就是 voice；检查列表发现
+`zh` 指向 MBROLA `mb/mb-cn1`，而板上没有该数据，内置普通话条目是 `cmn`。只把默认
+voice 改为 `cmn` 后，同一 API 初始化和连续三句播放通过。
+
+## 原因
+
+CLI 的 voice 索引存在不代表外部 MBROLA 数据已安装。嵌入式部署必须以库 API 返回值
+为准，并记录具体失败步骤，不能只依据枚举输出假定资源完整。
+
+# Phase6 PulseAudio 占用硬件 PCM 导致 playback EBUSY
+
+## 问题
+
+eSpeak 修复后，直接打开 NAU8822 playback 返回 `EBUSY(-16)`。
+
+## 调试过程
+
+`fuser /dev/snd/*` 与 `pactl info` 确认 PulseAudio 长期管理 NAU8822；1 秒
+`aplay -D pulse` 静音 probe 正常。改为共享 `pulse` 逻辑设备后，长期持有 handle 并
+连续播放，无 underrun/device busy。
+
+## 原因
+
+稳定 CARD 名适合 MIC capture，但桌面输出已由 PulseAudio 管理，绕过服务打开硬件 PCM
+会竞争设备。稳定标识和正确所有权边界必须同时满足。
+
+# Phase6 NONBLOCK ALSA capture 未 start 导致零帧
+
+## 问题
+
+MIC hw_params 配置成功且无 read error，25 秒结束却仍是 `captured_frames=0`。
+
+## 调试过程
+
+日志排除设备打开、格式和恢复错误；沿 ALSA 状态机确认 NONBLOCK capture 在 prepare 后
+尚未 RUNNING，线程先 wait，首 period 永远不会到达。增加并检查 `snd_pcm_start()` 后，
+同样闭环采到 320,512 个样本，VAD/ASR 随即触发。
+
+## 原因
+
+把阻塞读路径“首读自动启动”的经验错误套到非阻塞 wait-first 状态机。设备代码必须显式
+驱动并验证 PREPARED→RUNNING 迁移，不能假设硬件会自行开始。
+
+# Phase6 扬声器回采不能作为固定命令准确率基准
+
+## 问题
+
+扬声器播放固定命令能触发 MIC/VAD/ASR，但多条 eSpeak 口令被合并或识别成近音错句。
+
+## 调试过程
+
+先关闭视觉检测播报隔离变量，单条“前面有什么”仍丢失前缀；再用直接 16 kHz WAV 绕过
+扬声器、房间回声和 MIC 增益，SenseVoice 能稳定识别，5 条中 3 条正确归类。
+
+## 原因
+
+声学回采叠加 eSpeak 音质、扬声器频响、MIC 增益和无 AEC 环境，不能隔离 ASR/路由行为。
+最终将真实回采用于设备链路验证，将预置 WAV 用于可重复命令验证，并区分两类证据。

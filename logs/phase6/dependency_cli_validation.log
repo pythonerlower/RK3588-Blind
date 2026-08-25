@@ -1,0 +1,52 @@
+== ldd ==
+	libasound.so.2 => /lib/aarch64-linux-gnu/libasound.so.2 (0x0000007faaae0000)
+	libespeak-ng.so.1 => /lib/aarch64-linux-gnu/libespeak-ng.so.1 (0x0000007faaa30000)
+	libsherpa-onnx-c-api.so => /home/elf/rk3588_blind_deps/phase6/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu/lib/libsherpa-onnx-c-api.so (0x0000007faa680000)
+	libonnxruntime.so => /home/elf/rk3588_blind_deps/phase6/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu/lib/libonnxruntime.so (0x0000007fa4810000)
+== help ==
+用法: build-phase6/yolov5_phase6 <model_path> [num_threads] [选项]
+  num_threads             NPU worker 数 1..3（默认 1，ELF2 Phase3 实测）
+  --preprocess opencv|rga  选择预处理后端（默认 rga）
+  --io copy|zero-copy      RKNN 输入模式（默认 zero-copy）
+  --queue fifo|latest      选择推理队列（默认 latest）
+  --worker-cpus none|LIST  显式绑定 worker，如 4,5,6,7（默认 none）
+  --headless | --display   关闭/启用窗口（benchmark 使用 headless）
+  --duration SECONDS       到时后正常退出，0 表示持续运行
+  --camera /dev/videoN     指定摄像头设备
+  --snapshot PATH          保存首帧带框图，用于 headless 正确性检查
+  --no-audio | --audio     关闭/启用原有语音播报
+  --audio-capture          启用 ALSA + Silero VAD + SenseVoice 输入链路
+  --audio-input DEVICE     稳定 ALSA MIC 名称（默认 rockchipnau8822）
+  --audio-output DEVICE    稳定 ALSA SPK 名称（默认 rockchipnau8822）
+  --vad-model PATH         silero_vad.onnx 路径
+  --asr-model PATH         SenseVoice model.int8.onnx 路径
+  --asr-tokens PATH        SenseVoice tokens.txt 路径
+  --asr-threads N          SenseVoice CPU 线程数 1..4（默认 2）
+  --tts-test TEXT          启动后投递测试文本；可重复传入验证连续播放
+  --no-video-output        关闭录像
+  --video-output PATH      启用录像并设置输出路径
+help_exit=0
+== invalid missing models ==
+[ERROR] --audio-capture 必须同时提供 --vad-model、--asr-model、--asr-tokens
+用法: build-phase6/yolov5_phase6 <model_path> [num_threads] [选项]
+  num_threads             NPU worker 数 1..3（默认 1，ELF2 Phase3 实测）
+  --preprocess opencv|rga  选择预处理后端（默认 rga）
+  --io copy|zero-copy      RKNN 输入模式（默认 zero-copy）
+  --queue fifo|latest      选择推理队列（默认 latest）
+  --worker-cpus none|LIST  显式绑定 worker，如 4,5,6,7（默认 none）
+  --headless | --display   关闭/启用窗口（benchmark 使用 headless）
+  --duration SECONDS       到时后正常退出，0 表示持续运行
+  --camera /dev/videoN     指定摄像头设备
+  --snapshot PATH          保存首帧带框图，用于 headless 正确性检查
+  --no-audio | --audio     关闭/启用原有语音播报
+  --audio-capture          启用 ALSA + Silero VAD + SenseVoice 输入链路
+  --audio-input DEVICE     稳定 ALSA MIC 名称（默认 rockchipnau8822）
+  --audio-output DEVICE    稳定 ALSA SPK 名称（默认 rockchipnau8822）
+  --vad-model PATH         silero_vad.onnx 路径
+  --asr-model PATH         SenseVoice model.int8.onnx 路径
+  --asr-tokens PATH        SenseVoice tokens.txt 路径
+  --asr-threads N          SenseVoice CPU 线程数 1..4（默认 2）
+  --tts-test TEXT          启动后投递测试文本；可重复传入验证连续播放
+  --no-video-output        关闭录像
+  --video-output PATH      启用录像并设置输出路径
+invalid_exit=1

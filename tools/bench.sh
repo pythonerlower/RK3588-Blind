@@ -2,7 +2,7 @@
 set -u
 set -o pipefail
 
-# Phase1/2 自动 A/B；Phase3 worker；Phase4 模型；Phase5 可恢复的系统单变量实验。
+# Phase1/2 自动 A/B；Phase3 worker；Phase4 模型；Phase5 系统实验；Phase6 音频/视觉集成。
 phase=""
 duration=15
 binary=""
@@ -14,6 +14,12 @@ input_video="/home/elf/threadcamera_end/build/output.avi"
 profile_dir="models/build_logs"
 telemetry_sudo=0
 phase5_cases="stock,balanced,benchmark"
+phase6_deps="/home/elf/rk3588_blind_deps/phase6"
+vad_model=""
+asr_model=""
+asr_tokens=""
+audio_input="plughw:CARD=rockchipnau8822,DEV=0"
+audio_output="pulse"
 
 while (($# > 0)); do
     case "$1" in
@@ -27,12 +33,18 @@ while (($# > 0)); do
         --profile-dir) profile_dir="${2-}"; shift 2 ;;
         --telemetry-sudo) telemetry_sudo=1; shift ;;
         --phase5-cases) phase5_cases="${2-}"; shift 2 ;;
+        --phase6-deps) phase6_deps="${2-}"; shift 2 ;;
+        --vad-model) vad_model="${2-}"; shift 2 ;;
+        --asr-model) asr_model="${2-}"; shift 2 ;;
+        --asr-tokens) asr_tokens="${2-}"; shift 2 ;;
+        --audio-input) audio_input="${2-}"; shift 2 ;;
+        --audio-output) audio_output="${2-}"; shift 2 ;;
         *) echo "[ERROR] 未知参数: $1" >&2; exit 2 ;;
     esac
 done
 
-if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" && "$phase" != "5" ]]; then
-    echo "[ERROR] --phase 仅支持 1、2、3、4 或 5" >&2
+if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" && "$phase" != "5" && "$phase" != "6" ]]; then
+    echo "[ERROR] --phase 仅支持 1、2、3、4、5 或 6" >&2
     exit 2
 fi
 if ((binary_explicit == 0)); then
@@ -49,14 +61,18 @@ if ((binary_explicit == 0)); then
         else
             binary="./build/phase4_model_probe"
         fi
-    else
+    elif [[ "$phase" == "5" ]]; then
         binary="./build-phase5/yolov5_phase5"
         [[ -x "$binary" ]] || binary="./build/yolov5_phase5"
+    else
+        binary="./build-phase6/yolov5_phase6"
+        [[ -x "$binary" ]] || binary="./build/yolov5_phase6"
     fi
 fi
 minimum_duration=6
 if [[ "$phase" == "3" ]]; then minimum_duration=9; fi
 if [[ "$phase" == "5" ]]; then minimum_duration=15; fi
+if [[ "$phase" == "6" ]]; then minimum_duration=15; fi
 if [[ ! "$duration" =~ ^[0-9]+$ ]] || ((duration < minimum_duration || duration > 86400)); then
     echo "[ERROR] --duration 必须是 ${minimum_duration}..86400 的整数" >&2
     exit 2
@@ -77,6 +93,19 @@ else
     fi
 fi
 
+if [[ "$phase" == "6" ]]; then
+    [[ -n "$vad_model" ]] || vad_model="$phase6_deps/silero_vad.onnx"
+    [[ -n "$asr_model" ]] || asr_model="$phase6_deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17/model.int8.onnx"
+    [[ -n "$asr_tokens" ]] || asr_tokens="$phase6_deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17/tokens.txt"
+    phase6_file_smoke="$(dirname "$binary")/phase6_audio_file_smoke"
+    if [[ ! -x "$phase6_file_smoke" || ! -r "$vad_model" || ! -r "$asr_model" || ! -r "$asr_tokens" ]]; then
+        echo "[ERROR] Phase6 工具/模型不可用: $phase6_file_smoke $vad_model $asr_model $asr_tokens" >&2
+        exit 1
+    fi
+    command -v espeak-ng >/dev/null 2>&1 || { echo "[ERROR] Phase6 缺少 espeak-ng" >&2; exit 1; }
+    command -v ffmpeg >/dev/null 2>&1 || { echo "[ERROR] Phase6 缺少 ffmpeg" >&2; exit 1; }
+fi
+
 mkdir -p reports || exit 1
 raw="reports/phase${phase}_raw.log"
 telemetry="reports/phase${phase}_telemetry.csv"
@@ -87,6 +116,7 @@ summary="reports/phase${phase}_summary.txt"
 
 run_seconds=$((duration / 2))
 if [[ "$phase" == "3" ]]; then run_seconds=$((duration / 3)); fi
+if [[ "$phase" == "6" ]]; then run_seconds=$duration; fi
 
 run_case() {
     local label="$1"
@@ -191,6 +221,51 @@ run_phase5_case() {
     return "$app_exit"
 }
 
+run_phase6_file_cases() {
+    local command_dir="reports/phase6_commands"
+    local cases=(
+        "ahead|前面有什么|describe_ahead"
+        "vehicle|有没有车|check_vehicle"
+        "light|红绿灯是什么|traffic_light"
+        "repeat|重复一下|repeat"
+        "stop|停止播报|stop_playback"
+    )
+    mkdir -p "$command_dir" || return 1
+    for spec in "${cases[@]}"; do
+        local name text expected case_exit
+        IFS='|' read -r name text expected <<<"$spec"
+        echo "FILE_CASE_BEGIN name=$name expected=$expected" | tee -a "$raw"
+        if ! espeak-ng -v cmn -s 140 -w "$command_dir/${name}_22k.wav" "$text" >>"$raw" 2>&1 ||
+           ! ffmpeg -y -loglevel error -i "$command_dir/${name}_22k.wav" \
+                -ar 16000 -ac 1 -c:a pcm_s16le "$command_dir/${name}.wav" >>"$raw" 2>&1; then
+            echo "FILE_CASE_END name=$name exit=1 generation_failed=1" | tee -a "$raw"
+            continue
+        fi
+        "$phase6_file_smoke" "$vad_model" "$asr_model" "$asr_tokens" \
+            "$command_dir/${name}.wav" "$expected" >>"$raw" 2>&1
+        case_exit=$?
+        echo "FILE_CASE_END name=$name exit=$case_exit generation_failed=0" | tee -a "$raw"
+    done
+}
+
+run_phase6_integration() {
+    echo "RUN_BEGIN label=PHASE6 audio_input=$audio_input audio_output=$audio_output" | tee -a "$raw"
+    "$binary" "$model" 1 --preprocess rga --queue latest --io zero-copy \
+        --worker-cpus none --headless --no-video-output --duration "$run_seconds" \
+        --audio-capture --no-detection-audio \
+        --audio-input "$audio_input" --audio-output "$audio_output" \
+        --vad-model "$vad_model" --asr-model "$asr_model" --asr-tokens "$asr_tokens" \
+        --asr-threads 2 --tts-test 前面有什么 >>"$raw" 2>&1 &
+    local app_pid=$!
+    python3 tools/telemetry.py --pid "$app_pid" --output "$telemetry" --label PHASE6 &
+    local telemetry_pid=$!
+    wait "$app_pid"
+    local app_exit=$?
+    wait "$telemetry_pid" 2>/dev/null || true
+    echo "RUN_END label=PHASE6 exit=$app_exit" | tee -a "$raw"
+    return "$app_exit"
+}
+
 if [[ "$phase" == "1" ]]; then
     run_case A opencv fifo copy
     run_case B rga latest copy
@@ -226,7 +301,7 @@ elif [[ "$phase" == "4" ]]; then
         --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary" \
         --baseline-profile "$profile_dir/baseline/operator_profile.txt" \
         --relu-profile "$profile_dir/relu/operator_profile.txt"
-else
+elif [[ "$phase" == "5" ]]; then
     if ((EUID != 0)); then
         echo "[ERROR] Phase5 修改 sysfs，必须以 root 运行整个 benchmark" >&2
         exit 1
@@ -275,4 +350,9 @@ else
     python3 tools/summarize_phase5.py \
         --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary" \
         --cases "$phase5_cases"
+else
+    run_phase6_file_cases
+    run_phase6_integration || true
+    python3 tools/summarize_phase6.py \
+        --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
 fi

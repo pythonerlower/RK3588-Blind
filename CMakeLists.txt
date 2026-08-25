@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16 FATAL_ERROR)
-project(rk3588_blind_phase5 VERSION 5.0.0 LANGUAGES CXX)
+project(rk3588_blind_phase6 VERSION 6.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,8 +7,61 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(BUILD_RUNTIME "构建依赖 RKNN/RGA/OpenCV 的板端程序" ON)
 option(BUILD_TESTING "构建宿主机可运行的纯逻辑测试" ON)
+option(BUILD_AUDIO_RUNTIME "构建依赖 ALSA/eSpeak/sherpa-onnx 的 Phase6 音频服务" OFF)
+set(SHERPA_ONNX_ROOT "" CACHE PATH "sherpa-onnx ARM64 runtime 安装前缀")
 
 find_package(Threads REQUIRED)
+
+add_library(phase6_audio_core STATIC
+    src/audio/command_router.cpp
+    src/audio/vad_state_tracker.cpp
+)
+target_include_directories(phase6_audio_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_options(phase6_audio_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+if(BUILD_AUDIO_RUNTIME)
+    if(NOT SHERPA_ONNX_ROOT)
+        message(FATAL_ERROR "BUILD_AUDIO_RUNTIME=ON 需要 -DSHERPA_ONNX_ROOT=...")
+    endif()
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(ALSA REQUIRED IMPORTED_TARGET alsa)
+    pkg_check_modules(ESPEAK_NG REQUIRED IMPORTED_TARGET espeak-ng)
+    find_path(SHERPA_ONNX_INCLUDE_DIR NAMES sherpa-onnx/c-api/c-api.h
+        HINTS ${SHERPA_ONNX_ROOT}/include REQUIRED)
+    find_library(SHERPA_ONNX_C_API_LIBRARY NAMES sherpa-onnx-c-api
+        HINTS ${SHERPA_ONNX_ROOT}/lib REQUIRED)
+
+    add_library(phase6_audio_runtime STATIC
+        src/audio/audio_capture.cpp
+        src/audio/audio_playback.cpp
+        src/audio/audio_service.cpp
+        src/audio/vad_asr_worker.cpp
+    )
+    target_include_directories(phase6_audio_runtime PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${SHERPA_ONNX_INCLUDE_DIR}
+    )
+    target_link_libraries(phase6_audio_runtime PUBLIC
+        phase6_audio_core
+        PkgConfig::ALSA
+        PkgConfig::ESPEAK_NG
+        ${SHERPA_ONNX_C_API_LIBRARY}
+        Threads::Threads
+    )
+    target_compile_options(phase6_audio_runtime PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    set_target_properties(phase6_audio_runtime PROPERTIES
+        BUILD_RPATH ${SHERPA_ONNX_ROOT}/lib
+        INSTALL_RPATH ${SHERPA_ONNX_ROOT}/lib
+    )
+
+    add_executable(phase6_audio_file_smoke tests/phase6_audio_file_smoke.cpp)
+    target_include_directories(phase6_audio_file_smoke PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(phase6_audio_file_smoke PRIVATE phase6_audio_runtime)
+    target_compile_options(phase6_audio_file_smoke PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    set_target_properties(phase6_audio_file_smoke PROPERTIES
+        BUILD_RPATH ${SHERPA_ONNX_ROOT}/lib
+    )
+endif()
 
 add_library(phase5_cpu_affinity STATIC src/runtime/cpu_affinity.cpp)
 target_include_directories(phase5_cpu_affinity PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -136,6 +189,30 @@ if(BUILD_RUNTIME)
     )
     target_compile_options(yolov5_phase5 PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
+    if(BUILD_AUDIO_RUNTIME)
+        # Phase6 独立目标保护 Phase5 已验证基线；音频服务失败时显式终止，不静默退回旧 system/aplay。
+        add_executable(yolov5_phase6
+            src/main_thread_camera.cpp
+            src/yolov5threadpool.cpp
+        )
+        target_compile_definitions(yolov5_phase6 PRIVATE RK3588_BLIND_PHASE6_AUDIO=1)
+        target_include_directories(yolov5_phase6 PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src
+            ${REFERENCE_DIR}/src
+            ${RKNN_INCLUDE_DIR}
+            ${OpenCV_INCLUDE_DIRS}
+        )
+        target_link_libraries(yolov5_phase6 PRIVATE
+            phase1_preprocess phase2_io_mode phase3_worker_scheduler phase5_cpu_affinity
+            phase6_audio_runtime model_engine nn_process Threads::Threads ${OpenCV_LIBS}
+        )
+        target_compile_options(yolov5_phase6 PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        set_target_properties(yolov5_phase6 PROPERTIES
+            BUILD_RPATH ${SHERPA_ONNX_ROOT}/lib
+            INSTALL_RPATH ${SHERPA_ONNX_ROOT}/lib
+        )
+    endif()
+
     # 独立 RGA smoke 不初始化摄像头/RKNN，先隔离验证旧 BSP 的 IM2D 路径。
     add_executable(rga_preprocess_smoke tests/rga_preprocess_smoke.cpp)
     target_include_directories(rga_preprocess_smoke PRIVATE
@@ -206,4 +283,12 @@ if(BUILD_TESTING)
     add_test(NAME phase5_unit_tests COMMAND phase5_unit_tests)
     add_test(NAME phase5_tool_tests
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_phase5_tools.py)
+
+    add_executable(phase6_unit_tests tests/phase6_unit_tests.cpp)
+    target_include_directories(phase6_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(phase6_unit_tests PRIVATE phase6_audio_core Threads::Threads)
+    target_compile_options(phase6_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME phase6_unit_tests COMMAND phase6_unit_tests)
+    add_test(NAME phase6_summary_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_summarize_phase6.py)
 endif()

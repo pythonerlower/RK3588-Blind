@@ -1,7 +1,7 @@
-# RK3588 Blind — Phase 5
+# RK3588 Blind — Phase 6
 
-本目录在 Phase4 基线上完成 CPU topology、A76 affinity、CPU/NPU/DMC governor、
-CPUIdle 与 iowait boost 的 ELF2 单变量实验；生产模型仍使用已验证的 SiLU baseline。
+本目录在 Phase5 视觉基线上完成 ALSA Audio I/O 服务化、Silero VAD、SenseVoice 离线
+ASR、固定命令结构与 persistent TTS；生产视觉模型仍使用已验证的 SiLU baseline。
 
 ```text
 OV13855 NV12 → Latest Frame → 最先空闲的 worker
@@ -26,6 +26,8 @@ OV13855 NV12 → Latest Frame → 最先空闲的 worker
 - worker 默认不绑核；`--worker-cpus` 只接受显式、无重复的 CPU ID，并回读确认。
 - `perf_profile.sh` 自动发现当前 BSP 节点、原子保存 stock、严格回读并支持恢复。
 - ELF2 三轮实测 balanced 仅保留 A76 affinity 与 220 μs CPUIdle state1 调整。
+- MIC capture、VAD/ASR 和 playback 分线程；所有实时队列有界，音频不反压视觉。
+- TTS 通过 `libespeak-ng` 直接生成 PCM，并长期持有 `pulse` playback handle。
 
 ## 项目程序文件结构
 
@@ -36,6 +38,7 @@ RK3588_blind/
 │   ├── main_thread_camera.cpp     # CLI、摄像头、推理回调、显示/音频/录像编排
 │   ├── yolov5model.*              # 本地 RKNN context、copy/zero-copy 输入与安全 output 生命周期
 │   ├── yolov5threadpool.*         # RKNN 三 worker 与 FIFO/Latest 双调度策略
+│   ├── audio/                     # ALSA、PCM queue、Silero/SenseVoice 与 persistent TTS
 │   ├── runtime/
 │   │   ├── cpu_affinity.*         # 显式 CPU 列表契约；默认不猜测核类型
 │   │   ├── io_mode.*              # copy/zero-copy CLI 稳定枚举
@@ -53,7 +56,7 @@ RK3588_blind/
 │   ├── rga_preprocess_smoke.cpp   # 合成 NV12 的板端 RGA/OpenCV 一致性检查
 │   └── zero_copy_parity_smoke.cpp # 固定帧逐 tensor 比较 copy/zero-copy 输出
 ├── tools/
-│   ├── bench.sh                   # Phase1~5 统一 benchmark 与 Phase5 自动回滚
+│   ├── bench.sh                   # Phase1~6 统一 benchmark 与 Phase5 自动回滚
 │   ├── telemetry.py               # CPU/NPU/频率/RSS/温度只读采集
 │   └── summarize_phase*.py        # P50/P95、三核负载与 PASS/WARN/FAIL 汇总
 ├── reports/                       # benchmark 生成物（不纳入 Git）
@@ -78,11 +81,43 @@ RK3588_blind/
 已探测的目标环境：Ubuntu 22.04 aarch64、OpenCV 4.5.4、librga 2.1.0、
 RKNN Runtime（项目基线自带），摄像头 `/dev/video11`。
 
+Phase6 额外依赖：`libasound2-dev`、`libespeak-ng-dev`、sherpa-onnx v1.12.23 ARM64
+CPU runtime、Silero VAD 与 SenseVoice INT8。模型和运行库部署在仓库外部：
+`/home/elf/rk3588_blind_deps/phase6`。
+
+```bash
+# 中文说明：在可访问 GitHub 的宿主机下载固定版本；SenseVoice 压缩包约 155 MiB。
+curl -fL -O https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.23/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu.tar.bz2
+curl -fL -O https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
+curl -fL -O https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+tar -xjf sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu.tar.bz2
+tar -xjf sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
+
+# 中文说明：官方 runtime 未附 C API 头；必须使用同一 v1.12.23 标签，禁止混用 master。
+mkdir -p sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu/include/sherpa-onnx/c-api
+curl -fL -o sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu/include/sherpa-onnx/c-api/c-api.h \
+  https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v1.12.23/sherpa-onnx/c-api/c-api.h
+```
+
+已验证 SHA-256 见 `logs/phase6/phase6_development_log.md`；ELF2 无外网时先在宿主机
+校验，再通过 SCP 传入并解压，避免在板端盲目重试。
+
 ```bash
 # 中文说明：在项目根目录配置、编译并执行纯逻辑测试。
 cmake -S . -B build -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON
 cmake --build build -j4
 ctest --test-dir build --output-on-failure
+```
+
+Phase6 ELF2 构建需显式启用音频 runtime：
+
+```bash
+# 中文说明：使用固定 ARM64 sherpa 前缀构建独立 Phase6 可执行文件。
+cmake -S . -B build-phase6 -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON -DBUILD_AUDIO_RUNTIME=ON \
+  -DSHERPA_ONNX_ROOT=/home/elf/rk3588_blind_deps/phase6/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu
+cmake --build build-phase6 -j4
+ctest --test-dir build-phase6 --output-on-failure
 ```
 
 ## 运行
@@ -109,6 +144,28 @@ DISPLAY=:0 ./build/yolov5_phase3 \
 ./build/zero_copy_parity_smoke \
   /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn
 ```
+
+## Phase 6 运行与验收
+
+```bash
+# 中文说明：同时运行视觉、板载 MIC、Silero VAD、SenseVoice 与 persistent TTS。
+deps=/home/elf/rk3588_blind_deps/phase6
+sensevoice="$deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
+./build-phase6/yolov5_phase6 \
+  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn 1 \
+  --preprocess rga --io zero-copy --queue latest --headless --no-video-output \
+  --audio-capture --audio-input plughw:CARD=rockchipnau8822,DEV=0 \
+  --audio-output pulse --vad-model "$deps/silero_vad.onnx" \
+  --asr-model "$sensevoice/model.int8.onnx" --asr-tokens "$sensevoice/tokens.txt"
+
+# 中文说明：生成 5 条预置 WAV，并执行 15 秒 MIC/ASR/TTS/视觉统一验收。
+./tools/bench.sh --phase 6 --duration 15
+```
+
+最终 fresh run：Inference/E2E/Frame Age P95 为 26.107/60.729/27.418 ms；MIC
+241,152 样本，overrun/PCM drop/playback underrun 均为 0；预置 WAV ASR RTF P95
+为 0.091，固定命令 3/5。相对同环境无音频视觉基线，E2E P95 回退约 0.24%。详见
+`logs/phase6/phase6_verification.md`。
 
 ## Phase 4 Benchmark
 

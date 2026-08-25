@@ -1,5 +1,7 @@
 /build/
 /build-host/
+/build-phase6-host/
+/build-phase6/
 /reports/
 __pycache__/
 *.pyc

@@ -27,9 +27,13 @@
 #include <cstring>
 #include <iomanip>
 #include <limits>
+#include <memory>
 #include <new>
 #include "video/rga_preprocess.h"
 #include "runtime/cpu_affinity.h"
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+#include "audio/audio_service.h"
+#endif
 
 using namespace cv;
 using namespace std;
@@ -343,11 +347,19 @@ Size frame_size;
 static Yolov5ThreadPool* thread_pool = nullptr;
 static VideoWriteQueue video_queue;
 static AudioQueue audio_queue;
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+// 只在 Phase6 目标中指向 main 栈上、生命周期受控的 AudioService；
+// 推理 callback 可能来自 worker 线程，因此发布/撤销都使用原子指针。
+static std::atomic<rk3588_blind::AudioService *> phase6_audio_service{nullptr};
+#endif
 
 static atomic<bool> enable_video_output(true);
 static string output_video_path = "./output.avi";
 
 static std::atomic<bool> enable_audio_output(true);
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+static std::atomic<bool> enable_detection_audio_output(true);
+#endif
 
 struct RuntimeConfig {
     rk3588_blind::PreprocessBackend preprocess = rk3588_blind::PreprocessBackend::kRga;
@@ -357,6 +369,15 @@ struct RuntimeConfig {
     int32_t duration_seconds = 0;
     std::string camera_device = "/dev/video11";
     std::string snapshot_path;
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+    bool audio_capture = false;
+    std::string audio_input_device = "plughw:CARD=rockchipnau8822,DEV=0";
+    std::string audio_output_device = "pulse";
+    std::string vad_model_path;
+    std::string asr_model_path;
+    std::string asr_tokens_path;
+    int32_t asr_threads = 2;
+#endif
 };
 
 static RuntimeConfig runtime_config;
@@ -372,7 +393,12 @@ static std::mutex callback_mutex;
 
 bool needs_annotated_frame()
 {
-    return runtime_config.display || enable_video_output || enable_audio_output ||
+    return runtime_config.display || enable_video_output ||
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+           (enable_audio_output && enable_detection_audio_output) ||
+#else
+           enable_audio_output ||
+#endif
            !runtime_config.snapshot_path.empty();
 }
 
@@ -603,7 +629,10 @@ void audio_output_thread() {
     
     // 测试音频设备
     std::cout << "Testing audio device..." << std::endl;
-    system("aplay -l");
+    const int list_device_rc = system("aplay -l");
+    if (list_device_rc != 0) {
+        std::cerr << "[WARN] aplay -l failed: return_code=" << list_device_rc << std::endl;
+    }
     
     // 检查可用的语音合成器
     bool has_espeak = (system("which espeak > /dev/null 2>&1") == 0);
@@ -806,7 +835,11 @@ void inference_callback(const InferenceTiming& timing,
 
    // 6. 生成语音提示和检测信息
     std::string detection_info;
-    if (detect_result_group.count > 0 && enable_audio_output) {
+    if (detect_result_group.count > 0 && enable_audio_output
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+        && enable_detection_audio_output
+#endif
+    ) {
         std::map<std::string, int> object_counts;
         std::vector<std::pair<std::string, float>> sorted_detections;
         
@@ -901,9 +934,17 @@ void inference_callback(const InferenceTiming& timing,
         
         if (!audio_text.empty() && audio_text != "检测到") {
             detection_info = audio_text;
-            // 优化延迟：只保留最新播报内容
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+            rk3588_blind::AudioService *service =
+                phase6_audio_service.load(std::memory_order_acquire);
+            if (service == nullptr || !service->Speak(std::move(audio_text))) {
+                std::cerr << "[WARN] Phase6 TTS 消息未接受" << std::endl;
+            }
+#else
+            // Phase5 可恢复基线只保留最新播报内容。
             audio_queue.clear();
             audio_queue.push(std::move(audio_text));
+#endif
         }
     }
 
@@ -1221,6 +1262,9 @@ struct ProgramOptions {
     int32_t num_threads = 1;
     // 默认交给调度器；Phase5 A/B 只有显式传入真实 topology 结果时才绑核。
     std::vector<int32_t> worker_cpu_ids;
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+    std::vector<std::string> tts_test_messages;
+#endif
 };
 
 void PrintUsage(const char *program)
@@ -1237,6 +1281,17 @@ void PrintUsage(const char *program)
         << "  --camera /dev/videoN     指定摄像头设备\n"
         << "  --snapshot PATH          保存首帧带框图，用于 headless 正确性检查\n"
         << "  --no-audio | --audio     关闭/启用原有语音播报\n"
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+        << "  --no-detection-audio     测试时关闭视觉检测播报，保留 TTS/ASR 服务\n"
+        << "  --audio-capture          启用 ALSA + Silero VAD + SenseVoice 输入链路\n"
+        << "  --audio-input DEVICE     稳定 ALSA MIC 名称（默认 rockchipnau8822）\n"
+        << "  --audio-output DEVICE    ALSA SPK 名称（默认 pulse，共享 NAU8822）\n"
+        << "  --vad-model PATH         silero_vad.onnx 路径\n"
+        << "  --asr-model PATH         SenseVoice model.int8.onnx 路径\n"
+        << "  --asr-tokens PATH        SenseVoice tokens.txt 路径\n"
+        << "  --asr-threads N          SenseVoice CPU 线程数 1..4（默认 2）\n"
+        << "  --tts-test TEXT          启动后投递测试文本；可重复传入验证连续播放\n"
+#endif
         << "  --no-video-output        关闭录像\n"
         << "  --video-output PATH      启用录像并设置输出路径\n";
 }
@@ -1275,6 +1330,29 @@ bool IsSafeOutputPath(const std::string &path)
                character == '_' || character == '-' || character == '.' || character == '/';
     });
 }
+
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+bool IsSafeAlsaDevice(const std::string &device)
+{
+    return !device.empty() && device.size() <= 128U &&
+           std::all_of(device.begin(), device.end(), [](char character) {
+               return (character >= 'a' && character <= 'z') ||
+                      (character >= 'A' && character <= 'Z') ||
+                      (character >= '0' && character <= '9') ||
+                      character == '_' || character == '-' || character == ':' ||
+                      character == ',' || character == '=' || character == '.';
+           });
+}
+
+bool IsSafeTtsText(const std::string &text)
+{
+    if (text.empty() || text.size() > 1024U) return false;
+    return std::none_of(text.begin(), text.end(), [](char character) {
+        const unsigned char value = static_cast<unsigned char>(character);
+        return value < 0x20U || value == 0x7FU;
+    });
+}
+#endif
 
 bool ParseArguments(int argc, char **argv, ProgramOptions *options)
 {
@@ -1349,6 +1427,64 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
             enable_audio_output = false;
         } else if (argument == "--audio") {
             enable_audio_output = true;
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+        } else if (argument == "--no-detection-audio") {
+            enable_detection_audio_output = false;
+        } else if (argument == "--detection-audio") {
+            enable_detection_audio_output = true;
+        } else if (argument == "--audio-capture") {
+            runtime_config.audio_capture = true;
+        } else if (argument == "--no-audio-capture") {
+            runtime_config.audio_capture = false;
+        } else if (argument == "--audio-input") {
+            const char *value = require_value("--audio-input");
+            if (value == nullptr || !IsSafeAlsaDevice(value)) {
+                std::cerr << "[ERROR] --audio-input 包含非法 ALSA 设备字符" << std::endl;
+                return false;
+            }
+            runtime_config.audio_input_device = value;
+        } else if (argument == "--audio-output") {
+            const char *value = require_value("--audio-output");
+            if (value == nullptr || !IsSafeAlsaDevice(value)) {
+                std::cerr << "[ERROR] --audio-output 包含非法 ALSA 设备字符" << std::endl;
+                return false;
+            }
+            runtime_config.audio_output_device = value;
+        } else if (argument == "--vad-model") {
+            const char *value = require_value("--vad-model");
+            if (value == nullptr || !IsSafeOutputPath(value)) {
+                std::cerr << "[ERROR] --vad-model 路径包含非法字符" << std::endl;
+                return false;
+            }
+            runtime_config.vad_model_path = value;
+        } else if (argument == "--asr-model") {
+            const char *value = require_value("--asr-model");
+            if (value == nullptr || !IsSafeOutputPath(value)) {
+                std::cerr << "[ERROR] --asr-model 路径包含非法字符" << std::endl;
+                return false;
+            }
+            runtime_config.asr_model_path = value;
+        } else if (argument == "--asr-tokens") {
+            const char *value = require_value("--asr-tokens");
+            if (value == nullptr || !IsSafeOutputPath(value)) {
+                std::cerr << "[ERROR] --asr-tokens 路径包含非法字符" << std::endl;
+                return false;
+            }
+            runtime_config.asr_tokens_path = value;
+        } else if (argument == "--asr-threads") {
+            const char *value = require_value("--asr-threads");
+            if (value == nullptr || !ParseInt32(value, 1, 4, &runtime_config.asr_threads)) {
+                std::cerr << "[ERROR] --asr-threads 必须是 1..4 的整数" << std::endl;
+                return false;
+            }
+        } else if (argument == "--tts-test") {
+            const char *value = require_value("--tts-test");
+            if (value == nullptr || !IsSafeTtsText(value)) {
+                std::cerr << "[ERROR] --tts-test 必须是 1..1024 字节且不含控制字符" << std::endl;
+                return false;
+            }
+            options->tts_test_messages.emplace_back(value);
+#endif
         } else if (argument == "--no-video-output") {
             enable_video_output = false;
         } else if (argument == "--video-output") {
@@ -1377,6 +1513,15 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
         std::cerr << "[ERROR] zero-copy 当前仅支持 --preprocess rga" << std::endl;
         return false;
     }
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+    if (runtime_config.audio_capture &&
+        (runtime_config.vad_model_path.empty() || runtime_config.asr_model_path.empty() ||
+         runtime_config.asr_tokens_path.empty())) {
+        std::cerr << "[ERROR] --audio-capture 必须同时提供 --vad-model、--asr-model、--asr-tokens"
+                  << std::endl;
+        return false;
+    }
+#endif
     return !options->model_path.empty();
 }
 
@@ -1408,6 +1553,13 @@ int main(int argc, char* argv[])
               << " worker_cpus=" << rk3588_blind::FormatCpuList(options.worker_cpu_ids)
               << " display=" << runtime_config.display
               << " audio=" << enable_audio_output.load()
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+              << " audio_capture=" << runtime_config.audio_capture
+              << " detection_audio=" << enable_detection_audio_output.load()
+              << " audio_input=" << runtime_config.audio_input_device
+              << " audio_output=" << runtime_config.audio_output_device
+              << " asr_threads=" << runtime_config.asr_threads
+#endif
               << " video_output=" << enable_video_output.load()
               << " duration_s=" << runtime_config.duration_seconds << std::endl;
 
@@ -1456,9 +1608,48 @@ int main(int argc, char* argv[])
         }
     }
 
+#ifndef RK3588_BLIND_PHASE6_AUDIO
     std::thread audio_thread;
+#endif
     std::thread video_thread;
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+    std::unique_ptr<rk3588_blind::AudioService> audio_service;
+    if (enable_audio_output || runtime_config.audio_capture) {
+        rk3588_blind::AudioServiceConfig audio_config;
+        audio_config.enable_capture = runtime_config.audio_capture;
+        audio_config.enable_playback = enable_audio_output;
+        audio_config.capture.device = runtime_config.audio_input_device;
+        audio_config.playback.device = runtime_config.audio_output_device;
+        audio_config.vad_asr.vad_model = runtime_config.vad_model_path;
+        audio_config.vad_asr.asr_model = runtime_config.asr_model_path;
+        audio_config.vad_asr.tokens = runtime_config.asr_tokens_path;
+        audio_config.vad_asr.num_threads = runtime_config.asr_threads;
+        audio_service.reset(new (std::nothrow) rk3588_blind::AudioService(std::move(audio_config)));
+        std::string audio_error;
+        if (!audio_service || !audio_service->Start(
+                                  [](const rk3588_blind::AsrResult &) {}, &audio_error)) {
+            std::cerr << "[ERROR] Phase6 音频服务初始化失败: " << audio_error << std::endl;
+            if (runtime_config.display) cv::destroyAllWindows();
+            pool.Stop();
+            thread_pool = nullptr;
+            return EXIT_FAILURE;
+        }
+        phase6_audio_service.store(audio_service.get(), std::memory_order_release);
+        for (const std::string &message : options.tts_test_messages) {
+            if (!audio_service->Speak(message)) {
+                std::cerr << "[ERROR] 启动 TTS 测试消息未接受" << std::endl;
+                phase6_audio_service.store(nullptr, std::memory_order_release);
+                audio_service->Stop();
+                if (runtime_config.display) cv::destroyAllWindows();
+                pool.Stop();
+                thread_pool = nullptr;
+                return EXIT_FAILURE;
+            }
+        }
+    }
+#else
     if (enable_audio_output) audio_thread = std::thread(audio_output_thread);
+#endif
     if (enable_video_output) video_thread = std::thread(video_writer_thread);
 
     std::thread capture_thread(read_thread, nullptr, model->GetInputHeight(),
@@ -1476,9 +1667,16 @@ int main(int argc, char* argv[])
 
     end_reading = true;
     video_queue.stop();
+#ifdef RK3588_BLIND_PHASE6_AUDIO
+    phase6_audio_service.store(nullptr, std::memory_order_release);
+    if (audio_service) audio_service->Stop();
+#else
     audio_queue.stop();
+#endif
     if (video_thread.joinable()) video_thread.join();
+#ifndef RK3588_BLIND_PHASE6_AUDIO
     if (audio_thread.joinable()) audio_thread.join();
+#endif
     if (runtime_config.display) cv::destroyAllWindows();
 
     const ThreadPoolStats stats = pool.GetStats();

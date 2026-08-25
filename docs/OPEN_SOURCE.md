@@ -30,3 +30,17 @@
   librga 1.10.0 / driver 1.3.3 的实测兼容适配；未复制 librga 或 rknpu2 源码。
 - `reference/threadcamera_end/src/postprocess.cpp` 仍作为 YOLOv5 解码基线；Phase2 不修改
   anchor、量化参数或 bbox 逻辑，性能结论全部来自 ELF2 本地三轮 A/B。
+
+## Phase 6
+
+- `sherpa-onnx v1.12.23`（提交 `7e227a529be6c383134a358c5744d0eb1cb5ae1f`，
+  Apache-2.0）作为 Silero VAD 与 SenseVoice C API runtime。仓库只编写适配层，不复制
+  decoder/ONNX Runtime 源码；ARM64 动态库和模型部署在 ELF2 外部依赖目录。
+- SenseVoice INT8 包与 `silero_vad.onnx` 来自 sherpa-onnx 官方 `asr-models` Release；
+  模型包自带 LICENSE。交付模型时必须一并保留其许可证，不把模型二进制纳入本仓库。
+- VoiceEdgeMonitor 提交 `c7db316756fd8786e9cd211e6e92814f2276ef08` 用于核对
+  ALSA、有界队列和线程解耦架构。该仓库当前未提供明确 LICENSE，因此本项目没有复制
+  其源码，仅独立实现相同工程原则。
+- persistent TTS 动态链接 ELF2 系统 `libespeak-ng`（GPL-3.0-or-later）。若未来分发
+  二进制或镜像，必须在发布前完成 GPL 合规审查并提供相应许可/源码义务；当前日志只证明
+  本地开发板功能，不代表已完成对外发布合规。
