@@ -265,19 +265,6 @@
 > - 无队列持续增长。
 >
 > 若 RGA 性能无收益但 correctness 正确：`WARN`，先保留双后端继续 Phase 2，不强行宣布优化成功。
-
-## 1.6 当前验收状态（2026-08-25）
-
-- 判定：**WARN / FUNCTION_PASS**，不是 `PERF_PASS`。
-- 功能：NV12→RGA→RGB letterbox、bbox 逆映射、Latest Frame、headless 和统一
-  benchmark 均已在 ELF2 验证。
-- 正确性：合成 NV12 RGA smoke、真实摄像头/NPU 链路、OpenCV/RGA 快照与错误
-  路径均通过；无崩溃、死锁、队列增长或推理失败。
-- 三轮 A/B：RGA 系统 CPU 中位数下降约 46.6%，但 preprocess P50 增加约 1.18 ms，
-  Frame Age P95 增加约 5.1%，因此不宣称稳定的端到端性能提升。
-- 决策：保留双后端，按原计划把 persistent DMA/RKNN input memory 留给 Phase 2。
-- 证据：`logs/phase1/phase1_verification.md` 与
-  `logs/phase1/phase1_bench_run*_summary.txt`。
 >
 > ---
 >
@@ -409,22 +396,6 @@
 > - CPU 或 E2E latency 出现稳定收益；
 > - RSS 不持续增长。
 >
-> ## 2.6 当前验收状态（2026-08-25）
->
-> - 判定：**PERF_PASS**。
-> - 正确性：固定合成 NV12 的 copy/zero-copy 输入几何一致，3 个输出 tensor 的
->   数量、shape/type 和全部 int8 字节一致；最终缓存所有权路径连续 10/10 次通过。
-> - 稳定性：三轮 A/B 均退出 0，无 RGA/RKNN 失败、队列增长或 RSS 持续增长。
-> - 三轮中位结果：复制字节 `1228800 → 460800 B/frame`（下降 62.5%）；
->   preprocess+submit P50 `2.337 → 1.207 ms`（下降约 48.4%）；系统 CPU 均值
->   `3.573% → 2.980%`（下降约 16.6%）；Frame Age P95
->   `32.432 → 30.493 ms`（下降约 6.0%）。
-> - 已知权衡：E2E P95 `63.358 → 63.731 ms`（增加约 0.6%），因此不宣称该指标优化。
-> - 输出 copy 保留：当前 Runtime/模型输出 stride 与后处理生命周期优先保证正确性，
->   不为形式上的“全零拷贝”破坏安全契约。
-> - 证据：`logs/phase2/phase2_verification.md`、三轮 summary/raw/telemetry 和
->   `logs/phase2/phase2_parity_repeat.log`。
->
 > ---
 >
 > # Phase 3：NPU 三核调度 + RKNN Runtime 深度优化
@@ -545,45 +516,46 @@
 >
 > 最终默认配置不预设一定是 3；以 ELF2 实测为准。
 >
-> ## 3.6 当前验收状态（2026-08-25）
->
-> - 判定：**PERF_PASS**；默认 `worker_count=1`，但保留 1..3 显式配置。
-> - 固定绑定：worker0/1/2 分别绑定 Core0/1/2；绑定失败不再降级 AUTO。
-> - 真实负载：W3 最终 debugfs 最大负载分别为 Core0 24%、Core1 24%、Core2 22%；
->   任务分布 47/47/46，证明三 context/core 均真实工作。
-> - 调度：Latest Frame 由空闲 worker 竞争共享单槽；FIFO 从 round-robin 改为最短
->   pending worker 优先；实时生产路径不存在同帧 batch duplicate。
-> - 三轮中位值：1/2/3 worker 聚合 FPS 为 27.978/28.048/28.045；1 worker 的
->   inference P95 为 25.768 ms、E2E P95 为 60.784 ms，分别比 2 worker 低约
->   9.4% 和 4.5%。吞吐在 2% 阈值内等价，因此选择更少 context。
-> - 稳定性：三轮和最终 fresh benchmark 的所有 case 均退出 0，无预处理/推理失败，
->   Latest Frame 水位不超过 1，退出时所有 worker pending 为 0。
-> - 证据：`logs/phase3/phase3_verification.md`、三轮 summary/raw/metrics/telemetry 和
->   `logs/phase3/phase3_final_summary.txt`。
->
 > ---
 >
-> # Phase 4：RKNN 算子 Profile / Fusion / MappingEfficiency
+> # Phase 4：RKNN 算子 Profile + SiLU / ReLU 开源复现
 >
 > ## 目标
 >
-> 把《RJ3588优化心得和效果.md》中最有技术深度的一组优化真正做成可测实验：
+> 保留原 Phase 4 作为项目中的 **RK3588 NPU 算子级优化亮点**，但不进入模型训练、数据采集和网络结构重设计。
+>
+> 本 Phase 的重点是把《RJ3588优化心得和效果.md》中关于激活函数和 NPU 硬件执行效率的分析，在 ELF2 上做一次可复现的短实验：
 >
 > ```text
-> ConvExSwish
-> Sigmoid
-> fusion
-> SiLU/ReLU
-> MacUsage
-> MappingEfficiency
+> 当前 YOLOv5 / SiLU baseline
+>        ↓
+> RKNN Operator Profile
+>        ↓
+> 找到热点算子
+>        ↓
+> 复用 Rockchip / RK3588 开源 ReLU YOLOv5
+>        ↓
+> 同板、同输入、同口径 A/B
+>        ↓
+> 用 ConvExSwish / Sigmoid / MAC 利用率解释差异
 > ```
+>
+> 本 Phase **不训练模型、不采集训练数据、不自行重构 backbone**。SiLU / ReLU 的对比优先通过现成开源模型复现完成。
 >
 > ## 4.1 优先复用
 >
-> - `rknn-toolkit2`
-> - `rknn_model_zoo`
+> - `airockchip/rknn_model_zoo`
+>   - Rockchip 官方 YOLOv5 / ReLU 模型、RKNN 转换和 RK3588 demo
+> - `airockchip/rknn-toolkit2`
+>   - convert/build log、Runtime / Toolkit profile
+> - `leafqycc/rknn-cpp-Multithreading`
+>   - RK3588 YOLOv5 ReLU、多线程运行方式
+> - `Aerial_Detection_with_RK3588`
+>   - ReLU YOLOv5 + RGA + RKNN 的整链路参考
 > - `rknn-3588-npu-yolo-accelerate-saturated`
-> - 《RJ3588优化心得和效果.md》的实验方法
+>   - `yolov5s_relu` 的 RK3588 推理与 benchmark 方式
+> - 《RJ3588优化心得和效果.md》
+>   - SiLU / Swish、Sigmoid、ConvExSwish、NPU 多核、MacUsage、MappingEfficiency 的分析方法
 >
 > 不自己写 profiler；优先使用 RKNN 官方 profile / convert log。
 >
@@ -591,15 +563,29 @@
 >
 > ### Phase 4.1：保存 convert/build log
 >
-> 所有模型转换统一保存：
+> 对当前 baseline 和 ReLU candidate 的模型转换信息统一保存：
 >
 > ```text
 > models/build_logs/
+> ├── baseline/
+> └── relu/
+> ```
+>
+> 至少记录：
+>
+> ```text
+> toolkit version
+> runtime / driver version
+> input shape
+> tensor type / quantization type
+> convert/build log
 > ```
 >
 > ### Phase 4.2：导出 Top Hot Ops
 >
-> 至少输出：
+> 对当前已经稳定运行的 YOLOv5 baseline 做 RKNN operator profile。
+>
+> 能获得哪些字段以当前 Toolkit 为准，优先记录：
 >
 > ```text
 > OpType
@@ -610,112 +596,71 @@
 > MappingEfficiency
 > ```
 >
-> 自动列出 Top 10。
+> 自动列出 Top 5~10 热点算子。
 >
-> ### Phase 4.3：Fusion 实验
->
-> 如果当前 RKNN Toolkit 版本支持对应 rule：
->
-> - 默认 fusion
-> - 禁用不利 ExSwish fusion
->
-> 对比相同模型。
->
-> ### Phase 4.4：SiLU → ReLU 候选
->
-> **优先找上游已经提供的 ReLU 模型 / 脚本。**
->
-> 只有没有可复用实现时，才写最小 ONNX graph patch。
->
-> 此实验必须同时记录：
+> 重点观察：
 >
 > ```text
-> latency
-> detection agreement / accuracy sample
+> Conv
+> Sigmoid
+> Swish / SiLU
+> ConvExSwish（若当前 Toolkit / 模型出现）
 > ```
 >
-> 不允许只因为快就直接替换生产模型。
+> ### Phase 4.3：复用 ReLU YOLOv5 候选
 >
-> ### Phase 4.5：MappingEfficiency
->
-> 分析：
->
-> - 3×3 Conv 通道是否导致对齐浪费
-> - 1×1 低通道是否出现低 MAC/Cycle
->
-> 本 Phase **只形成诊断报告和模型候选**，不要求立即自己重构整个 backbone。
->
-> ## 4.3 Phase Test / Benchmark
->
-> ```bash
-> ./tools/bench.sh --phase 4 --duration 15
-> ```
->
-> 使用固定的少量测试帧循环跑。
->
-> 输出：
+> 优先顺序：
 >
 > ```text
-> baseline model latency
-> fusion candidate latency
-> relu candidate latency
+> 1. Rockchip 官方 rknn_model_zoo 已适配的 ReLU YOLOv5
+> 2. 已在 RK3588 开源项目中验证的 RKNN / ONNX + 转换脚本
+> 3. 前两者都不可直接使用时，才做最小模型转换适配
+> ```
+>
+> 不重新训练。
+>
+> 尽量保证 A/B 的模型条件接近：
+>
+> ```text
+> 同 YOLOv5 尺度
+> 同输入分辨率
+> 同 INT8 / FP16 口径
+> 同一块 ELF2
+> 同一套 CPU/NPU 系统配置
+> 同一批输入帧
+> ```
+>
+> 如果开源 SiLU / ReLU 候选不能做到完全同权重、同结构，则结论必须写成：
+>
+> ```text
+> candidate-level performance comparison
+> ```
+>
+> 不把全部性能差异错误归因于激活函数。
+>
+> ### Phase 4.4：SiLU vs ReLU A/B
+>
+> 使用固定的少量测试帧或短视频：
+>
+> ```text
+> A: 当前 YOLOv5 / SiLU baseline
+> B: 开源 YOLOv5 / ReLU candidate
+> ```
+>
+> 对比：
+>
+> ```text
+> inference P50/P95
+> aggregate / processed FPS
+> NPU load
 > top hotspot ops
-> detection agreement
 > ```
 >
-> PASS 不等于必须启用 ReLU。
+> ### Phase 4.5：固定样例 Correctness Check
 >
-> 自动结论允许：
+> 不做训练集和完整 mAP 大评测。
 >
-> ```text
-> KEEP_BASELINE
-> ENABLE_FUSION_CHANGE
-> KEEP_RELU_AS_EXPERIMENT
-> ```
->
-> ---
->
-> # Phase 5：模型升级 + INT8 量化 + 道路场景精度
->
-> ## 目标
->
-> 解决当前 YOLOv5 COCO：
->
-> - 模型代际较旧；
-> - 目标类别不完全覆盖道路安全；
-> - INT8 精度尚未系统验证。
->
-> ## 5.1 优先复用项目
->
-> - `rknn_model_zoo`
-> - `rknn-toolkit2`
-> - 已有道路检测开源模型（优先选择已有 ONNX / RKNN 适配）
->
-> **优先采用 Rockchip 已经支持的模型，不为了追新模型自己实现 RKNN unsupported op。**
->
-> ## 5.2 任务拆分
->
-> ### Phase 5.1：YOLOv5 保留
->
-> 永远保留当前模型为：
->
-> ```text
-> baseline_yolov5
-> ```
->
-> ### Phase 5.2：候选模型
->
-> 优先：
->
-> ```text
-> YOLO11n
-> ```
->
-> 如果官方 RKNN demo 在当前 runtime/toolkit 上适配稳定，再考虑 YOLO11s。
->
-> ### Phase 5.3：道路类别
->
-> 第一版重点类别：
+> 使用已有摄像头、已有 demo 视频或固定约 20~50 帧，检查道路相关核心类别：
 >
 > ```text
 > person
@@ -725,165 +670,303 @@
 > bus
 > truck
 > traffic light
-> obstacle/cone（若候选模型支持）
 > ```
 >
-> 台阶、坑洼、路缘、斑马线：
->
-> - 如果有成熟开源检测/分割模型，优先直接适配；
-> - 没有就列为后续，不在当前 Phase 里从零做数据集工程。
->
-> ### Phase 5.4：量化
->
-> 按《RJ3588优化心得和效果.md》依次实验：
+> 记录：
 >
 > ```text
-> Normal
-> KL-Divergence
-> MMSE
-> calibration dataset variation
-> mixed INT8/FP16（若当前 toolkit 支持）
+> 关键目标能否正常检测
+> 是否出现明显完全漏检 / 大量误检
+> baseline 与 ReLU 的检测数量和类别是否基本一致
 > ```
 >
-> 不要求把所有方案用于最终模型。
+> 这里的结论定义为：
 >
-> ## 5.3 Phase Test
+> ```text
+> fixed-sample correctness / detection agreement
+> ```
+>
+> 没有完整标注验证集时，不写“精度无损”或“mAP 不下降”。
+>
+> ### Phase 4.6：ConvExSwish / Fusion 作为硬件解释
+>
+> 本项目不再把 Fusion 作为单独开发任务。
+>
+> 使用《RJ3588优化心得和效果.md》中已有实验解释：
+>
+> ```text
+> SiLU(x) = x * Sigmoid(x)
+>           ↓
+> RKNN 可能形成 ConvExSwish / Sigmoid 相关执行路径
+>           ↓
+> Sigmoid 等非纯 MAC 运算对 NPU 多核利用不如 Conv / ReLU 友好
+>
+> ReLU
+>           ↓
+> 激活路径更简单
+>           ↓
+> 更适合 RK3588 NPU 的执行特性
+> ```
+>
+> 博主资料中的：
+>
+> ```text
+> disable_rules=['replace_exswish']
+> ConvExSwish → Conv + Sigmoid + Mul
+> ```
+>
+> 只用于解释“为什么 SiLU / Fusion 可能影响 NPU 多核和算子耗时”。本项目无需再为 Fusion rule 单独做工程实现。
+>
+> ### Phase 4.7：MappingEfficiency 分析
+>
+> 如果 profile 能提供对应数据，分析：
+>
+> - 3×3 Conv 通道对齐是否造成 MAC 利用率差异；
+> - 1×1 低通道 Conv 是否出现低 MAC/Cycle；
+> - 哪些层存在“理论 FLOPs 较低，但实际硬件映射效率也低”。
+>
+> 本 Phase 到诊断和分析为止，不修改：
+>
+> ```text
+> Cin / Cout
+> backbone
+> channel width
+> network topology
+> ```
+>
+> 避免进入重新训练流程。
+>
+> ## 4.3 Phase Test / Benchmark
 >
 > ```bash
-> ./tools/bench.sh --phase 5 --duration 15
+> ./tools/bench.sh --phase 4 --duration 15
 > ```
 >
-> 使用一个很小但固定的 test clips / frames 集合。
->
-> 自动比较：
+> 使用固定少量测试帧循环跑：
 >
 > ```text
-> YOLOv5 INT8
-> candidate FP16
-> candidate INT8
+> baseline / SiLU
+> ReLU candidate
 > ```
 >
-> ## 5.4 Benchmark / Accuracy
->
-> 短验收不追求完整 mAP 大评测，快速指标：
+> 输出：
 >
 > ```text
-> 关键目标人工观察是否漏检/误检
-> fixed-frame detection agreement
-> key-class hit count
-> inference P50/P95
-> E2E P50/P95
-> memory
+> baseline model latency P50/P95
+> relu candidate latency P50/P95
+> baseline / relu FPS
+> NPU load
+> top hotspot ops
+> detection agreement
+> MappingEfficiency / MacUsage 分析（若可获得）
 > ```
 >
-> 若已有小型已标注验证集，则额外计算：
+> 自动结论允许：
 >
 > ```text
-> Precision / Recall / mAP50
+> ENABLE_RELU
+> KEEP_BASELINE
+> KEEP_RELU_AS_EXPERIMENT
 > ```
 >
-> 自动选择：
->
-> ```text
-> best_accuracy_latency_candidate
-> ```
->
-> 如果新模型没有明显收益，继续使用 YOLOv5，不为了项目包装强行升级。
+> PASS 不等于必须启用 ReLU；只要完成 operator profile、开源 ReLU 复现、A/B 和硬件层解释，本 Phase 即完成。
 >
 > ---
 >
-> # Phase 6：CPU / NPU / DDR / CPUIdle 系统调优
+> # Phase 5：CPU / NPU / DDR / CPUIdle 系统调优
 >
 > ## 目标
 >
-> 完整复现《RJ3588优化心得和效果.md》的系统层建议，但采用单变量短测，最后只保留有效配置。
+> 完整复现《RJ3588优化心得和效果.md》的系统层建议，采用短时 A/B 测试确认每项参数在 ELF2 当前 BSP 上是否真正有效，最后只把实测有效配置加入默认性能方案。
 >
-> ## 6.1 优先复用
+> 本 Phase 是项目的重点性能优化阶段，覆盖：
 >
-> - 《RK3588优化心得和效果.md》
+> ```text
+> CPU topology
+> CPU / NPU governor
+> A76 / A55 affinity
+> DDR / DMC
+> CPUIdle
+> iowait boost
+> performance profile
+> systemd 持久化
+> ```
+>
+> ## 5.1 优先复用
+>
+> - 《RJ3588优化心得和效果.md》
 > - `rknn-3588-npu-yolo-accelerate-saturated`
 > - `Aerial_Detection_with_RK3588/performance.sh`
+> - Rockchip / ELF2 当前 BSP 暴露的 cpufreq、devfreq、cpuidle 节点
 >
-> 调频命令必须先读取 ELF2 实际 sysfs 节点，不允许直接照抄别人的路径。
+> 调频命令必须先读取 ELF2 实际 sysfs 节点，不允许直接照抄其他 RK3588 板卡路径。
 >
-> ## 6.2 具体任务
+> ## 5.2 具体任务
 >
-> ### Phase 6.1：CPU topology
+> ### Phase 5.1：CPU topology
 >
-> 获取：
+> 获取并记录：
 >
 > ```text
 > A55 / A76 core IDs
 > cpufreq policies
-> governors
+> available governors
 > min/max frequencies
+> current frequency
 > ```
 >
-> 修正当前：
+> 修正当前类似：
 >
 > ```cpp
 > CPU_SET(i % 4)
 > ```
 >
-> 不预设 CPU0~3 就一定适合 NPU worker。
+> 这种基于编号猜测核心类型的做法。
 >
-> ### Phase 6.2：CPU/NPU governor
->
-> 实验：
+> 明确：
 >
 > ```text
-> stock
-> NPU performance
-> A76 performance + A55 default
-> all performance（只做上限参考）
+> NPU submit / postprocess worker → A76 候选
+> ASR critical worker            → A76 候选
+> logging / background           → A55 候选
 > ```
 >
-> ### Phase 6.3：CPU affinity
+> ### Phase 5.2：CPU / NPU governor
 >
-> 候选：
+> 依次实验：
 >
 > ```text
-> NPU submit/postprocess → A76
-> ASR（后续） → A76
-> log/background → A55
+> A. stock
+> B. NPU performance
+> C. A76 performance + A55 default
+> D. A76 performance + NPU performance
+> E. all CPU performance + NPU performance（只作为性能上限参考）
 > ```
 >
-> ### Phase 6.4：DDR / DMC
+> 每次修改后读取实际频率确认设置已经生效，而不是只检查写 sysfs 是否返回成功。
+>
+> 重点验证《RJ3588优化心得和效果.md》中的结论是否能在 ELF2 上复现：
+>
+> ```text
+> NPU 已经较快时，低频 CPU 仍可能拖慢任务提交、中断响应、后处理和调度。
+> ```
+>
+> ### Phase 5.3：CPU affinity
+>
+> 对比：
+>
+> ```text
+> current / no explicit affinity
+> NPU worker + postprocess → A76
+> critical worker → dedicated A76 subset
+> background / logging → A55
+> ```
+>
+> 观察：
+>
+> ```text
+> inference jitter
+> queue wait
+> E2E P95
+> per-core utilization
+> context switching（容易采集时）
+> ```
+>
+> 最终 affinity 方案以实测为准，不把“绑核”本身当作优化成功。
+>
+> ### Phase 5.4：DDR / DMC
+>
+> 先读取 ELF2 的 DMC / DDR devfreq：
+>
+> ```text
+> available frequencies
+> governor
+> current frequency
+> ```
 >
 > A/B：
 >
 > ```text
 > dynamic
-> max-frequency
+> max-frequency / performance
 > ```
 >
-> ### Phase 6.5：CPUIdle
+> 重点比较：
+>
+> ```text
+> preprocess + submit latency
+> inference P50/P95
+> E2E P50/P95
+> Frame Age
+> jitter
+> ```
+>
+> 如果 DDR 锁频没有稳定收益，则默认恢复动态调频。
+>
+> ### Phase 5.5：CPUIdle
 >
 > 读取每个 idle state：
 >
 > ```text
 > name
+> desc
 > latency
+> residency
 > disable
 > ```
 >
-> 对深睡 state 做短 A/B。
+> 对深睡 state 做短 A/B：
 >
-> ### Phase 6.6：iowait boost
+> ```text
+> stock cpuidle
+> disable deepest state
+> disable selected high-latency states
+> ```
 >
-> 检查 BSP 是否存在有效实现。
+> 观察：
 >
-> 不支持则记录：
+> ```text
+> E2E P95
+> inference P95
+> queue wait
+> Frame Age
+> CPU wake-up jitter
+> idle residency
+> ```
+>
+> 只保留有明确时延收益的修改；不能为了更低 jitter 无条件禁用全部 idle state。
+>
+> ### Phase 5.6：iowait boost
+>
+> 检查当前 BSP 的 cpufreq governor 是否存在：
+>
+> ```text
+> iowait boost
+> schedutil iowait boost
+> interactive boost / boostpulse
+> ```
+>
+> 若 BSP 支持，则进行：
+>
+> ```text
+> default
+> vs
+> enabled / tuned
+> ```
+>
+> 短 A/B。
+>
+> 若当前 BSP 没有有效节点，记录：
 >
 > ```text
 > unsupported_by_current_BSP
 > ```
 >
-> 不自己重写内核调度器。
+> 不自行重写内核调度器。
 >
-> ### Phase 6.7：performance profile
+> ### Phase 5.7：组合 performance profile
 >
-> 把最终有效参数封装为：
+> 根据前面的单变量实验建立：
 >
 > ```text
 > scripts/perf_profile.sh
@@ -892,81 +975,167 @@
 >   benchmark
 > ```
 >
-> 最后再做 systemd oneshot；若当前开发环境没必要，先脚本即可。
->
-> ## 6.3 Phase Test / Benchmark
->
-> ```bash
-> ./tools/bench.sh --phase 6 --duration 15
-> ```
->
-> 每种系统策略短采样。
->
-> 为控制总耗时，可只让脚本自动选：
+> 建议语义：
 >
 > ```text
-> stock 5s
-> balanced 5s
-> benchmark 5s
+> stock
+> → 完全恢复系统默认配置
+>
+> balanced
+> → 只启用已证明收益明显、功耗可接受的参数
+>
+> benchmark
+> → 启用性能上限配置，用于展示和测量
 > ```
 >
-> 输出：
+> 脚本必须：
+>
+> - 自动检测 sysfs 节点；
+> - 某节点不存在时打印 warning 并继续；
+> - 打印修改前/后的 governor 和频率；
+> - 支持恢复 stock；
+> - 不让一个可选优化失败导致主程序无法启动。
+>
+> ### Phase 5.8：systemd oneshot
+>
+> 在 `balanced` / `benchmark` 配置已经稳定后，再考虑加入：
+>
+> ```text
+> systemd oneshot service
+> ```
+>
+> 目标：
+>
+> ```text
+> boot
+>   ↓
+> detect current BSP nodes
+>   ↓
+> apply selected profile
+>   ↓
+> exit
+> ```
+>
+> systemd 服务不是本 Phase 前置条件；只有脚本已经经过验证后才工程化。
+>
+> ## 5.3 Phase Test
+>
+> ```bash
+> ./tools/bench.sh --phase 5 --duration 15
+> ```
+>
+> Phase 内部保留单变量短测试能力，例如：
+>
+> ```text
+> CPU/NPU governor A/B
+> affinity A/B
+> DDR A/B
+> CPUIdle A/B
+> iowait boost A/B（支持时）
+> ```
+>
+> 单项实验不要求全部塞进同一次 15 秒测试；可以分别用 10~15 秒短测得到结论。
+>
+> 最终阶段测试至少对比：
+>
+> ```text
+> stock
+> balanced
+> benchmark
+> ```
+>
+> ## 5.4 Benchmark
+>
+> 重点输出：
 >
 > ```text
 > inference P50/P95
 > E2E P50/P95
-> Frame Age
-> CPU freq/util
-> NPU freq/load
-> DDR freq
+> Frame Age P50/P95
+> queue wait P50/P95
+> CPU per-core utilization
+> CPU frequency
+> NPU load / frequency
+> DDR frequency
+> CPUIdle state / residency（测试时）
+> RSS
 > temperature
 > ```
 >
-> 自动选择 `balanced` 默认方案。
+> 可额外记录：
 >
-> benchmark 模式可以更快，但不一定作为产品默认。
+> ```text
+> perf stat / PMU CPU time
+> context switches
+> migrations
+> ```
+>
+> 若工具可用且不明显增加测试复杂度。
+>
+> ### 自动验收建议
+>
+> 最终默认配置优先选择 `balanced`：
+>
+> - 关键路径 P95 / jitter 有明确收益；
+> - 不引入功能回退；
+> - 温度和功耗没有明显不可接受增长；
+> - 不依赖不存在或不稳定的 BSP 私有节点。
+>
+> `benchmark` 可以更快，但不一定作为产品默认。
 >
 > ---
 >
-> # Phase 7：Audio I/O 服务化
+> # Phase 6：Audio I/O 服务化 + VAD + SenseVoice ASR
 >
 > ## 目标
 >
-> 先把音频“设备和播放链路”做稳，再接 ASR。
->
-> 解决当前：
+> 将原 Audio I/O 与 ASR 两个阶段合并，一次完成离线语音输入基础链路，同时保持视觉主链路不被阻塞：
 >
 > ```text
-> system(espeak / gst-launch)
-> direct plughw
-> PulseAudio 被绕开
-> 全量播报
-> AudioQueue 简单 FIFO
+> ELF2 MIC
+>   ↓
+> ALSA Capture
+>   ↓
+> bounded PCM queue
+>   ↓
+> VAD
+>   ↓
+> SenseVoice / sherpa-onnx
+>   ↓
+> AsrResult
+>
+> text
+>   ↓
+> persistent TTS / playback worker
+>   ↓
+> ELF2 Speaker
 > ```
 >
-> ## 7.1 优先复用
+> ## 6.1 优先复用
 >
 > - `VoiceEdgeMonitor`
+> - `sherpa-onnx`
 > - ELF2 官方 ALSA / MIC / SPK 测试方式
-> - `sherpa-onnx` audio examples
 >
-> 不自己写 ALSA 封装，优先复用 VoiceEdgeMonitor / sherpa-onnx 已有 capture/playback 结构。
+> 不自行实现 VAD，不自行实现 ASR decoder；音频 capture/playback 优先参考已有工程结构。
 >
-> ## 7.2 建议新增
+> ## 6.2 建议新增
 >
 > ```text
 > src/audio/
 > ├── audio_capture.*
 > ├── audio_playback.*
 > ├── audio_message.h
-> └── audio_service.*
+> ├── audio_service.*
+> ├── vad_asr_worker.*
+> └── asr_result.h
 > ```
 >
-> ## 7.3 具体任务
+> ## 6.3 具体任务
 >
-> ### Phase 7.1：MIC 输入
+> ### Phase 6.1：MIC 输入
 >
-> ELF2 P20：
+> ELF2 MIC：
 >
 > ```text
 > ALSA
@@ -975,9 +1144,18 @@
 > S16_LE
 > ```
 >
-> 获取稳定设备标识，不硬编码可能变化的 card index。
+> 获取稳定设备标识，不硬编码可能变化的 `card N`。
 >
-> ### Phase 7.2：persistent playback
+> 检查：
+>
+> ```text
+> 采集不是全静音
+> 没有持续 overrun
+> 设备可以重复 open / close
+> capture thread 不被后续 ASR 阻塞
+> ```
+>
+> ### Phase 6.2：persistent playback
 >
 > 不再每句话：
 >
@@ -987,9 +1165,9 @@
 >
 > 建立长期 playback worker。
 >
-> TTS 仍可以暂时使用 eSpeak-NG 生成 PCM/WAV；重点是“播放后端服务化”，不是这一 Phase 换音色。
+> TTS 可以继续使用 eSpeak-NG；本阶段重点是离线、稳定、低开销播放，不是更换复杂 TTS 模型。
 >
-> ### Phase 7.3：AudioMessage
+> ### Phase 6.3：AudioMessage
 >
 > 从：
 >
@@ -997,71 +1175,33 @@
 > queue<string>
 > ```
 >
-> 升级：
+> 升级为最小可扩展结构：
 >
 > ```text
 > text
 > priority
-> ttl
-> event_id
 > timestamp
-> interruptible
 > ```
 >
-> ## 7.4 Phase Test
+> `event_id / ttl / interruptible` 如果下一 Phase 的抢占和去重确实需要，再按需求补充，不提前扩大接口。
 >
-> ```bash
-> ./tools/bench.sh --phase 7 --duration 15
-> ```
+> ### Phase 6.4：bounded PCM queue
 >
-> 测试：
+> 建立：
 >
 > ```text
-> MIC capture 5s
-> TTS playback 5s
-> Vision + audio coexistence 5s
+> AudioCapture
+>      ↓
+> bounded PCM queue
+>      ↓
+> VAD / ASR worker
 > ```
 >
-> 检查：
+> 队列不能无限积压旧语音；ASR 慢时不允许反压 MIC capture。
 >
-> - MIC 非全静音
-> - 无设备 busy
-> - 无播放截断
-> - TTS 结束后设备仍可继续复用
-> - Vision FPS / E2E 无明显退化
+> ### Phase 6.5：VAD
 >
-> ## 7.5 Benchmark
->
-> ```text
-> audio capture overruns
-> playback underruns
-> first-audio latency
-> vision E2E before/with-audio
-> CPU usage
-> ```
->
-> ---
->
-> # Phase 8：VAD + SenseVoice ASR
->
-> ## 目标
->
-> 让用户可以真正通过语音控制系统。
->
-> ## 8.1 优先复用
->
-> **主实现：**
->
-> - `VoiceEdgeMonitor`
-> - `sherpa-onnx`
->
-> 不自行实现 VAD，不自行实现 ASR decoder。
->
-> ## 8.2 具体任务
->
-> ### Phase 8.1：VAD
->
-> 复用现有模型 / sherpa-onnx API。
+> 复用现有 sherpa-onnx / 开源 VAD。
 >
 > 状态：
 >
@@ -1072,7 +1212,7 @@
 > SPEECH_END
 > ```
 >
-> ### Phase 8.2：SenseVoice
+> ### Phase 6.6：SenseVoice
 >
 > 第一版：
 >
@@ -1082,7 +1222,15 @@
 >
 > 不抢 NPU。
 >
-> ### Phase 8.3：ASR worker
+> 这也与 Phase 5 的资源分工协同：
+>
+> ```text
+> NPU → YOLO
+> A76 → ASR / RKNN critical workers
+> A55 → light background
+> ```
+>
+> ### Phase 6.7：ASR worker
 >
 > ```text
 > AudioCapture
@@ -1096,11 +1244,11 @@
 > AsrResult
 > ```
 >
-> ASR 不能阻塞 MIC capture。
+> ASR 不能阻塞 MIC capture，也不能阻塞视觉 pipeline。
 >
-> ### Phase 8.4：命令词
+> ### Phase 6.8：固定命令
 >
-> 第一版只做有限命令：
+> 第一版只做：
 >
 > ```text
 > 前面有什么
@@ -1110,31 +1258,36 @@
 > 停止播报
 > ```
 >
-> 不做自由对话，不接大模型。
+> 不做自由对话，不接 LLM。
 >
-> ## 8.3 Phase Test
+> ## 6.4 Phase Test
 >
 > ```bash
-> ./tools/bench.sh --phase 8 --duration 15
+> ./tools/bench.sh --phase 6 --duration 15
 > ```
 >
-> 使用预置短 WAV / 现场说固定口令。
+> 使用现场固定口令和预置短 WAV 两种方式至少选一种稳定复现。
 >
 > 检查：
 >
-> - VAD 能触发
-> - ASR 有非空结果
-> - 固定 3~5 条命令大部分能正确归类
-> - Vision 持续运行不被卡住
+> - MIC 非全静音；
+> - VAD 能触发；
+> - ASR 有非空结果；
+> - 固定 3~5 条命令大部分能正确归类；
+> - TTS 连续播放无截断 / device busy；
+> - Vision 持续运行不被卡住。
 >
-> ## 8.4 Benchmark
+> ## 6.5 Benchmark
 >
 > ```text
+> audio capture overruns
+> playback underruns
 > VAD start latency
 > speech-end → ASR result
 > ASR RTF
+> first-audio latency
 > CPU utilization
-> Vision E2E P95 during ASR
+> Vision E2E P95 during ASR / TTS
 > ```
 >
 > 目标不是追求云端级 CER，而是证明：
@@ -1147,24 +1300,43 @@
 >
 > ---
 >
-> # Phase 9：SafetyEventEngine + SceneState
+> # Phase 7：SafetyEventEngine + SceneState + ASR 问询 + Priority TTS
 >
 > ## 目标
 >
-> 把“检测到什么就全部念出来”彻底替换成道路安全事件逻辑。
+> 将原 SafetyEvent 与多模态问询两个 Phase 合并，完成项目真正的业务闭环：
 >
-> 这是**最主要的自主设计模块**；检测器、追踪器、ASR 尽量复用开源实现，业务规则自己做。
+> ```text
+> YOLO Detection
+>      ↓
+> SceneState
+>      ↓
+> SafetyEventEngine ─────→ Priority TTS
+>      ↑                       ↑
+>      │                       │
+> CommandRouter ← ASR Command ┘
+> ```
 >
-> ## 9.1 优先复用
+> 系统同时具备：
+>
+> ```text
+> 自动危险播报
+> +
+> 用户主动问询当前道路状态
+> ```
+>
+> ## 7.1 优先复用
 >
 > - `AlertGateway`
 >   - ROI / event / shared detection result 思想
 > - `EdgeSightAssistant`
 >   - Latest Frame + query current state
-> - 如果需要轻量 tracker：
->   - 优先复用成熟 ByteTrack/SORT C++ 实现，不自己写 tracker
+> - `VoiceEdgeMonitor`
+>   - 音频 worker 思路
+> - 如确有需要轻量 tracker：
+>   - 优先复用成熟 ByteTrack / SORT C++ 实现，不自己写 tracker
 >
-> ## 9.2 建议新增
+> ## 7.2 建议新增
 >
 > ```text
 > src/safety/
@@ -1174,20 +1346,24 @@
 > └── command_router.*
 > ```
 >
-> ## 9.3 SceneState
+> ## 7.3 具体任务
+>
+> ### Phase 7.1：SceneState
 >
 > 保存：
 >
 > ```text
 > timestamp
 > detections
-> tracked_objects
 > ROI relation
 > traffic light state
-> last events
+> latest safety level
+> last events / last announcement
 > ```
 >
-> ## 9.4 Risk Logic
+> 如果后续加入 tracker，再补 `tracked_objects`，第一版不强制。
+>
+> ### Phase 7.2：Risk Logic
 >
 > 第一版不宣称高精度物理距离。
 >
@@ -1212,9 +1388,33 @@
 >
 > 当前已有 bbox→物理距离公式保留为实验显示项，不作为安全决策主条件。
 >
-> ## 9.5 Event 去重
+> 当前 YOLOv5 的 COCO 类别已经能支撑第一版：
 >
-> 同一目标：
+> ```text
+> person
+> bicycle
+> motorcycle
+> car
+> bus
+> truck
+> traffic light
+> ```
+>
+> 本项目不因为缺少坑洼、台阶、路缘等类别而更换 YOLO11。
+>
+> ### Phase 7.3：Event 去重
+>
+> 同一事件不能每帧重复播报。
+>
+> 第一版至少实现：
+>
+> ```text
+> persistence N frames
+> cooldown
+> last event state
+> ```
+>
+> 如果同一目标的事件去重仍不足，再接入开源 tracker，形成：
 >
 > ```text
 > enter
@@ -1223,82 +1423,7 @@
 > leave
 > ```
 >
-> 而不是每帧重复生成播报。
->
-> ## 9.6 Phase Test
->
-> ```bash
-> ./tools/bench.sh --phase 9 --duration 15
-> ```
->
-> 使用一段包含：
->
-> ```text
-> 人 / 车进入视野
-> 持续存在
-> 离开
-> ```
->
-> 的固定视频或现场移动。
->
-> 自动检查：
->
-> - 同一事件不会每帧重复触发
-> - DANGER 能触发
-> - 事件有 timestamp
-> - 每个目标事件频率受 cooldown 控制
->
-> ## 9.7 Benchmark
->
-> ```text
-> event latency
-> duplicate suppression ratio
-> event queue depth
-> SafetyEngine CPU cost
-> Vision E2E regression
-> ```
->
-> ---
->
-> # Phase 10：ASR 问询 + Priority TTS + 音频仲裁
->
-> ## 目标
->
-> 完成真正的“多模态协同”：
->
-> ```text
-> 自动危险播报
-> +
-> 用户主动问询
-> ```
->
-> ## 10.1 优先复用
->
-> - `EdgeSightAssistant`：最新帧/最新状态按需读取
-> - `VoiceEdgeMonitor`：音频 worker
->
-> 自己只实现：
->
-> ```text
-> command mapping
-> priority policy
-> audio arbitration state machine
-> ```
->
-> ## 10.2 播报策略
->
-> ```text
-> P0 DANGER
->   → 自动播报，可抢占
->
-> P1 CAUTION / 道路状态变化
->   → 条件播报
->
-> P2 USER_QUERY
->   → 用户询问时播报
-> ```
->
-> ## 10.3 Command Router
+> ### Phase 7.4：Command Router
 >
 > 示例：
 >
@@ -1312,13 +1437,38 @@
 > “红绿灯是什么”
 > → SceneState.traffic_light_state
 >
+> “重复一下”
+> → AudioService.repeat_last()
+>
 > “停止播报”
 > → AudioService.cancel_noncritical()
 > ```
 >
-> ## 10.4 Audio Arbitration
+> ### Phase 7.5：Priority TTS
 >
-> 防止喇叭声音被咪头识别：
+> 第一版优先级：
+>
+> ```text
+> P0 DANGER
+>   → 自动播报，可抢占
+>
+> P1 CAUTION / USER_QUERY
+>   → 普通播报
+> ```
+>
+> 如果实现成本合适，可继续保持原计划三层：
+>
+> ```text
+> P0 DANGER
+> P1 CAUTION / 道路状态变化
+> P2 USER_QUERY
+> ```
+>
+> 关键要求不是优先级数量，而是 DANGER 不应长期排在普通语音之后。
+>
+> ### Phase 7.6：Audio Arbitration
+>
+> 防止喇叭声音被咪头重新识别：
 >
 > ```text
 > LISTENING
@@ -1336,71 +1486,199 @@
 >
 > 先做 half-duplex，不自己造 AEC。
 >
-> ## 10.5 Phase Test
+> ## 7.4 Phase Test
 >
 > ```bash
-> ./tools/bench.sh --phase 10 --duration 15
+> ./tools/bench.sh --phase 7 --duration 15
 > ```
 >
 > 执行一个短场景：
 >
 > ```text
 > 视觉检测运行
+> → 人 / 车进入前方 ROI
+> → SafetyEvent 触发主动播报
 > → 用户问“前面有什么”
-> → TTS 回答
-> → 同时制造危险事件
-> → P0 抢占 / 优先播报
+> → ASR → CommandRouter → SceneState → TTS
+> → 再制造 DANGER，验证优先级
 > ```
 >
-> ## 10.6 Benchmark
+> 自动检查：
 >
-> ```text
-> ASR command → TTS start latency
-> danger detection → TTS start latency
-> TTS preemption latency
-> self-ASR false trigger count
-> Vision E2E P95
-> ```
->
-> PASS：
->
+> - 同一事件不会每帧重复触发；
+> - DANGER 能触发；
 > - 用户问询可工作；
-> - 自动危险播报可工作；
 > - TTS 不导致 ASR 自激循环；
 > - 视频链路无明显卡顿。
 >
+> ## 7.5 Benchmark
+>
+> ```text
+> event latency
+> duplicate suppression ratio
+> ASR command → TTS start latency
+> danger detection → TTS start latency
+> TTS preemption latency（实现抢占时）
+> self-ASR false trigger count
+> SafetyEngine CPU cost
+> Vision E2E P95
+> ```
+>
 > ---
 >
-> # Phase 11：MPP 录像/传输链路（可选但有嵌入式价值）
+> # Phase 8：MPP H.264 硬件编码 + 本地录像 + PC 推流
 >
 > ## 目标
 >
-> 如果需要保存演示视频或远程传输，使用 RK3588 媒体硬件，而不是让 CPU 软件编码。
->
-> 本 Phase 不阻塞核心盲人辅助功能。
->
-> ## 11.1 优先复用
->
-> - `rockchip-linux/mpp`
-> - `AlertGateway`
-> - `Aerial_Detection_with_RK3588`
->
-> ## 11.2 任务
+> 使用 RK3588 MPP 的硬件编码能力完成：
 >
 > ```text
-> frame
->  ├─→ AI Latest Frame
->  └─→ Encode Queue → MPP H.264
+> 1. 保存演示视频
+> 2. 将实时摄像头画面推流到 PC
+> ```
+>
+> 当前 OV13855 → RKISP / V4L2 已经提供原始视频帧，因此本 Phase 不重复实现 MPP Decode。
+>
+> 本 Phase 的媒体链路：
+>
+> ```text
+> NV12 / raw frame
+>      ↓
+> MPP H.264 Encode
+>      ↓
+> encoded packet
+>      ├─→ Local File
+>      └─→ PC Network Stream
+> ```
+>
+> ## 8.1 优先复用
+>
+> - `rockchip-linux/mpp`
+> - `Aerial_Detection_with_RK3588`
+> - `AlertGateway`
+> - 如果系统已经安装 GStreamer / FFmpeg，则优先复用现有 mux / network sink 能力
+>
+> MPP API 和 H.264 encoder 以 Rockchip 官方实现为准。
+>
+> ## 8.2 具体任务
+>
+> ### Phase 8.1：AI / Encode 双链路解耦
+>
+> ```text
+> V4L2 / Camera NV12
+>        ↓
+>        ├─→ Latest Frame → RGA → RKNN → Safety
+>        │
+>        └─→ bounded Encode Queue → MPP H.264
 > ```
 >
 > 两条链路不能互相阻塞。
 >
-> 当前项目是单路摄像头，不复现资料中的 4 路 4K 压力测试。
+> 编码/网络队列满时允许丢弃旁路视频帧，不能反压摄像头和 AI 安全链路。
 >
-> ## 11.3 Phase Test / Benchmark
+> ### Phase 8.2：MPP H.264 Encoder
+>
+> 优先 NV12 直接进入 MPP，避免额外 RGB 往返转换。
+>
+> 最小配置：
+>
+> ```text
+> width / height
+> fps
+> bitrate
+> H.264
+> GOP
+> ```
+>
+> 建议新增：
+>
+> ```text
+> src/media/
+> ├── mpp_encoder.*
+> ├── encoded_packet.h
+> ├── file_sink.*
+> └── stream_sink.*
+> ```
+>
+> ### Phase 8.3：本地录像
+>
+> 最低完成形式：
+>
+> ```text
+> MPP
+>   ↓
+> H.264 elementary stream
+>   ↓
+> output.h264
+> ```
+>
+> 确认：
+>
+> ```text
+> ffplay / VLC / GStreamer 能正常播放
+> 帧率连续
+> 文件关闭后可正常读取
+> ```
+>
+> 如果现有依赖能低成本完成 MP4 mux，则增加：
+>
+> ```text
+> H.264 → MP4 mux → output.mp4
+> ```
+>
+> 但不要求自己实现 MP4 muxer。
+>
+> ### Phase 8.4：PC 实时推流
+>
+> 第一版优先：
+>
+> ```text
+> MPP H.264
+>   ↓
+> RTP / UDP
+>   ↓
+> Windows / Linux PC
+>   ↓
+> VLC / GStreamer
+> ```
+>
+> 不要求自己实现 RTSP Server。
+>
+> 如果开源项目已有稳定 RTSP 封装，可直接复用作为增强。
+>
+> 程序提供类似：
+>
+> ```text
+> --record <path>
+> --stream <pc_ip>:<port>
+> --no-record
+> --no-stream
+> ```
+>
+> ### Phase 8.5：检测框视频
+>
+> 检测框叠加不是第一完成门。
+>
+> 优先完成：
+>
+> ```text
+> camera NV12
+> → MPP
+> → file / PC
+> ```
+>
+> 如果已有 RGA / GStreamer OSD 可以直接复用，再支持：
+>
+> ```text
+> --stream-overlay
+> ```
+>
+> 不为了 OSD 重新把整条链路拉回 CPU RGB 处理。
+>
+> ## 8.3 Phase Test / Benchmark
 >
 > ```bash
-> ./tools/bench.sh --phase 11 --duration 15
+> ./tools/bench.sh --phase 8 --duration 15
 > ```
 >
 > 对比：
@@ -1408,33 +1686,47 @@
 > ```text
 > vision only
 > vision + MPP record
+> vision + MPP record + PC stream
 > ```
 >
-> 看：
+> 检查：
+>
+> - `output.h264` 能正常播放；
+> - PC 能连续收到实时视频；
+> - PC 播放端关闭或网络异常时，AI 主链路继续运行；
+> - MPP / stream 停止后资源正确释放；
+> - Encode Queue 不无限增长。
+>
+> Benchmark：
 >
 > ```text
-> Vision E2E P95
-> CPU
-> dropped frames
+> Vision E2E P50/P95
+> CPU utilization
+> dropped encode frames
 > encode FPS
+> encoded bitrate
+> RSS
 > ```
 >
-> 如果录像明显影响安全主链路，则默认关闭，只保留 Debug 功能。
+> 如果录像/推流明显影响 Safety 主链路，则默认关闭媒体旁路，只在 Debug / Demo 模式开启。
 >
 > ---
 >
-> # Phase 12：全链路 Final Integration
+> # Phase 9：全链路 Final Integration
 >
 > ## 目标
 >
-> 把所有被实测证明有效的 Phase 组合起来，而不是“把所有实验代码都打开”。
+> 把 Phase 1~8 中实测有效的功能组合起来，而不是把所有实验分支全部打开。
 >
-> ## 12.1 最终主链路
+> ## 9.1 最终主链路
 >
 > ```text
 > OV13855
 >   ↓
 > RKISP / V4L2 NV12
+>   ├──────────────────────────────→ Encode Queue → MPP H.264
+>   │                                              ├→ Local Record
+>   │                                              └→ PC Stream
 >   ↓
 > Latest Frame
 >   ↓
@@ -1442,23 +1734,31 @@
 >   ↓
 > RKNN Zero-Copy
 >   ↓
-> NPU worker pool
+> selected NPU worker configuration
 >   ↓
-> Detection / optional tracker
+> selected YOLOv5 model
+>   ↓
+> Detection
 >   ↓
 > SceneState
 >   ↓
 > SafetyEventEngine
->   ├─────────────→ P0/P1 TTS
+>   ├──────────────────────────────→ Priority TTS → Speaker
 >   │
 >   └← CommandRouter ← ASR ← VAD ← ALSA MIC
->                     ↓
->                AudioService
->                     ↓
->                  Speaker
 > ```
 >
-> ## 12.2 资源分工
+> `selected YOLOv5 model` 由 Phase 4 实测决定：
+>
+> ```text
+> baseline YOLOv5
+> or
+> ReLU YOLOv5 candidate
+> ```
+>
+> 不加入 YOLO11。
+>
+> ## 9.2 最终资源分工
 >
 > 以实测最终确认，大方向：
 >
@@ -1476,93 +1776,126 @@
 > → light background / logging / maintenance
 >
 > MPP
-> → optional record / stream
+> → H.264 record / PC stream
 > ```
 >
-> ## 12.3 最终短 Test
+> Phase 5 中没有实际收益的 governor / DDR / CPUIdle 参数不进入最终默认配置。
 >
-> 仍然保持短：
+> ## 9.3 配置化
+>
+> 至少从代码中移出：
+>
+> ```text
+> camera device
+> model path
+> baseline / relu choice
+> conf / nms
+> ROI
+> key classes
+> audio device
+> ASR model path
+> TTS backend
+> performance profile
+> record enable / path
+> stream enable / destination
+> ```
+>
+> 可使用命令行或简单配置文件。
+>
+> ## 9.4 Final Test
 >
 > ```bash
 > ./tools/bench.sh --phase final --duration 15
 > ```
 >
-> 15 秒内自动执行：
+> 15 秒内尽量覆盖：
 >
 > ```text
 > camera
 > detection
 > SafetyEvent
-> MIC/VAD/ASR
-> query
+> MIC / VAD / ASR
+> user query
 > TTS
-> priority preemption
+> priority / arbitration
+> MPP record / stream
 > ```
 >
-> ## 12.4 Final Benchmark
+> 如果一个 15 秒场景无法稳定覆盖所有输入，可以拆成多个很短的场景，但所有最终指标使用一致统计口径。
+>
+> ## 9.5 Final Benchmark
 >
 > 输出最终表：
 >
 > ```text
->                    baseline/current   final
-> camera FPS
-> preprocess P50
-> infer P50/P95
+>                            baseline/current   final
+> camera / processed FPS
+> preprocess P50/P95
+> inference P50/P95
 > E2E P50/P95
 > Frame Age P50/P95
-> CPU usage
-> NPU load
+> queue wait P50/P95
+> CPU utilization
+> CPU frequency
+> NPU load / frequency
+> DDR frequency
 > RSS
 > temperature
 > ASR latency / RTF
-> TTS first audio
-> danger→speech latency
+> TTS first-audio latency
+> danger → speech latency
+> MPP encode FPS
+> MPP enabled E2E regression
 > ```
 >
-> ## 12.5 自动最终判断
+> ## 9.6 自动最终判断
 >
 > ```text
 > CORE_PASS
->   所有主功能正确
+>   Camera / RGA / RKNN / Detection 稳定
 >   + 无死锁/崩溃
->   + 视频持续实时
->   + ASR/TTS 不阻塞视觉
 >
 > PERF_PASS
->   至少视觉链路 / CPU / E2E / jitter 中有明确的综合收益
+>   Phase 1~5 至少形成明确可量化的综合性能收益
 >
 > MULTIMODAL_PASS
 >   用户问询 + 危险主动播报均可工作
 >
+> MEDIA_PASS
+>   MPP 本地录像 + PC 推流可工作
+>   + 不阻塞 AI 安全主链路
+>
 > FINAL_PASS
->   CORE_PASS && PERF_PASS && MULTIMODAL_PASS
+>   CORE_PASS && PERF_PASS && MULTIMODAL_PASS && MEDIA_PASS
 > ```
 >
 > ---
 >
-> # Phase 13：最终工程整理
+> # Phase 10：最终工程整理
 >
 > ## 目标
 >
-> 为秋招展示收口，不继续加新模型。
+> 为最终展示、秋招简历和后续复现收口，不继续加新模型。
 >
-> ## 13.1 配置化
+> ## 10.1 配置与启动方式
 >
-> 从代码移出：
+> 最终形成清晰启动入口，例如：
 >
 > ```text
-> camera device
-> model path
-> conf / nms
-> ROI
-> key classes
-> audio device
-> ASR model
-> TTS backend
-> performance profile
+> config/default.yaml
+> scripts/start.sh
+> scripts/perf_profile.sh
 > ```
 >
-> ## 13.2 输出文档
+> `start.sh` 负责：
+>
+> ```text
+> 检查 camera / audio / RKNN / MPP 依赖
+> → 应用 performance profile
+> → 启动主程序
+> ```
+>
+> ## 10.2 输出文档
 >
 > 最终至少有：
 >
@@ -1576,74 +1909,84 @@
 >
 > `open_source_adoption.md` 明确：
 >
-> - 哪些模块来自哪个开源项目
-> - 哪些部分做了 ELF2 适配
-> - 哪些部分是自己实现
+> - 哪些模块来自哪个开源项目；
+> - 固定 commit / version（能固定时）；
+> - 复用了哪些代码或设计；
+> - 为 ELF2 做了哪些适配；
+> - 哪些部分是自己实现。
 >
-> ## 13.3 面试可讲的主线
+> ## 10.3 最终面试主线
 >
-> 不讲“部署了 YOLO”。
+> 不只讲“部署了 YOLO”。
 >
-> 讲：
+> 推荐：
 >
 > ```text
-> 1. 旧 Demo 的问题
->    OpenCV CPU 预处理 / memcpy / 旧帧积压 / 音频阻塞 / 无 ASR
+> 1. 原始 YOLOv5 Demo 的问题
+>    OpenCV CPU 预处理 / memcpy / 历史帧积压 / 音频阻塞 / 无 ASR
 >
-> 2. RK3588 硬件化
+> 2. RK3588 视觉硬件化
 >    RGA + DMA Zero-Copy + NPU multi-context
 >
-> 3. 性能分析
->    operator profile + CPU/NPU/DDR/CPUIdle
+> 3. NPU 算子级分析
+>    Operator Profile + SiLU/ReLU 开源复现
+>    用 ConvExSwish / Sigmoid / MAC 利用率解释硬件差异
 >
-> 4. 精度
->    letterbox + 模型候选 + INT8 calibration
+> 4. 系统级性能优化
+>    CPU/NPU governor + A76/A55 affinity + DDR + CPUIdle
 >
-> 5. 多模态
->    ALSA/VAD/SenseVoice + Priority TTS
+> 5. 多模态交互
+>    ALSA + VAD + SenseVoice + Priority TTS
 >
-> 6. 实时业务
->    Latest Frame + SafetyEventEngine
+> 6. 道路安全业务
+>    SceneState + SafetyEventEngine + 用户主动问询
 >
-> 7. 数据证明
->    每个 Phase 10~20 秒自动 benchmark，最终只保留真正有效的优化
+> 7. RK3588 媒体能力
+>    MPP H.264 硬编码 + 本地录像 + PC 实时推流
+>
+> 8. 数据证明
+>    Phase benchmark + Final benchmark 证明优化收益和模块共存能力
 > ```
 >
 > ---
 >
 > # 建议优先执行顺序
 >
-> 不按 Day，以“收益 / 依赖关系”排序：
+> 不按 Day，以收益和依赖关系排序：
 >
 > ```text
-> 必做、优先闭环：
-> Phase 1  RGA + Latest Frame
-> Phase 2  Zero-Copy
-> Phase 3  NPU worker 验证
-> Phase 6  CPU/NPU/DDR/CPUIdle
-> Phase 7  Audio I/O
-> Phase 8  ASR
-> Phase 9  SafetyEventEngine
-> Phase 10 多模态协同
->
-> 有明显价值后继续：
-> Phase 4  operator/fusion 深度优化
-> Phase 5  模型/量化/精度
->
-> 可选增强：
-> Phase 11 MPP
->
-> 最后：
-> Phase 12 Final Integration
-> Phase 13 Documentation
+> Phase 1  RGA + Latest Frame                  已完成
+> Phase 2  DMA / Zero-Copy                    已完成
+> Phase 3  NPU worker / multi-context         已完成
+> Phase 4  Operator Profile + SiLU/ReLU
+> Phase 5  CPU/NPU/DDR/CPUIdle 系统调优
+> Phase 6  Audio I/O + VAD + SenseVoice ASR
+> Phase 7  SafetyEvent + SceneState + 多模态协同
+> Phase 8  MPP H.264 Record + PC Stream
+> Phase 9  Final Integration
+> Phase 10 最终工程整理
 > ```
 >
-> **注意：Phase 4 和 Phase 5 可以和主线解耦。**
->
-> 如果现有 YOLOv5 已经能满足演示，就可以先完成完整的“视觉 + ASR + TTS + SafetyEvent”闭环，再回来做算子和新模型深度优化。这可以最快形成一个完整可演示系统。
+> Phase 8 与语音 / SafetyEvent 没有强依赖，可以并行开发；但最终必须在 Phase 9 验证 MPP 不会阻塞 AI 主链路。
 >
 > ---
 >
-> # 每个 Phase 的完成门
+> # Phase 之间的依赖关系
 >
-> 每个 Phase 均须遵守项目规则中的实机验证与阶段决策原则，并完成本 Phase 明列的功能测试、benchmark 和验收项。复用来源及验证结果必须可追溯；是否创建 Git commit/tag 由当前任务授权与版本管理安排决定，不作为代码行为已验证的替代证据。
+> ```text
+> Phase 1 → Phase 2 → Phase 3
+>                       │
+>                       ├→ Phase 4
+>                       │
+>                       └→ Phase 5
+>
+> Phase 5 → Phase 6 → Phase 7
+>
+> Phase 3 ─────────────→ Phase 8
+>
+> Phase 4 + Phase 5 + Phase 7 + Phase 8
+>                 ↓
+>              Phase 9
+>                 ↓
+>              Phase 10
+> ```
