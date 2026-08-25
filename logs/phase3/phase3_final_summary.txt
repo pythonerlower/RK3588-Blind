@@ -1,0 +1,15 @@
+Phase 3 Benchmark Summary
+
+[W1] exit=0 samples=140 aggregate_fps=27.943 inference_p50_ms=25.427 inference_p95_ms=25.784 queue_p95_ms=0.060 e2e_p50_ms=60.171 e2e_p95_ms=60.758
+  workers=W0/C0:140@25.456ms
+  npu_load=C0:mean=49.5%/max=65%,C1:mean=0.0%/max=0%,C2:mean=0.0%/max=0%
+[W2] exit=0 samples=141 aggregate_fps=28.060 inference_p50_ms=27.538 inference_p95_ms=28.450 queue_p95_ms=0.068 e2e_p50_ms=62.269 e2e_p95_ms=63.631
+  workers=W0/C0:71@25.592ms,W1/C1:70@28.343ms
+  npu_load=C0:mean=25.5%/max=32%,C1:mean=27.3%/max=35%,C2:mean=0.0%/max=0%
+[W3] exit=0 samples=140 aggregate_fps=27.965 inference_p50_ms=27.198 inference_p95_ms=28.548 queue_p95_ms=0.071 e2e_p50_ms=62.392 e2e_p95_ms=63.723
+  workers=W0/C0:47@25.591ms,W1/C1:47@28.320ms,W2/C2:46@27.179ms
+  npu_load=C0:mean=18.7%/max=24%,C1:mean=20.2%/max=24%,C2:mean=16.7%/max=22%
+
+best_worker_count=1
+RESULT=PASS
+REASON=固定 core 映射、真实 NPU 负载、错误路径和 Latest Frame 水位均通过

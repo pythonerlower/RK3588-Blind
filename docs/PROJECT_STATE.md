@@ -2,50 +2,45 @@
 
 ## Current Goal
 
-Phase2 已完成并收口；保留 copy 基线，准备进入 Phase3 的 NPU 三核调度验证。
+Phase3 已完成并收口；三核绑定真实有效，但单路 30 FPS 默认选择 1 worker。
 
 ## Acceptance Criteria
 
-- 每个 RKNN context 持有独立、持久的输入 DMA buffer，销毁顺序可证明。
-- RGA 直接写 RKNN 输入内存，不再生成 640×640 临时 RGB vector。
-- copy/zero-copy 固定帧的 tensor 数量、shape/type 与全部 int8 数据一致。
-- `./tools/bench.sh --phase 2 --duration 15` 可复现 A/B、遥测和判定。
-- 无 DMA/cache 错误、内存持续增长、队列越界、预处理或推理失败。
-- CPU 或 E2E latency 至少一项获得可重复收益。
+- worker0/1/2 必须分别固定绑定 NPU Core0/1/2，绑定失败不得降级 AUTO。
+- 每帧可追踪实际 worker/core，退出时输出任务数、平均推理和 pending 水位。
+- Latest 使用空闲 worker 竞争单槽；FIFO 使用最短 pending worker 优先。
+- `./tools/bench.sh --phase 3 --duration 15` 可复现 1/2/3 worker 与真实 NPU 负载。
+- 区分 single-context latency 与 aggregate throughput，并自动选择默认 worker 数。
+- 无同帧 batch duplicate、推理/预处理失败、队列越界或未排空 worker。
 
 ## Current Status
 
-Phase2 判定为 **PERF_PASS**。三轮 A/B 均为 PASS；copy 与 zero-copy 固定帧
-parity 在最终缓存所有权契约下连续 10/10 次通过。
+Phase3 判定为 **PERF_PASS**。三轮和最终 1/2/3 worker benchmark 均为 PASS，
+均选择 `best_worker_count=1`；默认实时配置已改为 1 worker。
 
 ## Completed
 
-- 新增 `RknnInputBuffer` RAII：`rknn_create_mem → rknn_set_io_mem`，生命周期与
-  worker context 一致，先释放 RGA handle / tensor memory，再销毁 context。
-- 每个 worker 在领取 Latest Frame 后，以同步 RGA 直接写自己的 RKNN 输入 DMA。
-- 输入 padding 在 DMA 创建时一次初始化，设备链路中禁止 CPU 再读写映射地址。
-- 保留 `--io copy|zero-copy` A/B；zero-copy 与 OpenCV 的非法组合在硬件初始化前拒绝。
-- 输出端保留 `rknn_outputs_get/release` 后安全复制，未在 stride/lifetime 未确认时冒险直读。
-- 增加 copied bytes、input copy、preprocess+submit 和预处理失败计数。
-- 宿主机测试 2/2、ELF2 测试 2/2、RGA smoke 8 次、固定帧 3 tensor parity 通过。
-- 三轮 Phase2 benchmark 均退出 0，无预处理/推理失败，Latest Frame 水位不超过 1。
+- 固定核绑定由软告警升级为强契约；W3 三核 debugfs 负载和 47/47/46 任务分布通过。
+- `METRIC` 增加 worker/core；`WORKER_SUMMARY` 增加绑定、任务、pending 和平均推理。
+- FIFO 改为 availability-aware，调度锁内完成最短负载选择与预占；Latest 保持共享单槽。
+- 新增 Phase3 C++ 调度测试、Python 汇总器测试及 1/2/3 worker 自动 benchmark。
+- 宿主机和 ELF2 均 4/4 测试通过；帮助、非法 worker、默认真实运行路径通过。
+- 三轮中位聚合 FPS 约 27.978/28.048/28.045；1 worker inference/E2E P95 最低。
 
 ## Decisions
 
-- 旧 librga 1.10 不允许同一任务混用 handle/fd，因此源与目标统一 import 为 handle。
-- RGA `COLOR_FILL` 无法在此 BSP 为 RKNN 高地址 DMA 选择可用 scheduler；padding 改为
-  buffer 初始化时一次写入 114，既保证正确性，也消除每帧 fill job。
-- RKNN API 1.5.1 无公开 `rknn_mem_sync`；RGA 返回后直接交给 NPU，禁止中间 CPU 读回。
-- zero-copy 仍需复制 460,800 B NV12，因为 OpenCV/GStreamer capture buffer 生命周期
-  不能跨异步 worker；摄像头 dma-buf import 不在本 Phase 范围。
+- 单路 30 FPS 摄像头下吞吐已由 1 worker 满足；2/3 context 仅增加竞争和尾延迟。
+- 聚合吞吐距最优 2% 内优先更少 worker，避免把短时噪声当作扩 context 的收益。
+- 本 Phase 不混入 `rknn_dup_context`、模型、CPU/NPU governor、DDR 或算子融合。
+- root-only debugfs 缺失时必须 WARN/UNVERIFIED，不能以 API success 代替真实负载。
 
 ## Known Limitations
 
-- E2E P95 三轮中位值约增加 0.6%，未宣称该指标优化。
-- zero-copy RSS 绝对值受 RKNN lazy allocation/采样时刻影响，但每轮后半段无增长。
-- 输出 tensor 仍复制；当前优先保证紧凑 int8 后处理的生命周期与 stride 正确性。
+- 结论只适用于当前 OV13855、YOLOv5s、Runtime 1.5.1 / driver 0.9.6 和未锁频环境。
+- 三核仍适用于离线高吞吐输入或后续实验；当前默认 1 不表示三核功能无效。
+- `rknn_dup_context` 的共享权重/RSS 收益仍未验证。
 
 ## Next Step
 
-进入 Phase3：在不改变 Phase2 输入路径的前提下，验证三 context/core mask 的吞吐、
-延迟和 NPU 利用率，避免把调度变量混入本阶段结论。
+按计划优先级进入 Phase6 的 CPU/NPU/DDR/CPUIdle 单变量实验；Phase4 算子 profile 与
+Phase5 模型优化可继续保持解耦，不阻塞多模态主线。

@@ -1,13 +1,13 @@
-# RK3588 Blind — Phase 2
+# RK3588 Blind — Phase 3
 
-本目录在 Phase1 的 RGA + Latest Frame 基线上完成 RKNN 输入 Zero-Copy：
+本目录在 Phase2 的 RGA + RKNN 输入 Zero-Copy 基线上完成 NPU worker/core 调度验证：
 
 ```text
-OV13855 NV12 → Latest Frame → worker 专属 RGA
+OV13855 NV12 → Latest Frame → 最先空闲的 worker
                                   ↓
-                         persistent RKNN DMA input
+                      worker 专属 RGA + RKNN DMA
                                   ↓
-                                 NPU
+                     context0/1/2 → NPU Core0/1/2
 ```
 
 主要行为：
@@ -17,6 +17,10 @@ OV13855 NV12 → Latest Frame → worker 专属 RGA
 - `--queue fifo|latest`：FIFO 用于基线比较；Latest Frame 始终覆盖未处理旧帧。
 - `--headless|--display`：benchmark 默认完全移除 GUI 关键路径。
 - 每帧输出 `preprocess_submit/input_copy/copied_bytes` 及原有全链路指标。
+- 每帧输出实际 `worker_id/core_id`；结束时输出各 worker 任务数、pending 和平均推理。
+- 固定核绑定失败即终止初始化；不允许降级 AUTO 后生成伪三核 benchmark。
+- FIFO 使用最短 pending worker 优先；Latest 使用共享单槽，由空闲 worker 直接领取。
+- ELF2 三轮实测默认选择 1 worker；CLI 仍允许显式运行 1/2/3 worker。
 - bbox 使用同一帧的 `scale/padding` 逆映射，消除 640×480 拉伸。
 
 ## 项目程序文件结构
@@ -30,7 +34,8 @@ RK3588_blind/
 │   ├── yolov5threadpool.*         # RKNN 三 worker 与 FIFO/Latest 双调度策略
 │   ├── runtime/
 │   │   ├── io_mode.*              # copy/zero-copy CLI 稳定枚举
-│   │   └── rknn_io_buffer.*       # RKNN DMA + RGA handle 的 RAII 与缓存所有权边界
+│   │   ├── rknn_io_buffer.*       # RKNN DMA + RGA handle 的 RAII 与缓存所有权边界
+│   │   └── worker_scheduler.*     # 队列策略与最短 pending worker 选择
 │   └── video/
 │       ├── letterbox.*            # 与硬件无关的 letterbox 参数和 bbox 逆映射
 │       ├── latest_frame.h         # 容量 1、覆盖旧帧、可停止唤醒的 mailbox
@@ -38,12 +43,14 @@ RK3588_blind/
 ├── tests/
 │   ├── phase1_unit_tests.cpp      # letterbox 边界与 Latest Frame 并发契约测试
 │   ├── phase2_unit_tests.cpp      # I/O 模式解析与非法输入契约
+│   ├── phase3_unit_tests.cpp      # availability 调度与队列策略契约
+│   ├── test_summarize_phase3.py   # 三核证据和默认 worker 选择回归
 │   ├── rga_preprocess_smoke.cpp   # 合成 NV12 的板端 RGA/OpenCV 一致性检查
 │   └── zero_copy_parity_smoke.cpp # 固定帧逐 tensor 比较 copy/zero-copy 输出
 ├── tools/
-│   ├── bench.sh                   # Phase 1/2 A/B 自动运行入口
+│   ├── bench.sh                   # Phase 1/2 A/B 与 Phase3 1/2/3 worker 入口
 │   ├── telemetry.py               # CPU/NPU/频率/RSS/温度只读采集
-│   └── summarize_phase*.py        # P50/P95、RSS 与 PASS/WARN/FAIL 汇总
+│   └── summarize_phase*.py        # P50/P95、三核负载与 PASS/WARN/FAIL 汇总
 ├── reports/                       # benchmark 生成物（不纳入 Git）
 ├── logs/                          # 开发、调试和板端验证记录
 ├── docs/                          # 项目状态、开源采用说明和硬件手册
@@ -73,19 +80,19 @@ ctest --test-dir build --output-on-failure
 
 ```bash
 # 中文说明：生产低时延路径，默认 RGA + Latest Frame；关闭辅助输出便于观察主链路。
-./build/yolov5_phase2 \
-  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn 3 \
+./build/yolov5_phase3 \
+  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn \
   --preprocess rga --io zero-copy --queue latest \
   --headless --no-audio --no-video-output
 
 # 中文说明：Debug 显示路径，ESC 可退出。
-DISPLAY=:0 ./build/yolov5_phase2 \
-  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn 3 \
+DISPLAY=:0 ./build/yolov5_phase3 \
+  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn \
   --preprocess rga --io zero-copy --queue latest --display --no-audio --no-video-output
 
 # 中文说明：headless 下保存首帧带框图，验证颜色、比例和 bbox 映射。
-./build/yolov5_phase2 \
-  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn 3 \
+./build/yolov5_phase3 \
+  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn \
   --preprocess rga --io zero-copy --queue latest --headless \
   --no-audio --no-video-output --snapshot logs/phase2/phase2_zero_copy_snapshot.jpg --duration 3
 
@@ -94,29 +101,35 @@ DISPLAY=:0 ./build/yolov5_phase2 \
   /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn
 ```
 
-## Phase 2 Benchmark
+## Phase 3 Benchmark
 
 ```bash
-# 中文说明：约 15 秒内依次执行 RGA+Latest+copy 与 RGA+Latest+zero-copy。
-./tools/bench.sh --phase 2 --duration 15
+# 中文说明：debugfs 负载需要 root；交互终端先缓存 sudo 凭据。
+sudo -v
+
+# 中文说明：约 15 秒内固定其他变量，依次执行 1/2/3 worker。
+./tools/bench.sh --phase 3 --duration 15 \
+  --binary ./build/yolov5_phase3 --telemetry-sudo
 ```
 
 输出：
 
 ```text
-reports/phase2_summary.txt
-reports/phase2_metrics.csv
-reports/phase2_raw.log
-reports/phase2_telemetry.csv
+reports/phase3_summary.txt
+reports/phase3_metrics.csv
+reports/phase3_raw.log
+reports/phase3_telemetry.csv
 ```
 
-`PASS` 要求固定帧 tensor parity、无预处理/推理失败、复制字节下降、RSS 稳定，
-并且 CPU 或 E2E P95 有稳定收益。运行失败、parity 失败或队列水位超过 1 为 `FAIL`。
+`PASS` 要求固定 worker/core 映射、每个启用核心观测到真实 NPU 负载、无预处理/推理
+失败、worker 全部执行且退出时 pending 为 0、Latest Frame 水位不超过 1。负载权限不足
+时明确为 `WARN/UNVERIFIED`，不能仅凭 core-mask API success 宣称三核生效。
 
-当前 ELF2 三轮重复结果综合判定为 **PERF_PASS**：复制字节降低 62.5%，
-preprocess+submit P50 中位值降低约 48.4%，系统 CPU 均值中位值降低约 16.6%，
-Frame Age P95 降低约 6.0%；E2E P95 小幅增加约 0.6%，已明确记录而未掩盖。
-完整证据见 `logs/phase2/phase2_verification.md`。
+当前 ELF2 三轮重复结果综合判定为 **PERF_PASS**，三轮均选择
+`best_worker_count=1`：1/2/3 worker 聚合 FPS 中位值分别为 27.978/28.048/28.045，
+吞吐等价；1 worker inference P95 为 25.768 ms，比 2 worker 低约 9.4%，E2E P95
+低约 4.5%。三核模式仍保留，W3 的三个核心均有真实非零负载。完整证据见
+`logs/phase3/phase3_verification.md`。
 
 宿主机没有 OpenCV/RGA 时仍可执行纯逻辑测试：
 

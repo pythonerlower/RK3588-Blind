@@ -545,6 +545,22 @@
 >
 > 最终默认配置不预设一定是 3；以 ELF2 实测为准。
 >
+> ## 3.6 当前验收状态（2026-08-25）
+>
+> - 判定：**PERF_PASS**；默认 `worker_count=1`，但保留 1..3 显式配置。
+> - 固定绑定：worker0/1/2 分别绑定 Core0/1/2；绑定失败不再降级 AUTO。
+> - 真实负载：W3 最终 debugfs 最大负载分别为 Core0 24%、Core1 24%、Core2 22%；
+>   任务分布 47/47/46，证明三 context/core 均真实工作。
+> - 调度：Latest Frame 由空闲 worker 竞争共享单槽；FIFO 从 round-robin 改为最短
+>   pending worker 优先；实时生产路径不存在同帧 batch duplicate。
+> - 三轮中位值：1/2/3 worker 聚合 FPS 为 27.978/28.048/28.045；1 worker 的
+>   inference P95 为 25.768 ms、E2E P95 为 60.784 ms，分别比 2 worker 低约
+>   9.4% 和 4.5%。吞吐在 2% 阈值内等价，因此选择更少 context。
+> - 稳定性：三轮和最终 fresh benchmark 的所有 case 均退出 0，无预处理/推理失败，
+>   Latest Frame 水位不超过 1，退出时所有 worker pending 为 0。
+> - 证据：`logs/phase3/phase3_verification.md`、三轮 summary/raw/metrics/telemetry 和
+>   `logs/phase3/phase3_final_summary.txt`。
+>
 > ---
 >
 > # Phase 4：RKNN 算子 Profile / Fusion / MappingEfficiency

@@ -34,6 +34,8 @@ public:
     int32_t GetInputWidth() const { return width_; }
     int32_t GetInputHeight() const { return height_; }
     int32_t GetInputChannel() const { return channel_; }
+    int32_t GetCoreId() const { return core_id_; }
+    bool IsCoreMaskBound() const { return core_mask_bound_; }
     const std::vector<rknn_tensor_attr> &GetOutputAtts() const { return output_atts_; }
 
 private:
@@ -45,6 +47,7 @@ private:
     int32_t channel_ = 0;
     int32_t width_ = 0;
     int32_t height_ = 0;
+    bool core_mask_bound_ = false;
     rknn_input_output_num io_num_{};
     std::vector<rknn_tensor_attr> input_atts_;
     std::vector<rknn_tensor_attr> output_atts_;

@@ -12,34 +12,13 @@
 namespace {
 constexpr int32_t kRk3588NpuCoreCount = 3;
 constexpr int32_t kAffinityCoreCount = 4;
+constexpr size_t kMaxSchedulerWorkers = 3U;
 }  // namespace
 
-const char *QueuePolicyName(QueuePolicy policy)
-{
-    switch (policy) {
-    case QueuePolicy::kFifo: return "fifo";
-    case QueuePolicy::kLatest: return "latest";
-    }
-    return "unknown";
-}
-
-bool ParseQueuePolicy(const std::string &value, QueuePolicy *policy)
-{
-    if (policy == nullptr) return false;
-    if (value == "fifo") {
-        *policy = QueuePolicy::kFifo;
-        return true;
-    }
-    if (value == "latest") {
-        *policy = QueuePolicy::kLatest;
-        return true;
-    }
-    return false;
-}
-
 Yolov5ThreadPool::Yolov5ThreadPool()
-    : core_num_(0), policy_(QueuePolicy::kLatest), round_robin_idx_(0U),
-      io_mode_(rk3588_blind::RknnIoMode::kCopy), task_id_gen_(0), stopped_(true)
+    : core_num_(0), policy_(QueuePolicy::kLatest),
+      io_mode_(rk3588_blind::RknnIoMode::kCopy), tie_break_cursor_(0U),
+      task_id_gen_(0), stopped_(true)
 {
 }
 
@@ -64,6 +43,8 @@ bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
     core_num_ = std::min(core_num, kRk3588NpuCoreCount);
     policy_ = policy;
     io_mode_ = io_mode;
+    tie_break_cursor_ = 0U;
+    final_worker_stats_.clear();
     try {
         // worker 数量初始化后固定；预留空间避免线程启动后 push_back 再分配失败。
         workers_.reserve(static_cast<size_t>(core_num_));
@@ -75,7 +56,7 @@ bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
     }
     stopped_.store(false, std::memory_order_release);
     std::cout << "[INFO] 初始化推理线程池: workers=" << core_num_
-              << ", queue_policy=" << QueuePolicyName(policy_)
+              << ", queue_policy=" << rk3588_blind::QueuePolicyName(policy_)
               << ", io_mode=" << rk3588_blind::RknnIoModeName(io_mode_) << std::endl;
 
     for (int32_t index = 0; index < core_num_; ++index) {
@@ -206,8 +187,19 @@ bool Yolov5ThreadPool::EnqueueTask(InferenceTask &&task)
     if (policy_ == QueuePolicy::kLatest) {
         accepted = latest_slot_.Push(std::move(task));
     } else {
-        const uint32_t worker_index = round_robin_idx_.fetch_add(1U, std::memory_order_relaxed) %
-                                      static_cast<uint32_t>(core_num_);
+        std::lock_guard<std::mutex> dispatch_lock(dispatch_mutex_);
+        uint64_t pending[kMaxSchedulerWorkers] = {};
+        for (size_t index = 0U; index < workers_.size(); ++index) {
+            pending[index] = workers_[index]->pending_tasks.load(std::memory_order_relaxed);
+        }
+        const size_t worker_index = rk3588_blind::SelectLeastLoadedWorker(
+            pending, workers_.size(), tie_break_cursor_);
+        if (worker_index >= workers_.size()) {
+            std::cerr << "[ERROR] availability 调度器未找到 worker: frame_id="
+                      << frame_id << ", workers=" << workers_.size() << std::endl;
+            return false;
+        }
+        tie_break_cursor_ = static_cast<uint32_t>((worker_index + 1U) % workers_.size());
         Worker *worker = workers_[worker_index];
         {
             std::lock_guard<std::mutex> lock(worker->mutex);
@@ -216,8 +208,11 @@ bool Yolov5ThreadPool::EnqueueTask(InferenceTask &&task)
                 return false;
             }
             try {
+                // 在调度锁内预占负载，避免并发提交者同时选择同一空闲 worker。
+                worker->pending_tasks.fetch_add(1U, std::memory_order_relaxed);
                 worker->task_queue.push(std::move(task));
             } catch (const std::bad_alloc &error) {
+                worker->pending_tasks.fetch_sub(1U, std::memory_order_relaxed);
                 fifo_dropped_.fetch_add(1U, std::memory_order_relaxed);
                 std::cerr << "[ERROR] FIFO 入队内存分配失败: frame_id=" << frame_id
                           << ", worker=" << worker_index
@@ -265,10 +260,15 @@ void Yolov5ThreadPool::WorkerLoop(Worker *worker)
 
         InferenceTiming timing;
         timing.task_id = task.task_id;
+        timing.worker_id = worker->core_id;
+        timing.core_id = worker->core_id;
         timing.frame_id = task.frame_id;
         timing.capture_timestamp = task.capture_timestamp;
         timing.submitted_timestamp = task.submitted_timestamp;
         timing.worker_start_timestamp = PipelineClock::now();
+        if (policy_ == QueuePolicy::kLatest) {
+            worker->pending_tasks.fetch_add(1U, std::memory_order_relaxed);
+        }
 
         std::vector<std::vector<int8_t>> outputs;
         bool success = false;
@@ -282,6 +282,7 @@ void Yolov5ThreadPool::WorkerLoop(Worker *worker)
                 std::cerr << "[ERROR] worker zero-copy 预处理失败: worker="
                           << worker->core_id << ", frame_id=" << task.frame_id
                           << ", detail=" << error << std::endl;
+                worker->pending_tasks.fetch_sub(1U, std::memory_order_relaxed);
                 continue;
             }
             const auto preprocess_end = PipelineClock::now();
@@ -308,10 +309,12 @@ void Yolov5ThreadPool::WorkerLoop(Worker *worker)
             inference_failures_.fetch_add(1U, std::memory_order_relaxed);
             std::cerr << "[ERROR] NPU 推理失败: worker=" << worker->core_id
                       << ", frame_id=" << task.frame_id << std::endl;
+            worker->pending_tasks.fetch_sub(1U, std::memory_order_relaxed);
             continue;
         }
         completed_.fetch_add(1U, std::memory_order_relaxed);
         if (task.callback) task.callback(timing, outputs);
+        worker->pending_tasks.fetch_sub(1U, std::memory_order_relaxed);
     }
 }
 
@@ -332,6 +335,37 @@ void Yolov5ThreadPool::GetPerformanceStats(std::vector<int> &task_counts,
                                   ? std::numeric_limits<int>::max() : static_cast<int>(count));
         avg_times.push_back(count == 0U ? 0.0F : static_cast<float>(total_time) / count);
     }
+}
+
+std::vector<WorkerPerformanceStats> Yolov5ThreadPool::GetWorkerStats() const
+{
+    if (workers_.empty()) return final_worker_stats_;
+
+    std::vector<WorkerPerformanceStats> result;
+    try {
+        result.reserve(workers_.size());
+        for (size_t index = 0U; index < workers_.size(); ++index) {
+            const Worker *worker = workers_[index];
+            const uint64_t count = worker->processed_tasks.load(std::memory_order_relaxed);
+            const int64_t total_us = worker->total_time_us.load(std::memory_order_relaxed);
+            WorkerPerformanceStats stats;
+            stats.worker_id = static_cast<int32_t>(index);
+            stats.core_id = worker->core_id;
+            stats.core_mask_bound = worker->model != nullptr &&
+                                    worker->model->IsCoreMaskBound();
+            stats.processed_tasks = count;
+            stats.pending_tasks = worker->pending_tasks.load(std::memory_order_relaxed);
+            stats.average_inference_ms = count == 0U
+                                             ? 0.0
+                                             : static_cast<double>(total_us) /
+                                                   static_cast<double>(count) / 1000.0;
+            result.push_back(stats);
+        }
+    } catch (const std::bad_alloc &error) {
+        std::cerr << "[ERROR] 收集 worker 统计失败: detail=" << error.what() << std::endl;
+        result.clear();
+    }
+    return result;
 }
 
 ThreadPoolStats Yolov5ThreadPool::GetStats() const
@@ -364,6 +398,9 @@ void Yolov5ThreadPool::Stop()
     }
     for (Worker *worker : workers_) {
         if (worker->thread.joinable()) worker->thread.join();
+    }
+    final_worker_stats_ = GetWorkerStats();
+    for (Worker *worker : workers_) {
         delete worker->model;
         delete worker;
     }

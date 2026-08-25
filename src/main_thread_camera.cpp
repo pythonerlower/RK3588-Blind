@@ -347,7 +347,6 @@ static atomic<bool> enable_video_output(true);
 static string output_video_path = "./output.avi";
 
 static std::atomic<bool> enable_audio_output(true);
-static bool calibration_mode = false;  // 标定模式标志
 
 struct RuntimeConfig {
     rk3588_blind::PreprocessBackend preprocess = rk3588_blind::PreprocessBackend::kRga;
@@ -411,7 +410,7 @@ bool restore_detection_boxes(detect_result_group_t *group,
 struct DistanceFilter {
     std::map<std::string, std::deque<float>> distance_history;
     std::map<std::string, float> filtered_distances;
-    const int max_history_size = 5;
+    const size_t max_history_size = 5U;
     
     float get_filtered_distance(const std::string& object_name, float current_distance) {
         if (current_distance <= 0) return current_distance;
@@ -926,6 +925,8 @@ void inference_callback(const InferenceTiming& timing,
     processed_frames.fetch_add(1U, std::memory_order_relaxed);
     std::cout << std::fixed << std::setprecision(3)
               << "METRIC frame_id=" << timing.frame_id
+              << " worker_id=" << timing.worker_id
+              << " core_id=" << timing.core_id
               << " capture_ms=" << capture_ms
               << " preprocess_ms=" << preprocess_ms
               << " input_copy_ms=" << timing.input_copy_ms
@@ -967,7 +968,7 @@ void inference_callback(const InferenceTiming& timing,
             thread_pool->GetPerformanceStats(task_counts, avg_times);
             
             std::cout << "[线程池统计] ";
-            for (int i = 0; i < task_counts.size(); ++i) {
+            for (size_t i = 0U; i < task_counts.size(); ++i) {
                 std::cout << "W" << i << ":" << task_counts[i] << "(" << avg_times[i] << "us) ";
             }
             std::cout << std::endl;
@@ -1214,13 +1215,15 @@ namespace {
 
 struct ProgramOptions {
     std::string model_path;
-    int32_t num_threads = 3;
+    // ELF2 Phase3 三轮实测表明单路 30 FPS 输入下 1 worker 延迟更低且吞吐等价。
+    int32_t num_threads = 1;
 };
 
 void PrintUsage(const char *program)
 {
     std::cerr
         << "用法: " << program << " <model_path> [num_threads] [选项]\n"
+        << "  num_threads             NPU worker 数 1..3（默认 1，ELF2 Phase3 实测）\n"
         << "  --preprocess opencv|rga  选择预处理后端（默认 rga）\n"
         << "  --io copy|zero-copy      RKNN 输入模式（默认 zero-copy）\n"
         << "  --queue fifo|latest      选择推理队列（默认 latest）\n"
@@ -1299,7 +1302,8 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
             }
         } else if (argument == "--queue") {
             const char *value = require_value("--queue");
-            if (value == nullptr || !ParseQueuePolicy(value, &runtime_config.queue_policy)) {
+            if (value == nullptr ||
+                !rk3588_blind::ParseQueuePolicy(value, &runtime_config.queue_policy)) {
                 std::cerr << "[ERROR] --queue 仅支持 fifo 或 latest" << std::endl;
                 return false;
             }
@@ -1381,12 +1385,12 @@ int main(int argc, char* argv[])
     std::signal(SIGINT, handle_termination_signal);
     std::signal(SIGTERM, handle_termination_signal);
     init_fps();
-    std::cout << "[INFO] RK3588 Phase 2 启动"
+    std::cout << "[INFO] RK3588 Phase 3 启动"
               << " model=" << options.model_path
               << " workers=" << options.num_threads
               << " preprocess=" << rk3588_blind::PreprocessBackendName(runtime_config.preprocess)
               << " io_mode=" << rk3588_blind::RknnIoModeName(runtime_config.io_mode)
-              << " queue=" << QueuePolicyName(runtime_config.queue_policy)
+              << " queue=" << rk3588_blind::QueuePolicyName(runtime_config.queue_policy)
               << " display=" << runtime_config.display
               << " audio=" << enable_audio_output.load()
               << " video_output=" << enable_video_output.load()
@@ -1462,6 +1466,29 @@ int main(int argc, char* argv[])
     if (runtime_config.display) cv::destroyAllWindows();
 
     const ThreadPoolStats stats = pool.GetStats();
+    const std::vector<WorkerPerformanceStats> worker_stats = pool.GetWorkerStats();
+    const bool worker_stats_complete =
+        worker_stats.size() == static_cast<size_t>(options.num_threads);
+    const bool workers_drained = worker_stats_complete &&
+        std::all_of(worker_stats.begin(), worker_stats.end(),
+                    [](const WorkerPerformanceStats &worker) {
+                        return worker.pending_tasks == 0U;
+                    });
+    for (const WorkerPerformanceStats &worker : worker_stats) {
+        std::cout << std::fixed << std::setprecision(3)
+                  << "WORKER_SUMMARY worker_id=" << worker.worker_id
+                  << " core_id=" << worker.core_id
+                  << " core_mask_bound=" << (worker.core_mask_bound ? 1 : 0)
+                  << " tasks=" << worker.processed_tasks
+                  << " pending=" << worker.pending_tasks
+                  << " inference_avg_ms=" << worker.average_inference_ms
+                  << std::endl;
+    }
+    if (!workers_drained) {
+        std::cerr << "[ERROR] worker 统计不完整或退出时任务未排空: expected_workers="
+                  << options.num_threads << ", actual_workers=" << worker_stats.size()
+                  << std::endl;
+    }
     std::cout << "SUMMARY captured=" << captured_frames.load()
               << " submitted=" << submitted_frames.load()
               << " processed=" << processed_frames.load()
@@ -1469,9 +1496,11 @@ int main(int argc, char* argv[])
               << " fifo_dropped=" << stats.fifo_dropped
               << " inference_failures=" << stats.inference_failures
               << " preprocess_failures=" << stats.preprocess_failures
+              << " workers_drained=" << (workers_drained ? 1 : 0)
               << " capture_runtime_ms="
               << static_cast<double>(capture_runtime_us.load()) / 1000.0
               << std::endl;
-    return stats.inference_failures == 0U && stats.preprocess_failures == 0U
+    return stats.inference_failures == 0U && stats.preprocess_failures == 0U &&
+                   workers_drained
                ? EXIT_SUCCESS : EXIT_FAILURE;
 }

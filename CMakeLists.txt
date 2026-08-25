@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16 FATAL_ERROR)
-project(rk3588_blind_phase2 VERSION 2.0.0 LANGUAGES CXX)
+project(rk3588_blind_phase3 VERSION 3.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,6 +9,10 @@ option(BUILD_RUNTIME "构建依赖 RKNN/RGA/OpenCV 的板端程序" ON)
 option(BUILD_TESTING "构建宿主机可运行的纯逻辑测试" ON)
 
 find_package(Threads REQUIRED)
+
+add_library(phase3_worker_scheduler STATIC src/runtime/worker_scheduler.cpp)
+target_include_directories(phase3_worker_scheduler PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_options(phase3_worker_scheduler PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
 add_library(phase2_io_mode STATIC src/runtime/io_mode.cpp)
 set_target_properties(phase2_io_mode PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -80,11 +84,34 @@ if(BUILD_RUNTIME)
     target_link_libraries(yolov5_phase2 PRIVATE
         phase1_preprocess
         phase2_io_mode
+        phase3_worker_scheduler
         model_engine
         nn_process
         Threads::Threads
         ${OpenCV_LIBS}
     )
+
+    # Phase2 可执行名保留给既有脚本；Phase3 使用独立入口避免 benchmark 误选旧产物。
+    add_executable(yolov5_phase3
+        src/main_thread_camera.cpp
+        src/yolov5threadpool.cpp
+    )
+    target_include_directories(yolov5_phase3 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${REFERENCE_DIR}/src
+        ${RKNN_INCLUDE_DIR}
+        ${OpenCV_INCLUDE_DIRS}
+    )
+    target_link_libraries(yolov5_phase3 PRIVATE
+        phase1_preprocess
+        phase2_io_mode
+        phase3_worker_scheduler
+        model_engine
+        nn_process
+        Threads::Threads
+        ${OpenCV_LIBS}
+    )
+    target_compile_options(yolov5_phase3 PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
     # 独立 RGA smoke 不初始化摄像头/RKNN，先隔离验证旧 BSP 的 IM2D 路径。
     add_executable(rga_preprocess_smoke tests/rga_preprocess_smoke.cpp)
@@ -111,6 +138,7 @@ endif()
 
 if(BUILD_TESTING)
     enable_testing()
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_executable(phase1_unit_tests
         tests/phase1_unit_tests.cpp
     )
@@ -124,4 +152,12 @@ if(BUILD_TESTING)
     target_link_libraries(phase2_unit_tests PRIVATE phase2_io_mode)
     target_compile_options(phase2_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
     add_test(NAME phase2_unit_tests COMMAND phase2_unit_tests)
+
+    add_executable(phase3_unit_tests tests/phase3_unit_tests.cpp)
+    target_include_directories(phase3_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(phase3_unit_tests PRIVATE phase3_worker_scheduler)
+    target_compile_options(phase3_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME phase3_unit_tests COMMAND phase3_unit_tests)
+    add_test(NAME phase3_summary_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_summarize_phase3.py)
 endif()

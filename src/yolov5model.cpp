@@ -22,6 +22,16 @@ rknn_core_mask CoreMaskForId(int32_t core_id)
     }
 }
 
+const char *CoreMaskName(int32_t core_id)
+{
+    switch (core_id) {
+    case 0: return "RKNN_NPU_CORE_0";
+    case 1: return "RKNN_NPU_CORE_1";
+    case 2: return "RKNN_NPU_CORE_2";
+    default: return "RKNN_NPU_CORE_AUTO";
+    }
+}
+
 bool LoadModel(const std::string &path, std::vector<uint8_t> *data)
 {
     if (data == nullptr || path.empty()) return false;
@@ -84,17 +94,22 @@ bool Yolov5Model::InitWithCoreId(const std::string &model_path, int32_t core_id,
 
     ret = rknn_set_core_mask(context_, CoreMaskForId(core_id));
     if (ret != RKNN_SUCC) {
-        // 保留 Phase1 行为：绑定失败时 Runtime 可使用 AUTO，但必须显式告警。
-        std::cerr << "[WARN] NPU 核绑定失败，将使用 Runtime 默认调度: core_id="
+        // Phase3 要验证固定核真实负载；降级 AUTO 会生成不可解释的伪成功结果。
+        std::cerr << "[ERROR] NPU 核绑定失败，拒绝降级为 AUTO: core_id="
                   << core_id << ", ret=" << ret << std::endl;
+        Release();
+        return false;
     }
     core_id_ = core_id;
+    core_mask_bound_ = true;
     io_mode_ = io_mode;
 
     rknn_sdk_version version{};
     ret = rknn_query(context_, RKNN_QUERY_SDK_VERSION, &version, sizeof(version));
     if (ret == RKNN_SUCC) {
         std::cout << "[INFO] RKNN worker 初始化: core_id=" << core_id
+                  << ", core_mask=" << CoreMaskName(core_id)
+                  << ", core_mask_bound=1"
                   << ", io_mode=" << rk3588_blind::RknnIoModeName(io_mode)
                   << ", api=" << version.api_version
                   << ", driver=" << version.drv_version << std::endl;
@@ -199,6 +214,7 @@ void Yolov5Model::Release()
     }
     context_ = 0;
     core_id_ = -1;
+    core_mask_bound_ = false;
     channel_ = 0;
     width_ = 0;
     height_ = 0;

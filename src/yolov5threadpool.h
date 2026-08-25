@@ -15,17 +15,17 @@
 #include "video/latest_frame.h"
 #include "video/letterbox.h"
 #include "runtime/io_mode.h"
+#include "runtime/worker_scheduler.h"
 #include "yolov5model.h"
 
-enum class QueuePolicy : uint8_t { kFifo = 0, kLatest = 1 };
-
-const char *QueuePolicyName(QueuePolicy policy);
-bool ParseQueuePolicy(const std::string &value, QueuePolicy *policy);
+using rk3588_blind::QueuePolicy;
 
 using PipelineClock = std::chrono::steady_clock;
 
 struct InferenceTiming {
     int32_t task_id = -1;
+    int32_t worker_id = -1;
+    int32_t core_id = -1;
     uint64_t frame_id = 0U;
     PipelineClock::time_point capture_timestamp{};
     PipelineClock::time_point submitted_timestamp{};
@@ -67,6 +67,15 @@ struct ThreadPoolStats {
     size_t queued = 0U;
 };
 
+struct WorkerPerformanceStats {
+    int32_t worker_id = -1;
+    int32_t core_id = -1;
+    bool core_mask_bound = false;
+    uint64_t processed_tasks = 0U;
+    uint64_t pending_tasks = 0U;
+    double average_inference_ms = 0.0;
+};
+
 class Yolov5ThreadPool {
 public:
     Yolov5ThreadPool();
@@ -95,6 +104,7 @@ public:
     Yolov5Model *GetFirstModel() const;
     void GetPerformanceStats(std::vector<int> &task_counts,
                              std::vector<float> &avg_times) const;
+    std::vector<WorkerPerformanceStats> GetWorkerStats() const;
     ThreadPoolStats GetStats() const;
     uint64_t GetPreprocessFailureCount() const
     {
@@ -115,6 +125,8 @@ private:
         Yolov5Model *model = nullptr;
         std::atomic<uint64_t> processed_tasks{0U};
         std::atomic<int64_t> total_time_us{0};
+        // 包含执行中与已排队任务；调度器据此避开慢 worker。
+        std::atomic<uint64_t> pending_tasks{0U};
     };
 
     bool PopFifoTask(Worker *worker, InferenceTask *task);
@@ -125,7 +137,8 @@ private:
     int32_t core_num_;
     QueuePolicy policy_;
     rk3588_blind::RknnIoMode io_mode_;
-    std::atomic<uint32_t> round_robin_idx_;
+    std::mutex dispatch_mutex_;
+    uint32_t tie_break_cursor_;
     std::atomic<int32_t> task_id_gen_;
     std::atomic<bool> stopped_;
     rk3588_blind::LatestFrameSlot<InferenceTask> latest_slot_;
@@ -134,6 +147,7 @@ private:
     std::atomic<uint64_t> inference_failures_{0U};
     std::atomic<uint64_t> preprocess_failures_{0U};
     std::atomic<uint64_t> fifo_dropped_{0U};
+    std::vector<WorkerPerformanceStats> final_worker_stats_;
 };
 
 #endif  // RK3588_BLIND_YOLOV5THREADPOOL_H
