@@ -39,7 +39,7 @@ bool ParseQueuePolicy(const std::string &value, QueuePolicy *policy)
 
 Yolov5ThreadPool::Yolov5ThreadPool()
     : core_num_(0), policy_(QueuePolicy::kLatest), round_robin_idx_(0U),
-      task_id_gen_(0), stopped_(true)
+      io_mode_(rk3588_blind::RknnIoMode::kCopy), task_id_gen_(0), stopped_(true)
 {
 }
 
@@ -49,7 +49,7 @@ Yolov5ThreadPool::~Yolov5ThreadPool()
 }
 
 bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
-                           QueuePolicy policy)
+                           QueuePolicy policy, rk3588_blind::RknnIoMode io_mode)
 {
     if (!workers_.empty() || !stopped_.load(std::memory_order_acquire)) {
         std::cerr << "[ERROR] 线程池重复初始化" << std::endl;
@@ -63,6 +63,7 @@ bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
 
     core_num_ = std::min(core_num, kRk3588NpuCoreCount);
     policy_ = policy;
+    io_mode_ = io_mode;
     try {
         // worker 数量初始化后固定；预留空间避免线程启动后 push_back 再分配失败。
         workers_.reserve(static_cast<size_t>(core_num_));
@@ -74,7 +75,8 @@ bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
     }
     stopped_.store(false, std::memory_order_release);
     std::cout << "[INFO] 初始化推理线程池: workers=" << core_num_
-              << ", queue_policy=" << QueuePolicyName(policy_) << std::endl;
+              << ", queue_policy=" << QueuePolicyName(policy_)
+              << ", io_mode=" << rk3588_blind::RknnIoModeName(io_mode_) << std::endl;
 
     for (int32_t index = 0; index < core_num_; ++index) {
         Worker *worker = new (std::nothrow) Worker();
@@ -85,7 +87,8 @@ bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
         }
         worker->core_id = index;
         worker->model = new (std::nothrow) Yolov5Model();
-        if (worker->model == nullptr || !worker->model->InitWithCoreId(model_path, index)) {
+        if (worker->model == nullptr ||
+            !worker->model->InitWithCoreId(model_path, index, io_mode_)) {
             std::cerr << "[ERROR] 初始化 NPU worker 失败: index=" << index << std::endl;
             delete worker->model;
             delete worker;
@@ -121,13 +124,15 @@ bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
 bool Yolov5ThreadPool::SubmitTask(
     std::vector<unsigned char> &&input_data, int32_t input_size,
     uint64_t frame_id, PipelineClock::time_point capture_timestamp,
-    InferenceCallback callback)
+    double preprocess_ms, double input_copy_ms, InferenceCallback callback)
 {
     if (stopped_.load(std::memory_order_acquire) || workers_.empty()) {
         std::cerr << "[ERROR] 线程池未运行，拒绝 frame_id=" << frame_id << std::endl;
         return false;
     }
-    if (input_size <= 0 || static_cast<size_t>(input_size) != input_data.size() || !callback) {
+    if (io_mode_ != rk3588_blind::RknnIoMode::kCopy || input_size <= 0 ||
+        static_cast<size_t>(input_size) != input_data.size() ||
+        preprocess_ms < 0.0 || input_copy_ms < 0.0 || !callback) {
         std::cerr << "[ERROR] 推理任务参数非法: frame_id=" << frame_id
                   << ", input_size=" << input_size
                   << ", buffer_size=" << input_data.size() << std::endl;
@@ -137,11 +142,65 @@ bool Yolov5ThreadPool::SubmitTask(
     InferenceTask task;
     task.task_id = task_id_gen_.fetch_add(1, std::memory_order_relaxed);
     task.frame_id = frame_id;
+    task.copied_bytes = input_data.size();
     task.input_data = std::move(input_data);
     task.input_size = input_size;
+    task.preprocess_ms = preprocess_ms;
+    task.input_copy_ms = input_copy_ms;
     task.capture_timestamp = capture_timestamp;
     task.submitted_timestamp = PipelineClock::now();
     task.callback = std::move(callback);
+
+    return EnqueueTask(std::move(task));
+}
+
+bool Yolov5ThreadPool::SubmitZeroCopyTask(
+    std::vector<unsigned char> &&nv12_data, int32_t source_width,
+    int32_t source_height, const rk3588_blind::LetterboxTransform &letterbox,
+    uint64_t frame_id, PipelineClock::time_point capture_timestamp,
+    double input_copy_ms, InferenceCallback callback)
+{
+    if (stopped_.load(std::memory_order_acquire) || workers_.empty()) {
+        std::cerr << "[ERROR] 线程池未运行，拒绝 zero-copy frame_id="
+                  << frame_id << std::endl;
+        return false;
+    }
+    const uint64_t expected_bytes = source_width > 0 && source_height > 0
+                                        ? static_cast<uint64_t>(source_width) *
+                                              static_cast<uint64_t>(source_height) * 3U / 2U
+                                        : 0U;
+    if (io_mode_ != rk3588_blind::RknnIoMode::kZeroCopy ||
+        expected_bytes == 0U || expected_bytes != nv12_data.size() ||
+        (source_width & 1) != 0 || (source_height & 1) != 0 ||
+        nv12_data.size() > static_cast<size_t>(std::numeric_limits<int32_t>::max()) ||
+        input_copy_ms < 0.0 || !callback) {
+        std::cerr << "[ERROR] zero-copy 任务参数非法: frame_id=" << frame_id
+                  << ", width=" << source_width << ", height=" << source_height
+                  << ", expected_bytes=" << expected_bytes
+                  << ", buffer_size=" << nv12_data.size() << std::endl;
+        return false;
+    }
+
+    InferenceTask task;
+    task.task_id = task_id_gen_.fetch_add(1, std::memory_order_relaxed);
+    task.frame_id = frame_id;
+    task.input_size = static_cast<int32_t>(nv12_data.size());
+    task.input_data = std::move(nv12_data);
+    task.input_is_nv12 = true;
+    task.source_width = source_width;
+    task.source_height = source_height;
+    task.letterbox = letterbox;
+    task.input_copy_ms = input_copy_ms;
+    task.copied_bytes = task.input_data.size();
+    task.capture_timestamp = capture_timestamp;
+    task.submitted_timestamp = PipelineClock::now();
+    task.callback = std::move(callback);
+    return EnqueueTask(std::move(task));
+}
+
+bool Yolov5ThreadPool::EnqueueTask(InferenceTask &&task)
+{
+    const uint64_t frame_id = task.frame_id;
 
     bool accepted = false;
     if (policy_ == QueuePolicy::kLatest) {
@@ -209,11 +268,36 @@ void Yolov5ThreadPool::WorkerLoop(Worker *worker)
         timing.frame_id = task.frame_id;
         timing.capture_timestamp = task.capture_timestamp;
         timing.submitted_timestamp = task.submitted_timestamp;
-        timing.inference_start_timestamp = PipelineClock::now();
+        timing.worker_start_timestamp = PipelineClock::now();
 
         std::vector<std::vector<int8_t>> outputs;
-        const bool success = worker->model->Inference(
-            0, static_cast<void *>(task.input_data.data()), task.input_size, outputs);
+        bool success = false;
+        if (task.input_is_nv12) {
+            const auto preprocess_start = PipelineClock::now();
+            std::string error;
+            if (!worker->model->PrepareZeroCopyInput(
+                    task.input_data.data(), task.input_data.size(),
+                    task.source_width, task.source_height, task.letterbox, &error)) {
+                preprocess_failures_.fetch_add(1U, std::memory_order_relaxed);
+                std::cerr << "[ERROR] worker zero-copy 预处理失败: worker="
+                          << worker->core_id << ", frame_id=" << task.frame_id
+                          << ", detail=" << error << std::endl;
+                continue;
+            }
+            const auto preprocess_end = PipelineClock::now();
+            timing.preprocess_ms = std::chrono::duration<double, std::milli>(
+                preprocess_end - preprocess_start).count();
+            timing.inference_start_timestamp = preprocess_end;
+            success = worker->model->InferencePrepared(&outputs);
+        } else {
+            timing.preprocess_ms = task.preprocess_ms;
+            timing.inference_start_timestamp = PipelineClock::now();
+            success = worker->model->InferenceCopy(
+                static_cast<const void *>(task.input_data.data()),
+                static_cast<size_t>(task.input_size), &outputs);
+        }
+        timing.input_copy_ms = task.input_copy_ms;
+        timing.copied_bytes = task.copied_bytes;
         timing.result_timestamp = PipelineClock::now();
 
         const int64_t inference_us = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -256,6 +340,7 @@ ThreadPoolStats Yolov5ThreadPool::GetStats() const
     stats.submitted = submitted_.load(std::memory_order_relaxed);
     stats.completed = completed_.load(std::memory_order_relaxed);
     stats.inference_failures = inference_failures_.load(std::memory_order_relaxed);
+    stats.preprocess_failures = preprocess_failures_.load(std::memory_order_relaxed);
     stats.overwritten = latest_slot_.OverwrittenCount();
     stats.fifo_dropped = fifo_dropped_.load(std::memory_order_relaxed);
     if (policy_ == QueuePolicy::kLatest) {

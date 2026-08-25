@@ -1,0 +1,2015 @@
+[INFO] RK3588 Phase 2 启动 model=/home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn workers=3 preprocess=rga io_mode=zero-copy queue=latest display=0 audio=0 video_output=0 duration_s=3
+[INFO] 初始化推理线程池: workers=3, queue_policy=latest, io_mode=zero-copy
+[INFO] RKNN worker 初始化: core_id=0, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN 持久输入内存就绪: core_id=0, capacity=1228800, width_stride=640
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[INFO] RKNN worker 初始化: core_id=2, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN 持久输入内存就绪: core_id=2, capacity=1228800, width_stride=640
+[ WARN:0] global ./modules/videoio/src/cap_gstreamer.cpp (1100) open OpenCV | GStreamer warning: Cannot query video position: status=0, value=-1, duration=-1
+Camera opened with GStreamer
+Resolution: [640 x 480] @ 30 FPS
+rga_api version 1.10.0_[8]
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+473 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+473 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+473 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3716, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+473 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+473 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+473 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+473 im2d_rga_impl rga_dump_opt(1511):
+
+473 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=0, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+505 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+505 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+505 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3718, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+505 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+505 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+505 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+505 im2d_rga_impl rga_dump_opt(1511):
+
+505 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=1, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+538 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+538 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+539 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3720, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+539 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+539 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+539 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+539 im2d_rga_impl rga_dump_opt(1511):
+
+539 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=2, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+571 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+571 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+571 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3722, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+571 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+571 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+571 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+571 im2d_rga_impl rga_dump_opt(1511):
+
+571 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=3, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+604 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+604 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+604 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3724, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+604 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+604 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+604 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+604 im2d_rga_impl rga_dump_opt(1511):
+
+604 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=4, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+638 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+638 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+638 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3726, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+638 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+638 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+638 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+638 im2d_rga_impl rga_dump_opt(1511):
+
+638 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=5, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+671 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+671 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+671 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3728, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+671 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+671 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+671 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+671 im2d_rga_impl rga_dump_opt(1511):
+
+671 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=6, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+704 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+704 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+704 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3730, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+704 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+704 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+704 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+704 im2d_rga_impl rga_dump_opt(1511):
+
+704 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=7, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+738 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+738 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+738 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3732, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+738 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+738 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+738 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+738 im2d_rga_impl rga_dump_opt(1511):
+
+738 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=8, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+771 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+771 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+771 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3734, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+771 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+771 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+771 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+771 im2d_rga_impl rga_dump_opt(1511):
+
+771 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=9, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+805 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+805 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+805 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3736, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+805 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+805 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+805 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+805 im2d_rga_impl rga_dump_opt(1511):
+
+805 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=10, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+838 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+838 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+838 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3738, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+838 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+838 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+838 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+838 im2d_rga_impl rga_dump_opt(1511):
+
+838 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=11, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+871 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+871 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+871 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3740, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+871 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+871 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+871 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+871 im2d_rga_impl rga_dump_opt(1511):
+
+871 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=12, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+905 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+905 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+905 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3742, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+905 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+905 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+905 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+905 im2d_rga_impl rga_dump_opt(1511):
+
+905 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=13, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+938 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+938 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+938 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3744, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+938 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+938 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+938 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+938 im2d_rga_impl rga_dump_opt(1511):
+
+938 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=14, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+971 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+971 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+972 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3746, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+972 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+972 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+972 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+972 im2d_rga_impl rga_dump_opt(1511):
+
+972 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=15, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1005 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1005 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1005 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3748, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1005 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1005 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1005 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1005 im2d_rga_impl rga_dump_opt(1511):
+
+1005 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=16, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1038 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1038 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1038 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3750, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1038 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1038 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1038 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1038 im2d_rga_impl rga_dump_opt(1511):
+
+1038 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=17, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1072 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1072 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1072 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3752, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1072 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1072 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1072 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1072 im2d_rga_impl rga_dump_opt(1511):
+
+1072 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=18, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1105 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1105 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1105 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3754, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1105 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1105 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1105 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1105 im2d_rga_impl rga_dump_opt(1511):
+
+1105 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=19, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1138 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1138 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1138 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3756, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1139 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1139 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1139 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1139 im2d_rga_impl rga_dump_opt(1511):
+
+1139 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=20, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1172 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1172 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1172 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3758, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1172 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1172 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1172 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1172 im2d_rga_impl rga_dump_opt(1511):
+
+1172 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=21, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1205 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1205 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1205 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3760, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1205 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1205 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1205 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1205 im2d_rga_impl rga_dump_opt(1511):
+
+1205 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=22, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1239 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1239 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1239 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3762, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1239 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1239 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1239 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1239 im2d_rga_impl rga_dump_opt(1511):
+
+1239 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=23, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1272 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1272 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1272 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3764, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1272 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1272 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1272 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1272 im2d_rga_impl rga_dump_opt(1511):
+
+1272 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=24, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1305 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1305 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1305 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3766, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1305 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1305 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1305 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1305 im2d_rga_impl rga_dump_opt(1511):
+
+1305 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=25, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1339 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1339 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1339 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3768, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1339 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1339 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1339 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1339 im2d_rga_impl rga_dump_opt(1511):
+
+1339 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=26, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1372 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1372 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1372 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3770, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1372 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1372 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1372 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1372 im2d_rga_impl rga_dump_opt(1511):
+
+1372 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=27, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1406 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1406 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1406 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3772, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1406 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1406 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1406 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1406 im2d_rga_impl rga_dump_opt(1511):
+
+1406 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=28, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1439 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1439 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1439 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3774, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1439 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1439 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1439 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1439 im2d_rga_impl rga_dump_opt(1511):
+
+1439 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=29, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1472 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1472 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1472 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3776, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1472 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1472 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1472 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1472 im2d_rga_impl rga_dump_opt(1511):
+
+1472 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=30, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1506 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1506 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1506 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3778, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1506 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1506 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1506 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1506 im2d_rga_impl rga_dump_opt(1511):
+
+1506 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=31, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1539 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1539 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1539 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3780, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1539 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1539 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1539 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1539 im2d_rga_impl rga_dump_opt(1511):
+
+1539 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=32, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1573 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1573 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1573 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3782, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1573 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1573 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1573 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1573 im2d_rga_impl rga_dump_opt(1511):
+
+1573 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=33, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1606 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1606 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1606 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3784, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1606 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1606 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1606 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1606 im2d_rga_impl rga_dump_opt(1511):
+
+1606 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=34, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1639 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1639 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1639 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3786, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1639 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1639 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1639 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1639 im2d_rga_impl rga_dump_opt(1511):
+
+1639 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=35, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1673 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1673 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1673 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3788, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1673 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1673 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1673 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1673 im2d_rga_impl rga_dump_opt(1511):
+
+1673 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=36, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1706 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1706 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1706 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3790, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1706 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1706 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1706 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1706 im2d_rga_impl rga_dump_opt(1511):
+
+1706 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=37, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1739 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1739 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1739 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3792, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1739 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1739 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1739 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1739 im2d_rga_impl rga_dump_opt(1511):
+
+1739 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=38, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1773 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1773 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1773 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3794, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1773 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1773 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1773 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1773 im2d_rga_impl rga_dump_opt(1511):
+
+1773 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=39, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1806 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1806 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1806 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3796, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1806 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1806 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1806 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1806 im2d_rga_impl rga_dump_opt(1511):
+
+1806 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=40, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1840 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1840 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1840 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3798, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1840 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1840 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1840 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1840 im2d_rga_impl rga_dump_opt(1511):
+
+1840 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=41, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1873 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1873 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1873 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3800, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1873 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1873 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1873 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1873 im2d_rga_impl rga_dump_opt(1511):
+
+1873 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=42, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1906 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1906 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1906 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3802, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1906 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1906 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1906 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1906 im2d_rga_impl rga_dump_opt(1511):
+
+1906 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=43, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1940 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1940 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1940 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3804, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1940 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1940 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1940 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1940 im2d_rga_impl rga_dump_opt(1511):
+
+1940 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=44, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+1973 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1973 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+1973 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3806, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1973 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+1973 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+1973 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+1973 im2d_rga_impl rga_dump_opt(1511):
+
+1973 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=45, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2007 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2007 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2007 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3808, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2007 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2007 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2007 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2007 im2d_rga_impl rga_dump_opt(1511):
+
+2007 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=46, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2040 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2040 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2040 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3810, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2040 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2040 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2040 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2040 im2d_rga_impl rga_dump_opt(1511):
+
+2040 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=47, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2073 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2073 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2073 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3812, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2073 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2073 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2073 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2073 im2d_rga_impl rga_dump_opt(1511):
+
+2073 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=48, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2107 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2107 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2107 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3814, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2107 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2107 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2107 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2107 im2d_rga_impl rga_dump_opt(1511):
+
+2107 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=49, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2140 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2140 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2140 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3816, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2140 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2140 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2140 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2140 im2d_rga_impl rga_dump_opt(1511):
+
+2140 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=50, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2174 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2174 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2174 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3818, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2174 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2174 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2174 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2174 im2d_rga_impl rga_dump_opt(1511):
+
+2174 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=51, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2207 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2207 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2207 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3820, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2207 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2207 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2207 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2207 im2d_rga_impl rga_dump_opt(1511):
+
+2207 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=52, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2240 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2240 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2240 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3822, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2240 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2240 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2240 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2240 im2d_rga_impl rga_dump_opt(1511):
+
+2240 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=53, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2274 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2274 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2274 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3824, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2274 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2274 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2274 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2274 im2d_rga_impl rga_dump_opt(1511):
+
+2274 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=54, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2307 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2307 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2307 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3826, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2307 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2307 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2307 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2307 im2d_rga_impl rga_dump_opt(1511):
+
+2307 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=55, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2340 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2340 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2340 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3828, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2340 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2340 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2340 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2340 im2d_rga_impl rga_dump_opt(1511):
+
+2340 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=56, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2374 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2374 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2374 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3830, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2374 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2374 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2374 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2374 im2d_rga_impl rga_dump_opt(1511):
+
+2374 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=57, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2407 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2407 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2407 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3832, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2407 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2407 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2407 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2407 im2d_rga_impl rga_dump_opt(1511):
+
+2407 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=58, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2441 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2441 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2441 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3834, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2441 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2441 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2441 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2441 im2d_rga_impl rga_dump_opt(1511):
+
+2441 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=59, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2474 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2474 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2474 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3836, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2474 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2474 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2474 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2474 im2d_rga_impl rga_dump_opt(1511):
+
+2474 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=60, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2507 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2507 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2507 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3838, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2507 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2508 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2508 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2508 im2d_rga_impl rga_dump_opt(1511):
+
+2508 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=61, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2541 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2541 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2541 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3840, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2541 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2541 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2541 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2541 im2d_rga_impl rga_dump_opt(1511):
+
+2541 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=62, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2574 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2574 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2574 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3842, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2574 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2574 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2574 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2574 im2d_rga_impl rga_dump_opt(1511):
+
+2574 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=63, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2608 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2608 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2608 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3844, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2608 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2608 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2608 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2608 im2d_rga_impl rga_dump_opt(1511):
+
+2608 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=64, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2641 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2641 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2641 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3846, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2641 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2641 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2641 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2641 im2d_rga_impl rga_dump_opt(1511):
+
+2641 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=65, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2674 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2674 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2674 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3848, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2674 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2674 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2674 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2674 im2d_rga_impl rga_dump_opt(1511):
+
+2674 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=66, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2708 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2708 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2708 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3850, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2708 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2708 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2708 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2708 im2d_rga_impl rga_dump_opt(1511):
+
+2708 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=67, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2741 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2741 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2741 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3852, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2741 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2741 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2741 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2741 im2d_rga_impl rga_dump_opt(1511):
+
+2741 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=68, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2775 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2775 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2775 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3854, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2775 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2775 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2775 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2775 im2d_rga_impl rga_dump_opt(1511):
+
+2775 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=69, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2808 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2808 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2808 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3856, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2808 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2808 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2808 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2808 im2d_rga_impl rga_dump_opt(1511):
+
+2808 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=70, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2841 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2841 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2841 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3858, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2841 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2841 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2841 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2841 im2d_rga_impl rga_dump_opt(1511):
+
+2841 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=71, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2875 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2875 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2875 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3860, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2875 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2875 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2875 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2875 im2d_rga_impl rga_dump_opt(1511):
+
+2875 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=72, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2908 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2908 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2908 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3862, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2908 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2908 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2908 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2908 im2d_rga_impl rga_dump_opt(1511):
+
+2908 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=73, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2941 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2941 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2941 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3864, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2941 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2941 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2941 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2941 im2d_rga_impl rga_dump_opt(1511):
+
+2941 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=74, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+2975 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2975 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+2975 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3866, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2975 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+2975 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+2975 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+2975 im2d_rga_impl rga_dump_opt(1511):
+
+2975 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=75, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+3008 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+3008 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+3008 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3868, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3008 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+3008 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+3008 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+3008 im2d_rga_impl rga_dump_opt(1511):
+
+3008 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=76, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+3042 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+3042 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+3042 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3870, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3042 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+3042 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+3042 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+3042 im2d_rga_impl rga_dump_opt(1511):
+
+3042 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=77, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+3075 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+3075 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+3075 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3872, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3075 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+3075 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+3075 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+3075 im2d_rga_impl rga_dump_opt(1511):
+
+3075 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=78, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+[INFO] 达到运行时长，停止采集: duration_s=3
+Read thread exited
+ RgaCollorFill(1791) RGA_COLORFILL fail: Invalid argument
+ RgaCollorFill(1792) RGA_COLORFILL fail: Invalid argument
+3109 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+3109 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [0, 0, 0, 0, rgba8888]
+  buffer[handle,fd,va,pa] = [0, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0x0, rd_mode = 0x0
+
+3109 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3874, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3109 im2d_rga_impl rga_dump_opt(1498): opt version[0x0]:
+
+3109 im2d_rga_impl rga_dump_opt(1499): set_core[0x0], priority[0]
+
+3109 im2d_rga_impl rga_dump_opt(1502): color[0x727272]
+3109 im2d_rga_impl rga_dump_opt(1511):
+
+3109 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x200000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=79, detail=RGA 填充 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+SUMMARY captured=80 submitted=80 processed=0 overwritten=0 fifo_dropped=0 inference_failures=0 preprocess_failures=80 capture_runtime_ms=3007.95

@@ -409,6 +409,22 @@
 > - CPU 或 E2E latency 出现稳定收益；
 > - RSS 不持续增长。
 >
+> ## 2.6 当前验收状态（2026-08-25）
+>
+> - 判定：**PERF_PASS**。
+> - 正确性：固定合成 NV12 的 copy/zero-copy 输入几何一致，3 个输出 tensor 的
+>   数量、shape/type 和全部 int8 字节一致；最终缓存所有权路径连续 10/10 次通过。
+> - 稳定性：三轮 A/B 均退出 0，无 RGA/RKNN 失败、队列增长或 RSS 持续增长。
+> - 三轮中位结果：复制字节 `1228800 → 460800 B/frame`（下降 62.5%）；
+>   preprocess+submit P50 `2.337 → 1.207 ms`（下降约 48.4%）；系统 CPU 均值
+>   `3.573% → 2.980%`（下降约 16.6%）；Frame Age P95
+>   `32.432 → 30.493 ms`（下降约 6.0%）。
+> - 已知权衡：E2E P95 `63.358 → 63.731 ms`（增加约 0.6%），因此不宣称该指标优化。
+> - 输出 copy 保留：当前 Runtime/模型输出 stride 与后处理生命周期优先保证正确性，
+>   不为形式上的“全零拷贝”破坏安全契约。
+> - 证据：`logs/phase2/phase2_verification.md`、三轮 summary/raw/telemetry 和
+>   `logs/phase2/phase2_parity_repeat.log`。
+>
 > ---
 >
 > # Phase 3：NPU 三核调度 + RKNN Runtime 深度优化

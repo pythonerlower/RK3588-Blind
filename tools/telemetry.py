@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 1 板端轻量遥测：只读取 proc/sysfs，不修改 governor 或硬件状态。"""
+"""板端 Phase benchmark 轻量遥测：只读取 proc/sysfs，不修改硬件状态。"""
 
 import argparse
 import csv
@@ -64,7 +64,7 @@ def read_rss_kb(pid: int) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="采集 Phase 1 CPU/NPU/RSS/温度遥测")
+    parser = argparse.ArgumentParser(description="采集 CPU/NPU/RSS/温度遥测")
     parser.add_argument("--pid", type=int, required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--label", required=True)

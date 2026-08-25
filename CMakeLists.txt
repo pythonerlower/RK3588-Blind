@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16 FATAL_ERROR)
-project(rk3588_blind_phase1 VERSION 1.0.0 LANGUAGES CXX)
+project(rk3588_blind_phase2 VERSION 2.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,6 +9,11 @@ option(BUILD_RUNTIME "构建依赖 RKNN/RGA/OpenCV 的板端程序" ON)
 option(BUILD_TESTING "构建宿主机可运行的纯逻辑测试" ON)
 
 find_package(Threads REQUIRED)
+
+add_library(phase2_io_mode STATIC src/runtime/io_mode.cpp)
+set_target_properties(phase2_io_mode PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(phase2_io_mode PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_options(phase2_io_mode PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
 add_library(phase1_letterbox STATIC src/video/letterbox.cpp)
 target_include_directories(phase1_letterbox PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -32,12 +37,26 @@ if(BUILD_RUNTIME)
     add_library(nn_process SHARED ${REFERENCE_DIR}/src/postprocess.cpp)
     target_include_directories(nn_process PUBLIC ${REFERENCE_DIR}/src)
 
-    add_library(model_engine SHARED ${REFERENCE_DIR}/src/yolov5model.cpp)
+    add_library(phase2_rknn_io STATIC src/runtime/rknn_io_buffer.cpp)
+    set_target_properties(phase2_rknn_io PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    target_include_directories(phase2_rknn_io PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${RKNN_INCLUDE_DIR}
+        ${RGA_INCLUDE_DIR}
+    )
+    target_link_libraries(phase2_rknn_io PUBLIC phase1_letterbox ${RKNN_LIBRARY} ${RGA_LIBRARY})
+    target_compile_options(phase2_rknn_io PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+    add_library(model_engine SHARED src/yolov5model.cpp)
     target_include_directories(model_engine PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${REFERENCE_DIR}/src
         ${RKNN_INCLUDE_DIR}
     )
-    target_link_libraries(model_engine PRIVATE ${RKNN_LIBRARY} nn_process ${OpenCV_LIBS})
+    target_link_libraries(model_engine PRIVATE
+        phase2_rknn_io phase2_io_mode ${RKNN_LIBRARY}
+    )
+    target_compile_options(model_engine PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
     add_library(phase1_preprocess STATIC src/video/rga_preprocess.cpp)
     target_include_directories(phase1_preprocess PUBLIC
@@ -48,18 +67,19 @@ if(BUILD_RUNTIME)
     target_link_libraries(phase1_preprocess PUBLIC phase1_letterbox ${RGA_LIBRARY} ${OpenCV_LIBS})
     target_compile_options(phase1_preprocess PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
-    add_executable(yolov5_phase1
+    add_executable(yolov5_phase2
         src/main_thread_camera.cpp
         src/yolov5threadpool.cpp
     )
-    target_include_directories(yolov5_phase1 PRIVATE
+    target_include_directories(yolov5_phase2 PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${REFERENCE_DIR}/src
         ${RKNN_INCLUDE_DIR}
         ${OpenCV_INCLUDE_DIRS}
     )
-    target_link_libraries(yolov5_phase1 PRIVATE
+    target_link_libraries(yolov5_phase2 PRIVATE
         phase1_preprocess
+        phase2_io_mode
         model_engine
         nn_process
         Threads::Threads
@@ -74,6 +94,19 @@ if(BUILD_RUNTIME)
     )
     target_link_libraries(rga_preprocess_smoke PRIVATE phase1_preprocess ${OpenCV_LIBS})
     target_compile_options(rga_preprocess_smoke PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+    # 固定合成帧验证 copy/zero-copy 的所有输出 tensor 完全一致，隔离摄像头变化。
+    add_executable(zero_copy_parity_smoke tests/zero_copy_parity_smoke.cpp)
+    target_include_directories(zero_copy_parity_smoke PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${REFERENCE_DIR}/src
+        ${RKNN_INCLUDE_DIR}
+        ${OpenCV_INCLUDE_DIRS}
+    )
+    target_link_libraries(zero_copy_parity_smoke PRIVATE
+        phase1_preprocess model_engine phase2_io_mode ${OpenCV_LIBS}
+    )
+    target_compile_options(zero_copy_parity_smoke PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
 if(BUILD_TESTING)
@@ -85,4 +118,10 @@ if(BUILD_TESTING)
     target_link_libraries(phase1_unit_tests PRIVATE phase1_letterbox Threads::Threads)
     target_compile_options(phase1_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
     add_test(NAME phase1_unit_tests COMMAND phase1_unit_tests)
+
+    add_executable(phase2_unit_tests tests/phase2_unit_tests.cpp)
+    target_include_directories(phase2_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(phase2_unit_tests PRIVATE phase2_io_mode)
+    target_compile_options(phase2_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME phase2_unit_tests COMMAND phase2_unit_tests)
 endif()

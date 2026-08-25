@@ -1,4 +1,4 @@
-# Phase 1 开源采用说明
+# Phase 1/2 开源采用说明
 
 - `reference/threadcamera_end/src/postprocess.cpp` 保留 Rockchip Apache-2.0 文件头，
   Phase 1 不修改其模型解码逻辑。
@@ -19,3 +19,14 @@
   不复制其 DMA Zero-Copy（属于 Phase 2）。
 - 其他参考项目与优先级见 `reference/reference_project.md`。任何上游性能数字均未作为
   本项目成绩；所有结论必须重新在 ELF2 测量。
+
+## Phase 2
+
+- RKNN persistent input memory 以仓库内 Rockchip 官方
+  `external/rknpu2/examples/rknn_api_demo/src/rknn_create_mem_with_rga_demo.cpp`
+  为 API 基线，复用 `rknn_create_mem → rknn_set_io_mem → rknn_run` 契约；本项目增加
+  多 context 独占、RAII 清理、Latest Frame worker 调度、错误计数和固定帧 parity。
+- RGA 目标 fd 必须先 `importbuffer_fd` 并与源端统一为 handle，是 ELF2 上
+  librga 1.10.0 / driver 1.3.3 的实测兼容适配；未复制 librga 或 rknpu2 源码。
+- `reference/threadcamera_end/src/postprocess.cpp` 仍作为 YOLOv5 解码基线；Phase2 不修改
+  anchor、量化参数或 bbox 逻辑，性能结论全部来自 ELF2 本地三轮 A/B。

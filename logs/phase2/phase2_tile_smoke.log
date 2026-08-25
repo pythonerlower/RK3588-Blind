@@ -1,0 +1,2015 @@
+[INFO] RK3588 Phase 2 启动 model=/home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn workers=3 preprocess=rga io_mode=zero-copy queue=latest display=0 audio=0 video_output=0 duration_s=3
+[INFO] 初始化推理线程池: workers=3, queue_policy=latest, io_mode=zero-copy
+[INFO] RKNN worker 初始化: core_id=0, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=0, capacity=1228800, width_stride=640
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[INFO] RKNN worker 初始化: core_id=2, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN 持久输入内存就绪: core_id=2, capacity=1228800, width_stride=640
+[ WARN:0] global ./modules/videoio/src/cap_gstreamer.cpp (1100) open OpenCV | GStreamer warning: Cannot query video position: status=0, value=-1, duration=-1
+Camera opened with GStreamer
+Resolution: [640 x 480] @ 30 FPS
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+466 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+466 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+466 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+466 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=0, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+499 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+499 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+499 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+499 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=1, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+532 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+532 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+532 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+532 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=2, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+565 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+565 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+565 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+565 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=3, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+598 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+598 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+598 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+598 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=4, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+632 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+632 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+632 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+632 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=5, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+665 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+665 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+665 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+665 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=6, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+698 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+698 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+698 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+698 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=7, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+732 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+732 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+732 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+732 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=8, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+765 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+765 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+765 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+765 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=9, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+799 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+799 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+799 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+799 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=10, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+832 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+832 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+832 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+832 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=11, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+865 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+865 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+865 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+865 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=12, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+899 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+899 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+899 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+899 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=13, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+932 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+932 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+932 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+932 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=14, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+965 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+965 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+965 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+965 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=15, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+999 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+999 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+999 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+999 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=16, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1032 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1032 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1032 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1032 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=17, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1066 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1066 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1066 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1066 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=18, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1099 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1099 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1099 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1099 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=19, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1132 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1132 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1132 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1132 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=20, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1166 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1166 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1166 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1166 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=21, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1199 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1199 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1199 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1199 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=22, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1233 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1233 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1233 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1233 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=23, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1266 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1266 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1266 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1266 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=24, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1300 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1300 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1300 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1300 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=25, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1333 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1333 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1333 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1333 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=26, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1366 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1366 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1366 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1366 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=27, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1400 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1400 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1400 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1400 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=28, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1433 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1433 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1433 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1433 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=29, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1466 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1466 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1466 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1466 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=30, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1500 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1500 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1500 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1500 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=31, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1533 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1533 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1533 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1533 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=32, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1567 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1567 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1567 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1567 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=33, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1600 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1600 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1600 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1600 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=34, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1633 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1633 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1633 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1633 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=35, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1667 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1667 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1667 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1667 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=36, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1700 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1700 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1700 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1700 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=37, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1733 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1733 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1733 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1733 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=38, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1767 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1767 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1767 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1767 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=39, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1800 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1800 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1800 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1800 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=40, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1834 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1834 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1834 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1834 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=41, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1867 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1867 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1867 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1867 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=42, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1900 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1900 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1900 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1900 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=43, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1934 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1934 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1934 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1934 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=44, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+1967 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+1967 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1967 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+1967 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=45, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2001 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2001 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2001 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2001 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=46, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2034 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2034 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2034 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2034 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=47, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2067 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2067 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2067 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2067 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=48, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2101 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2101 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2101 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2101 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=49, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2134 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2134 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2134 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2134 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=50, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2168 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2168 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2168 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2168 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=51, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2201 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2201 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2201 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2201 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=52, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2234 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2234 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2234 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2234 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=53, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2268 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2268 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2268 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2268 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=54, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2301 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2301 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2301 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2301 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=55, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2334 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2334 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2334 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2334 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=56, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2368 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2368 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2368 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2368 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=57, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2401 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2401 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2401 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2401 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=58, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2435 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2435 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2435 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2435 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=59, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2468 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2468 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2468 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2468 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=60, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2501 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2501 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2501 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2501 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=61, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2535 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2535 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2535 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2535 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=62, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2568 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2568 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2568 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2568 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=63, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2602 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2602 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2602 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2602 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=64, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2635 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2635 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2635 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2635 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=65, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2668 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2668 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2668 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2668 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=66, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2702 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2702 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2702 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2702 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=67, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2735 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2735 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2735 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2735 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=68, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2769 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2769 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2769 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2769 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=69, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2802 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2802 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2802 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2802 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=70, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2835 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2835 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2835 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2835 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=71, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2869 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2869 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2869 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2869 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=72, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2902 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2902 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2902 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2902 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=73, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2935 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2935 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2935 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2935 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=74, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+2969 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+2969 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2969 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+2969 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=75, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+3002 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+3002 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3002 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3002 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=76, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3880, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3879, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+3036 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+3036 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3880, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3036 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3879, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3036 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=2, frame_id=77, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3876, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3875, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+3069 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+3069 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3876, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3069 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3875, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3069 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=0, frame_id=78, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+[INFO] 达到运行时长，停止采集: duration_s=3
+Read thread exited
+ RgaBlit(1485) RGA_BLIT fail: Invalid argument
+ RgaBlit(1486) RGA_BLIT fail: Invalid argument
+handl-fd-vir-phy-hnd-format[3878, 0, (nil), (nil), 0, 0]
+rect[0, 0, 64, 64, 64, 64, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+handl-fd-vir-phy-hnd-format[3877, 0, (nil), (nil), 0, 0]
+rect[0, 0, 640, 640, 640, 640, 512, 0]
+f-blend-size-rotation-col-log-mmu[0, 0, 0, 0, 0, 0, 0]
+This output the user parameters when rga call blit fail
+3102 im2d_rga_impl rga_task_submit(2096): Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+3102 im2d_rga_impl rga_dump_channel_info(1448): src_channel:
+  rect[x,y,w,h] = [0, 0, 0, 0]
+  image[w,h,ws,hs,f] = [64, 64, 64, 64, rgb888]
+  buffer[handle,fd,va,pa] = [3878, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3102 im2d_rga_impl rga_dump_channel_info(1448): dst_channel:
+  rect[x,y,w,h] = [0, 0, 640, 640]
+  image[w,h,ws,hs,f] = [640, 640, 640, 640, rgb888]
+  buffer[handle,fd,va,pa] = [3877, 0, 0, 0]
+  color_space = 0x0, global_alpha = 0xff, rd_mode = 0x1
+
+3102 im2d_rga_impl rga_task_submit(2105): acquir_fence[-1], release_fence_ptr[0x0], usage[0x80000]
+
+[ERROR] worker zero-copy 预处理失败: worker=1, frame_id=79, detail=RGA letterbox blit 到 RKNN DMA buffer 失败: status=0, detail=Fatal error: Failed to call RockChipRga interface, please use 'dmesg' command to view driver error log.
+SUMMARY captured=80 submitted=80 processed=0 overwritten=0 fifo_dropped=0 inference_failures=0 preprocess_failures=80 capture_runtime_ms=3002.42

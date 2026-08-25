@@ -1,0 +1,20 @@
+Phase 2 Benchmark Summary
+
+tensor_parity_exit=0
+[A] exit=0 samples=200 camera_fps=28.514 output_fps=28.514 cpu_mean_pct=3.495 rss_max_kb=146968 rss_stable_span_kb=0
+  preprocess_submit_ms: P50=2.337 P95=2.640
+  copied_bytes: P50=1228800.000 P95=1228800.000
+  queue_wait_ms: P50=0.061 P95=0.065
+  inference_ms: P50=27.806 P95=29.046
+  end_to_end_ms: P50=62.106 P95=63.381
+  frame_age_ms: P50=31.017 P95=32.432
+[B] exit=0 samples=200 camera_fps=28.567 output_fps=28.567 cpu_mean_pct=2.916 rss_max_kb=138064 rss_stable_span_kb=264
+  preprocess_submit_ms: P50=1.207 P95=1.241
+  copied_bytes: P50=460800.000 P95=460800.000
+  queue_wait_ms: P50=0.064 P95=0.068
+  inference_ms: P50=27.360 P95=28.457
+  end_to_end_ms: P50=62.745 P95=63.870
+  frame_age_ms: P50=29.489 P95=30.578
+
+RESULT=PASS
+REASON=tensor 正确性通过，复制字节下降，RSS 稳定，且 CPU 或 E2E P95 有稳定收益

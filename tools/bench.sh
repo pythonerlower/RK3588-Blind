@@ -2,10 +2,11 @@
 set -u
 set -o pipefail
 
-# Phase 1 自动 A/B：A=OpenCV+FIFO，B=RGA+Latest Frame；默认关闭显示、音频和录像。
+# Phase 1/2 自动 A/B；Phase2 只改变 RKNN I/O，避免混入预处理/队列变量。
 phase=""
 duration=15
-binary="./build/yolov5_phase1"
+binary=""
+binary_explicit=0
 model="/home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn"
 camera="/dev/video11"
 
@@ -13,16 +14,23 @@ while (($# > 0)); do
     case "$1" in
         --phase) phase="${2-}"; shift 2 ;;
         --duration) duration="${2-}"; shift 2 ;;
-        --binary) binary="${2-}"; shift 2 ;;
+        --binary) binary="${2-}"; binary_explicit=1; shift 2 ;;
         --model) model="${2-}"; shift 2 ;;
         --camera) camera="${2-}"; shift 2 ;;
         *) echo "[ERROR] 未知参数: $1" >&2; exit 2 ;;
     esac
 done
 
-if [[ "$phase" != "1" ]]; then
-    echo "[ERROR] 当前脚本仅实现 --phase 1" >&2
+if [[ "$phase" != "1" && "$phase" != "2" ]]; then
+    echo "[ERROR] --phase 仅支持 1 或 2" >&2
     exit 2
+fi
+if ((binary_explicit == 0)); then
+    if [[ "$phase" == "1" ]]; then
+        binary="./build/yolov5_phase1"
+    else
+        binary="./build/yolov5_phase2"
+    fi
 fi
 if [[ ! "$duration" =~ ^[0-9]+$ ]] || ((duration < 6 || duration > 86400)); then
     echo "[ERROR] --duration 必须是 6..86400 的整数" >&2
@@ -34,10 +42,10 @@ if [[ ! -x "$binary" || ! -r "$model" || ! -e "$camera" ]]; then
 fi
 
 mkdir -p reports || exit 1
-raw="reports/phase1_raw.log"
-telemetry="reports/phase1_telemetry.csv"
-metrics="reports/phase1_metrics.csv"
-summary="reports/phase1_summary.txt"
+raw="reports/phase${phase}_raw.log"
+telemetry="reports/phase${phase}_telemetry.csv"
+metrics="reports/phase${phase}_metrics.csv"
+summary="reports/phase${phase}_summary.txt"
 : >"$raw" || exit 1
 : >"$telemetry" || exit 1
 
@@ -47,9 +55,14 @@ run_case() {
     local label="$1"
     local preprocess="$2"
     local queue="$3"
-    echo "RUN_BEGIN label=$label preprocess=$preprocess queue=$queue" | tee -a "$raw"
+    local io_mode="$4"
+    local io_args=()
+    if [[ "$phase" == "2" ]]; then
+        io_args=(--io "$io_mode")
+    fi
+    echo "RUN_BEGIN label=$label preprocess=$preprocess queue=$queue io=$io_mode" | tee -a "$raw"
     "$binary" "$model" 3 \
-        --preprocess "$preprocess" --queue "$queue" \
+        --preprocess "$preprocess" --queue "$queue" "${io_args[@]}" \
         --headless --no-audio --no-video-output \
         --camera "$camera" --duration "$run_seconds" >>"$raw" 2>&1 &
     local app_pid=$!
@@ -61,8 +74,22 @@ run_case() {
     echo "RUN_END label=$label exit=$app_exit" | tee -a "$raw"
 }
 
-run_case A opencv fifo
-run_case B rga latest
-
-python3 tools/summarize_phase1.py \
-    --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
+if [[ "$phase" == "1" ]]; then
+    run_case A opencv fifo copy
+    run_case B rga latest copy
+    python3 tools/summarize_phase1.py \
+        --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
+else
+    parity_binary="$(dirname "$binary")/zero_copy_parity_smoke"
+    if [[ ! -x "$parity_binary" ]]; then
+        echo "[ERROR] 缺少固定帧 parity 程序: $parity_binary" >&2
+        exit 1
+    fi
+    "$parity_binary" "$model" >>"$raw" 2>&1
+    parity_exit=$?
+    echo "PARITY_EXIT=$parity_exit" | tee -a "$raw"
+    run_case A rga latest copy
+    run_case B rga latest zero-copy
+    python3 tools/summarize_phase2.py \
+        --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
+fi

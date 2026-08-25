@@ -13,6 +13,8 @@
 #include <vector>
 
 #include "video/latest_frame.h"
+#include "video/letterbox.h"
+#include "runtime/io_mode.h"
 #include "yolov5model.h"
 
 enum class QueuePolicy : uint8_t { kFifo = 0, kLatest = 1 };
@@ -27,8 +29,12 @@ struct InferenceTiming {
     uint64_t frame_id = 0U;
     PipelineClock::time_point capture_timestamp{};
     PipelineClock::time_point submitted_timestamp{};
+    PipelineClock::time_point worker_start_timestamp{};
     PipelineClock::time_point inference_start_timestamp{};
     PipelineClock::time_point result_timestamp{};
+    double preprocess_ms = 0.0;
+    double input_copy_ms = 0.0;
+    uint64_t copied_bytes = 0U;
 };
 
 using InferenceCallback = std::function<void(
@@ -39,6 +45,13 @@ struct InferenceTask {
     uint64_t frame_id = 0U;
     std::vector<unsigned char> input_data;
     int32_t input_size = 0;
+    bool input_is_nv12 = false;
+    int32_t source_width = 0;
+    int32_t source_height = 0;
+    rk3588_blind::LetterboxTransform letterbox{};
+    double preprocess_ms = 0.0;
+    double input_copy_ms = 0.0;
+    uint64_t copied_bytes = 0U;
     PipelineClock::time_point capture_timestamp{};
     PipelineClock::time_point submitted_timestamp{};
     InferenceCallback callback;
@@ -48,6 +61,7 @@ struct ThreadPoolStats {
     uint64_t submitted = 0U;
     uint64_t completed = 0U;
     uint64_t inference_failures = 0U;
+    uint64_t preprocess_failures = 0U;
     uint64_t overwritten = 0U;
     uint64_t fifo_dropped = 0U;
     size_t queued = 0U;
@@ -61,18 +75,31 @@ public:
     Yolov5ThreadPool(const Yolov5ThreadPool &) = delete;
     Yolov5ThreadPool &operator=(const Yolov5ThreadPool &) = delete;
 
-    bool Init(const std::string &model_path, int32_t core_num, QueuePolicy policy);
+    bool Init(const std::string &model_path, int32_t core_num, QueuePolicy policy,
+              rk3588_blind::RknnIoMode io_mode);
 
     /* input_data 的所有权移入线程池，避免提交时再次复制整帧。 */
     bool SubmitTask(std::vector<unsigned char> &&input_data, int32_t input_size,
                     uint64_t frame_id, PipelineClock::time_point capture_timestamp,
+                    double preprocess_ms, double input_copy_ms,
                     InferenceCallback callback);
+
+    /* NV12 所有权移入单槽队列；worker 用 RGA 直接写自己的 RKNN DMA 输入。 */
+    bool SubmitZeroCopyTask(
+        std::vector<unsigned char> &&nv12_data, int32_t source_width,
+        int32_t source_height, const rk3588_blind::LetterboxTransform &letterbox,
+        uint64_t frame_id, PipelineClock::time_point capture_timestamp,
+        double input_copy_ms, InferenceCallback callback);
 
     int32_t GetAvailableWorkerCount() const { return core_num_; }
     Yolov5Model *GetFirstModel() const;
     void GetPerformanceStats(std::vector<int> &task_counts,
                              std::vector<float> &avg_times) const;
     ThreadPoolStats GetStats() const;
+    uint64_t GetPreprocessFailureCount() const
+    {
+        return preprocess_failures_.load(std::memory_order_relaxed);
+    }
     void Stop();
 
 private:
@@ -91,11 +118,13 @@ private:
     };
 
     bool PopFifoTask(Worker *worker, InferenceTask *task);
+    bool EnqueueTask(InferenceTask &&task);
     void WorkerLoop(Worker *worker);
 
     std::vector<Worker *> workers_;
     int32_t core_num_;
     QueuePolicy policy_;
+    rk3588_blind::RknnIoMode io_mode_;
     std::atomic<uint32_t> round_robin_idx_;
     std::atomic<int32_t> task_id_gen_;
     std::atomic<bool> stopped_;
@@ -103,6 +132,7 @@ private:
     std::atomic<uint64_t> submitted_{0U};
     std::atomic<uint64_t> completed_{0U};
     std::atomic<uint64_t> inference_failures_{0U};
+    std::atomic<uint64_t> preprocess_failures_{0U};
     std::atomic<uint64_t> fifo_dropped_{0U};
 };
 

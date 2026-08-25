@@ -351,6 +351,7 @@ static bool calibration_mode = false;  // 标定模式标志
 
 struct RuntimeConfig {
     rk3588_blind::PreprocessBackend preprocess = rk3588_blind::PreprocessBackend::kRga;
+    rk3588_blind::RknnIoMode io_mode = rk3588_blind::RknnIoMode::kZeroCopy;
     QueuePolicy queue_policy = QueuePolicy::kLatest;
     bool display = true;
     int32_t duration_seconds = 0;
@@ -666,6 +667,8 @@ void inference_callback(const InferenceTiming& timing,
                        rk3588_blind::LetterboxTransform letterbox,
                        double capture_ms, double preprocess_ms) {
     std::lock_guard<std::mutex> callback_lock(callback_mutex);
+    // zero-copy 的 RGA 在 worker 内执行，以 worker 记录为唯一可信耗时来源。
+    preprocess_ms = timing.preprocess_ms;
     auto t_before_post = PipelineClock::now();
 
     // 1. 检查输出数量
@@ -912,7 +915,8 @@ void inference_callback(const InferenceTiming& timing,
     // 8. 耗时统计
     const auto now = PipelineClock::now();
     const double t_display = std::chrono::duration<double, std::milli>(t_after_display - t_after_post).count();
-    const double t_queue = std::chrono::duration<double, std::milli>(timing.inference_start_timestamp - timing.submitted_timestamp).count();
+    const double t_queue = std::chrono::duration<double, std::milli>(
+        timing.worker_start_timestamp - timing.submitted_timestamp).count();
     const double t_infer = std::chrono::duration<double, std::milli>(timing.result_timestamp - timing.inference_start_timestamp).count();
     const double t_post = std::chrono::duration<double, std::milli>(t_after_post - t_before_post).count();
     const double frame_age = std::chrono::duration<double, std::milli>(now - timing.capture_timestamp).count();
@@ -924,6 +928,9 @@ void inference_callback(const InferenceTiming& timing,
               << "METRIC frame_id=" << timing.frame_id
               << " capture_ms=" << capture_ms
               << " preprocess_ms=" << preprocess_ms
+              << " input_copy_ms=" << timing.input_copy_ms
+              << " preprocess_submit_ms=" << (preprocess_ms + timing.input_copy_ms)
+              << " copied_bytes=" << timing.copied_bytes
               << " queue_wait_ms=" << t_queue
               << " inference_ms=" << t_infer
               << " postprocess_ms=" << t_post
@@ -1024,6 +1031,14 @@ void read_thread(const char* video_path, int model_in_h, int model_in_w, float c
 
         cv::Mat img;
         while (!end_reading) {
+            if (thread_pool != nullptr &&
+                thread_pool->GetPreprocessFailureCount() >=
+                    static_cast<uint64_t>(max_retry)) {
+                std::cerr << "[ERROR] worker 预处理失败达到上限，停止采集以避免错误风暴"
+                          << std::endl;
+                end_reading = true;
+                break;
+            }
             if (signal_requested != 0) {
                 std::cout << "[INFO] 收到退出信号: signal=" << signal_requested << std::endl;
                 end_reading = true;
@@ -1057,15 +1072,29 @@ void read_thread(const char* video_path, int model_in_h, int model_in_w, float c
                 end_reading = true;
                 break;
             }
+            if (!img.isContinuous()) {
+                std::cerr << "[ERROR] 摄像头帧不是连续内存: frame_id="
+                          << frame_id << std::endl;
+                end_reading = true;
+                break;
+            }
 
             // 预处理
             cv::Mat resized_img;
             rk3588_blind::LetterboxTransform letterbox;
             std::string preprocess_error;
-            if (!rk3588_blind::PreprocessFrame(img, model_in_w, model_in_h,
-                                               runtime_config.preprocess,
-                                               &resized_img, &letterbox,
-                                               &preprocess_error)) {
+            bool preprocess_ok = false;
+            if (runtime_config.io_mode == rk3588_blind::RknnIoMode::kZeroCopy) {
+                // zero-copy 的实际 RGA 操作延后到 worker；这里仅计算无状态的几何参数。
+                preprocess_ok = rk3588_blind::CalculateLetterbox(
+                    img.cols, img.rows * 2 / 3, model_in_w, model_in_h,
+                    &letterbox, &preprocess_error);
+            } else {
+                preprocess_ok = rk3588_blind::PreprocessFrame(
+                    img, model_in_w, model_in_h, runtime_config.preprocess,
+                    &resized_img, &letterbox, &preprocess_error);
+            }
+            if (!preprocess_ok) {
                 ++preprocess_failures;
                 std::cerr << "[ERROR] 预处理失败: frame_id=" << frame_id
                           << ", backend="
@@ -1085,8 +1114,11 @@ void read_thread(const char* video_path, int model_in_h, int model_in_w, float c
             const double preprocess_ms = std::chrono::duration<double, std::milli>(
                 t_after_preprocess - t_after_capture).count();
 
-            // 提交推理任务，回调里用原始img做后处理和显示
-            const size_t input_bytes = resized_img.total() * resized_img.elemSize();
+            // copy 模式复制模型 RGB 输入；zero-copy 只保留异步 worker 所需的 NV12 源。
+            const size_t input_bytes =
+                runtime_config.io_mode == rk3588_blind::RknnIoMode::kZeroCopy
+                    ? img.total() * img.elemSize()
+                    : resized_img.total() * resized_img.elemSize();
             if (input_bytes == 0U || input_bytes > static_cast<size_t>(INT_MAX)) {
                 std::cerr << "[ERROR] 模型输入大小非法: frame_id=" << frame_id
                           << ", bytes=" << input_bytes << std::endl;
@@ -1095,8 +1127,15 @@ void read_thread(const char* video_path, int model_in_h, int model_in_w, float c
             }
             std::vector<unsigned char> input_data;
             cv::Mat origin_clone;
+            double input_copy_ms = 0.0;
             try {
-                input_data.assign(resized_img.data, resized_img.data + input_bytes);
+                const auto copy_started = PipelineClock::now();
+                const unsigned char *input_begin =
+                    runtime_config.io_mode == rk3588_blind::RknnIoMode::kZeroCopy
+                        ? img.data : resized_img.data;
+                input_data.assign(input_begin, input_begin + input_bytes);
+                input_copy_ms = std::chrono::duration<double, std::milli>(
+                    PipelineClock::now() - copy_started).count();
                 if (needs_annotated_frame()) {
                     if (is_nv12) {
                         // Debug/辅助功能才生成 BGR，headless 实时主链路不会承担这次转换。
@@ -1123,10 +1162,8 @@ void read_thread(const char* video_path, int model_in_h, int model_in_w, float c
                 }
             }
 
-            // 把采集和预处理时间传递到回调
-            const bool submitted = thread_pool->SubmitTask(
-                std::move(input_data), static_cast<int32_t>(input_bytes), frame_id,
-                t_after_capture,
+            // 回调只持有本帧必要状态；headless 下 img_clone 为空，不复制显示图像。
+            InferenceCallback inference_done =
                 [img_clone = std::move(origin_clone), model_in_h, model_in_w,
                  conf_thresh, nms_thresh, qnt_zps, qnt_scales, letterbox,
                  capture_ms, preprocess_ms]
@@ -1141,8 +1178,19 @@ void read_thread(const char* video_path, int model_in_h, int model_in_w, float c
                                       model_in_w, conf_thresh, nms_thresh,
                                       qnt_zps, qnt_scales, letterbox,
                                       capture_ms, preprocess_ms);
-                }
-            );
+                };
+            bool submitted = false;
+            if (runtime_config.io_mode == rk3588_blind::RknnIoMode::kZeroCopy) {
+                submitted = thread_pool->SubmitZeroCopyTask(
+                    std::move(input_data), img.cols, img.rows * 2 / 3,
+                    letterbox, frame_id, t_after_capture, input_copy_ms,
+                    std::move(inference_done));
+            } else {
+                submitted = thread_pool->SubmitTask(
+                    std::move(input_data), static_cast<int32_t>(input_bytes),
+                    frame_id, t_after_capture, preprocess_ms, input_copy_ms,
+                    std::move(inference_done));
+            }
             if (submitted) {
                 submitted_frames.fetch_add(1U, std::memory_order_relaxed);
             } else {
@@ -1174,6 +1222,7 @@ void PrintUsage(const char *program)
     std::cerr
         << "用法: " << program << " <model_path> [num_threads] [选项]\n"
         << "  --preprocess opencv|rga  选择预处理后端（默认 rga）\n"
+        << "  --io copy|zero-copy      RKNN 输入模式（默认 zero-copy）\n"
         << "  --queue fifo|latest      选择推理队列（默认 latest）\n"
         << "  --headless | --display   关闭/启用窗口（benchmark 使用 headless）\n"
         << "  --duration SECONDS       到时后正常退出，0 表示持续运行\n"
@@ -1241,6 +1290,13 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
                 std::cerr << "[ERROR] --preprocess 仅支持 opencv 或 rga" << std::endl;
                 return false;
             }
+        } else if (argument == "--io") {
+            const char *value = require_value("--io");
+            if (value == nullptr ||
+                !rk3588_blind::ParseRknnIoMode(value, &runtime_config.io_mode)) {
+                std::cerr << "[ERROR] --io 仅支持 copy 或 zero-copy" << std::endl;
+                return false;
+            }
         } else if (argument == "--queue") {
             const char *value = require_value("--queue");
             if (value == nullptr || !ParseQueuePolicy(value, &runtime_config.queue_policy)) {
@@ -1298,6 +1354,11 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
             return false;
         }
     }
+    if (runtime_config.io_mode == rk3588_blind::RknnIoMode::kZeroCopy &&
+        runtime_config.preprocess != rk3588_blind::PreprocessBackend::kRga) {
+        std::cerr << "[ERROR] zero-copy 当前仅支持 --preprocess rga" << std::endl;
+        return false;
+    }
     return !options->model_path.empty();
 }
 
@@ -1320,10 +1381,11 @@ int main(int argc, char* argv[])
     std::signal(SIGINT, handle_termination_signal);
     std::signal(SIGTERM, handle_termination_signal);
     init_fps();
-    std::cout << "[INFO] RK3588 Phase 1 启动"
+    std::cout << "[INFO] RK3588 Phase 2 启动"
               << " model=" << options.model_path
               << " workers=" << options.num_threads
               << " preprocess=" << rk3588_blind::PreprocessBackendName(runtime_config.preprocess)
+              << " io_mode=" << rk3588_blind::RknnIoModeName(runtime_config.io_mode)
               << " queue=" << QueuePolicyName(runtime_config.queue_policy)
               << " display=" << runtime_config.display
               << " audio=" << enable_audio_output.load()
@@ -1332,7 +1394,8 @@ int main(int argc, char* argv[])
 
     Yolov5ThreadPool pool;
     thread_pool = &pool;
-    if (!pool.Init(options.model_path, options.num_threads, runtime_config.queue_policy)) {
+    if (!pool.Init(options.model_path, options.num_threads,
+                   runtime_config.queue_policy, runtime_config.io_mode)) {
         std::cerr << "[ERROR] 推理线程池初始化失败" << std::endl;
         thread_pool = nullptr;
         return EXIT_FAILURE;
@@ -1405,8 +1468,10 @@ int main(int argc, char* argv[])
               << " overwritten=" << stats.overwritten
               << " fifo_dropped=" << stats.fifo_dropped
               << " inference_failures=" << stats.inference_failures
+              << " preprocess_failures=" << stats.preprocess_failures
               << " capture_runtime_ms="
               << static_cast<double>(capture_runtime_us.load()) / 1000.0
               << std::endl;
-    return stats.inference_failures == 0U ? EXIT_SUCCESS : EXIT_FAILURE;
+    return stats.inference_failures == 0U && stats.preprocess_failures == 0U
+               ? EXIT_SUCCESS : EXIT_FAILURE;
 }

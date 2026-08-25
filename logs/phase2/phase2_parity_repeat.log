@@ -1,0 +1,60 @@
+RUN=1
+[INFO] RKNN worker 初始化: core_id=0, io_mode=copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[PASS] copy/zero-copy tensor parity: tensors=3, input=640x640x3
+RUN=2
+[INFO] RKNN worker 初始化: core_id=0, io_mode=copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[PASS] copy/zero-copy tensor parity: tensors=3, input=640x640x3
+RUN=3
+[INFO] RKNN worker 初始化: core_id=0, io_mode=copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[PASS] copy/zero-copy tensor parity: tensors=3, input=640x640x3
+RUN=4
+[INFO] RKNN worker 初始化: core_id=0, io_mode=copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[PASS] copy/zero-copy tensor parity: tensors=3, input=640x640x3
+RUN=5
+[INFO] RKNN worker 初始化: core_id=0, io_mode=copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[PASS] copy/zero-copy tensor parity: tensors=3, input=640x640x3
+RUN=6
+[INFO] RKNN worker 初始化: core_id=0, io_mode=copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[PASS] copy/zero-copy tensor parity: tensors=3, input=640x640x3
+RUN=7
+[INFO] RKNN worker 初始化: core_id=0, io_mode=copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[PASS] copy/zero-copy tensor parity: tensors=3, input=640x640x3
+RUN=8
+[INFO] RKNN worker 初始化: core_id=0, io_mode=copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[PASS] copy/zero-copy tensor parity: tensors=3, input=640x640x3
+RUN=9
+[INFO] RKNN worker 初始化: core_id=0, io_mode=copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[PASS] copy/zero-copy tensor parity: tensors=3, input=640x640x3
+RUN=10
+[INFO] RKNN worker 初始化: core_id=0, io_mode=copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+[INFO] RKNN worker 初始化: core_id=1, io_mode=zero-copy, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=1, capacity=1228800, width_stride=640
+[PASS] copy/zero-copy tensor parity: tensors=3, input=640x640x3

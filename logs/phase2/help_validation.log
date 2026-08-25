@@ -1,0 +1,11 @@
+用法: ./build-phase2/yolov5_phase2 <model_path> [num_threads] [选项]
+  --preprocess opencv|rga  选择预处理后端（默认 rga）
+  --io copy|zero-copy      RKNN 输入模式（默认 zero-copy）
+  --queue fifo|latest      选择推理队列（默认 latest）
+  --headless | --display   关闭/启用窗口（benchmark 使用 headless）
+  --duration SECONDS       到时后正常退出，0 表示持续运行
+  --camera /dev/videoN     指定摄像头设备
+  --snapshot PATH          保存首帧带框图，用于 headless 正确性检查
+  --no-audio | --audio     关闭/启用原有语音播报
+  --no-video-output        关闭录像
+  --video-output PATH      启用录像并设置输出路径
