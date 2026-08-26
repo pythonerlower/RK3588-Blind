@@ -51,38 +51,50 @@ Media 441 段 H.264、30.017 fps、1.984 Mbps；PROFILE_RESTORE PASS。详见
 ```text
 RK3588_blind/
 ├── CMakeLists.txt                 # 宿主机纯逻辑测试与 ELF2 板端程序的统一构建入口
+├── config/
+│   └── default.yaml               # Phase 10 最终启动入口的契约文件
 ├── src/
 │   ├── main_thread_camera.cpp     # CLI、摄像头、推理回调、显示/音频/录像编排
 │   ├── yolov5model.*              # 本地 RKNN context、copy/zero-copy 输入与安全 output 生命周期
 │   ├── yolov5threadpool.*         # RKNN 三 worker 与 FIFO/Latest 双调度策略
 │   ├── audio/                     # ALSA、PCM queue、Silero/SenseVoice 与 persistent TTS
+│   ├── media/                     # MPP H.264 FileSink 与 UDP/RTP StreamSink（固定容量）
 │   ├── runtime/
 │   │   ├── cpu_affinity.*         # 显式 CPU 列表契约；默认不猜测核类型
 │   │   ├── io_mode.*              # copy/zero-copy CLI 稳定枚举
+│   │   ├── phase9_config.*        # --safety-roi / --key-classes / --mic-gain / --tts-volume 解析
 │   │   ├── rknn_io_buffer.*       # RKNN DMA + RGA handle 的 RAII 与缓存所有权边界
 │   │   └── worker_scheduler.*     # 队列策略与最短 pending worker 选择
+│   ├── safety/                    # Phase 7 SceneState + SafetyEventEngine + CommandRouter
 │   └── video/
 │       ├── letterbox.*            # 与硬件无关的 letterbox 参数和 bbox 逆映射
 │       ├── latest_frame.h         # 容量 1、覆盖旧帧、可停止唤醒的 mailbox
 │       └── rga_preprocess.*       # OpenCV/RGA 双后端；NV12→RGB ROI 写入
 ├── tests/
-│   ├── phase1_unit_tests.cpp      # letterbox 边界与 Latest Frame 并发契约测试
-│   ├── phase2_unit_tests.cpp      # I/O 模式解析与非法输入契约
-│   ├── phase3_unit_tests.cpp      # availability 调度与队列策略契约
-│   ├── test_summarize_phase3.py   # 三核证据和默认 worker 选择回归
-│   ├── rga_preprocess_smoke.cpp   # 合成 NV12 的板端 RGA/OpenCV 一致性检查
-│   └── zero_copy_parity_smoke.cpp # 固定帧逐 tensor 比较 copy/zero-copy 输出
+│   ├── phase*_unit_tests.cpp      # 每阶段纯逻辑测试
+│   ├── phase6_audio_file_smoke.cpp# MIC→VAD→ASR→TTS 文件级烟测
+│   ├── phase7_scenario_smoke.cpp  # 风险/抢占确定性 scenario 烟测
+│   └── test_summarize_phase9.py   # Phase 9 汇总器回归测试
 ├── tools/
-│   ├── bench.sh                   # Phase1~6 统一 benchmark 与 Phase5 自动回滚
+│   ├── bench.sh                   # Phase1~9 统一 benchmark 与 Phase5 自动回滚
 │   ├── telemetry.py               # CPU/NPU/频率/RSS/温度只读采集
-│   └── summarize_phase*.py        # P50/P95、三核负载与 PASS/WARN/FAIL 汇总
-├── reports/                       # benchmark 生成物（不纳入 Git）
+│   ├── summarize_phase*.py        # Phase 5/7/9 汇总器
+│   └── summarize_phase9.py        # Phase 9 FINAL_PASS 判定
 ├── scripts/
+│   ├── start.sh                   # Phase 10 最终启动入口；含 stock 恢复 trap
 │   ├── perf_profile.sh            # stock/balanced/benchmark 与单变量 sysfs profile
+│   ├── setup_mic_gain.sh          # NAU8822 ADC/PGA 加固脚本
 │   ├── phase5_probe.sh            # 只读 topology/BSP 节点探测
 │   └── rk3588-blind-perf.service  # 可选 systemd oneshot 模板（默认不安装）
+├── reports/                       # benchmark 生成物（不纳入 Git）
 ├── logs/                          # 开发、调试和板端验证记录
-├── docs/                          # 项目状态、开源采用说明和硬件手册
+├── docs/
+│   ├── architecture.md            # Phase 10 最终架构总结
+│   ├── benchmark.md               # Phase 10 最终 benchmark 总结
+│   ├── open_source_adoption.md    # Phase 10 上游项目采用说明
+│   ├── PHASE9_NOTES.md            # Phase 9 收口摘要与下一步
+│   ├── PROJECT_STATE.md           # 项目当前目标、状态、下一步
+│   └── OPEN_SOURCE.md             # 历史阶段的上游采用说明（Phase 1-6）
 ├── plan/                          # 分 Phase 目标与验收标准
 ├── rules/                         # 开发、测试、审查、验证和交付规则
 ├── reference/                     # Phase 0 可恢复基线与参考资料（保持只读）
@@ -90,8 +102,21 @@ RK3588_blind/
 ```
 
 职责边界：`video/` 不访问 RKNN；`runtime/` 只拥有 DMA/RGA 资源，不访问摄像头；
-每个 worker 独占一个 context 和输入 buffer；主程序只做编排。后处理继续链接
-`reference/` 的基线实现，Phase2 本地模型层替换了其不安全的逐帧输入提交逻辑。
+`audio/` 与 `media/` 各自封装实时队列，不直接共享摄像头或 RKNN 上下文；每个
+RKNN worker 独占一个 context 和输入 buffer；主程序只做编排。后处理继续链接
+`reference/` 的基线实现，Phase 2 本地模型层替换了其不安全的逐帧输入提交逻辑。
+
+## 启动入口（Phase 10）
+
+```bash
+# 中文说明：以 Phase 10 最终入口启动系统；自动应用 balanced profile 并在
+# 退出时恢复 stock。需要预先在 ELF2 上编译 build-phase9/yolov5_phase9。
+sudo ./scripts/start.sh
+
+# 中文说明：开发期测试与回归仍走 tools/bench.sh：
+./tools/bench.sh --phase 9 --duration 15 \
+  --binary ./build-phase9/yolov5_phase9
+```
 
 ## ELF2 依赖
 
@@ -140,27 +165,23 @@ ctest --test-dir build-phase6 --output-on-failure
 ## 运行
 
 ```bash
-# 中文说明：生产低时延路径，默认 RGA + Latest Frame；关闭辅助输出便于观察主链路。
-./build/yolov5_phase3 \
-  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn \
+# 中文说明：Phase 10 推荐入口，自动应用 balanced profile 与退出时恢复 stock。
+sudo ./scripts/start.sh
+
+# 中文说明：开发期手动启动，使用 headless 与最近一帧策略。
+./build-phase9/yolov5_phase9 \
+  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn 1 \
   --preprocess rga --io zero-copy --queue latest \
-  --headless --no-audio --no-video-output
-
-# 中文说明：Debug 显示路径，ESC 可退出。
-DISPLAY=:0 ./build/yolov5_phase3 \
-  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn \
-  --preprocess rga --io zero-copy --queue latest --display --no-audio --no-video-output
-
-# 中文说明：headless 下保存首帧带框图，验证颜色、比例和 bbox 映射。
-./build/yolov5_phase3 \
-  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn \
-  --preprocess rga --io zero-copy --queue latest --headless \
-  --no-audio --no-video-output --snapshot logs/phase2/phase2_zero_copy_snapshot.jpg --duration 3
-
-# 中文说明：固定合成帧逐字节比较 copy/zero-copy 的 3 个输出 tensor。
-./build/zero_copy_parity_smoke \
-  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn
+  --headless --no-video-output --duration 15
 ```
+
+## Phase 10 文档
+
+- `docs/architecture.md`：模块拓扑、数据流、模块依赖表、关键状态机、资源分配。
+- `docs/benchmark.md`：测试环境、验收方法、Phase 1-9 关键结果、Phase 9 三轮实测表、复现命令。
+- `docs/open_source_adoption.md`：上游项目采用表、ELF2 适配要点、License 与分发说明。
+- `config/default.yaml`：Phase 10 启动入口契约；与 `scripts/start.sh`、`docs/architecture.md` 同步。
+- `scripts/start.sh`：Phase 10 最终启动入口，含 stock 恢复 trap。
 
 ## Phase 6 运行与验收
 
