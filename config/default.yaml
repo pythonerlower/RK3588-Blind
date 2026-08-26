@@ -1,0 +1,61 @@
+# RK3588 Blind 最终工程配置（Phase 10）
+#
+# 该文件为最终启动入口 scripts/start.sh 与 tools/bench.sh 的契约：
+# 任何 CLI 覆盖都必须能映射回此文件中的字段；任何新增字段都必须在
+# docs/architecture.md 与本文件顶部注释中保持同步。
+#
+# 注意：
+# - 所有路径默认相对仓库根目录；
+# - Phase 6/7/8 runtime 默认开启，与 phase9 CMake 宏组合一致；
+# - 默认不修改硬件 mixer；显式 mic_gain: max 才会调用 setup_mic_gain.sh。
+runtime:
+  binary: build-phase9/yolov5_phase9
+  preprocess: rga          # opencv | rga
+  queue: latest            # fifo | latest
+  io: zero-copy            # copy | zero-copy
+  headless: true
+  worker_cpus: auto        # auto | none | <csv of cpu ids>
+  duration_seconds: 15
+
+model:
+  yolov5: /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn
+  camera: /dev/video11
+  worker_count: 1          # ELF2 三轮实测最优解；CLI 仍允许 1/2/3。
+
+safety:
+  enabled: true
+  roi: [0.25, 0.45, 0.75] # left, top, right (归一化坐标)
+  key_classes:
+    - person
+    - bicycle
+    - car
+    - motorcycle
+    - bus
+    - traffic light
+
+audio:
+  enabled: true
+  deps_root: /home/elf/rk3588_blind_deps/phase6
+  sherpa_onnx_root: /home/elf/rk3588_blind_deps/phase6/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu
+  capture_card_hint: rockchipnau8822
+  capture_pcm: plughw:CARD=rockchipnau8822,DEV=0
+  playback: pulse          # 默认 PulseAudio；物理 A/B 时切 plughw
+  mic_gain: keep           # keep | max
+  tts_volume: 150          # 0..200，默认 150 不制造削波
+  tts_voice: cmn
+  half_duplex_guard_ms: 250
+
+media:
+  enabled_on_demand: true  # 显式 --record/--stream 才打开
+  record_path: /tmp/rk3588_blind_final.h264
+  stream_target: 192.168.137.100:5004
+  queue_capacity: 4        # 固定容量；过载允许丢帧，不反压摄像头或 AI
+
+profile:
+  # Phase 5 已验证的 balanced 子集：性能核锁 performance + 220 μs CPUIdle state1。
+  preset: balanced
+  restore_on_exit: true    # 程序退出时无条件恢复 stock 快照。
+
+logging:
+  level: info              # trace | debug | info | warn | error
+  reports_dir: reports     # 落盘为最终 benchmark 输出目录
