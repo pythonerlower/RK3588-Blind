@@ -2,7 +2,7 @@
 set -u
 set -o pipefail
 
-# Phase1/2 自动 A/B；Phase3 worker；Phase4 模型；Phase5 系统实验；Phase6/7 多模态集成。
+# Phase1/2 自动 A/B；Phase3 worker；Phase4 模型；Phase5 系统实验；Phase6/7 多模态；Phase8 媒体旁路。
 phase=""
 duration=15
 binary=""
@@ -20,6 +20,7 @@ asr_model=""
 asr_tokens=""
 audio_input="plughw:CARD=rockchipnau8822,DEV=0"
 audio_output="pulse"
+phase8_stream="192.168.137.100:5004"
 
 while (($# > 0)); do
     case "$1" in
@@ -39,12 +40,13 @@ while (($# > 0)); do
         --asr-tokens) asr_tokens="${2-}"; shift 2 ;;
         --audio-input) audio_input="${2-}"; shift 2 ;;
         --audio-output) audio_output="${2-}"; shift 2 ;;
+        --stream-target) phase8_stream="${2-}"; shift 2 ;;
         *) echo "[ERROR] 未知参数: $1" >&2; exit 2 ;;
     esac
 done
 
-if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" && "$phase" != "5" && "$phase" != "6" && "$phase" != "7" ]]; then
-    echo "[ERROR] --phase 仅支持 1、2、3、4、5、6 或 7" >&2
+if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" && "$phase" != "5" && "$phase" != "6" && "$phase" != "7" && "$phase" != "8" ]]; then
+    echo "[ERROR] --phase 仅支持 1..8" >&2
     exit 2
 fi
 if ((binary_explicit == 0)); then
@@ -67,9 +69,12 @@ if ((binary_explicit == 0)); then
     elif [[ "$phase" == "6" ]]; then
         binary="./build-phase6/yolov5_phase6"
         [[ -x "$binary" ]] || binary="./build/yolov5_phase6"
-    else
+    elif [[ "$phase" == "7" ]]; then
         binary="./build-phase7/yolov5_phase7"
         [[ -x "$binary" ]] || binary="./build/yolov5_phase7"
+    else
+        binary="./build-phase8/yolov5_phase8"
+        [[ -x "$binary" ]] || binary="./build/yolov5_phase8"
     fi
 fi
 minimum_duration=6
@@ -77,6 +82,7 @@ if [[ "$phase" == "3" ]]; then minimum_duration=9; fi
 if [[ "$phase" == "5" ]]; then minimum_duration=15; fi
 if [[ "$phase" == "6" ]]; then minimum_duration=15; fi
 if [[ "$phase" == "7" ]]; then minimum_duration=15; fi
+if [[ "$phase" == "8" ]]; then minimum_duration=15; fi
 if [[ ! "$duration" =~ ^[0-9]+$ ]] || ((duration < minimum_duration || duration > 86400)); then
     echo "[ERROR] --duration 必须是 ${minimum_duration}..86400 的整数" >&2
     exit 2
@@ -129,6 +135,7 @@ run_seconds=$((duration / 2))
 if [[ "$phase" == "3" ]]; then run_seconds=$((duration / 3)); fi
 if [[ "$phase" == "6" ]]; then run_seconds=$duration; fi
 if [[ "$phase" == "7" ]]; then run_seconds=$duration; fi
+if [[ "$phase" == "8" ]]; then run_seconds=$duration; fi
 
 run_case() {
     local label="$1"
@@ -320,6 +327,36 @@ run_phase6_integration() {
     return "$app_exit"
 }
 
+run_phase8_case() {
+    local label="$1"
+    shift
+    echo "RUN_BEGIN label=$label media_args=$*" | tee -a "$raw"
+    "$binary" "$model" 1 --preprocess rga --queue latest --io zero-copy \
+        --worker-cpus none --headless --no-audio --no-video-output \
+        --duration "$run_seconds" "$@" >>"$raw" 2>&1 &
+    local app_pid=$!
+    python3 tools/telemetry.py --pid "$app_pid" --output "$telemetry" --label "$label" &
+    local telemetry_pid=$!
+    wait "$app_pid"
+    local app_exit=$?
+    wait "$telemetry_pid" 2>/dev/null || true
+    echo "RUN_END label=$label exit=$app_exit" | tee -a "$raw"
+    return "$app_exit"
+}
+
+probe_phase8_file() {
+    local label="$1"
+    local path="$2"
+    local probe_output probe_exit file_bytes
+    probe_output="$(ffprobe -v error -select_streams v:0 \
+        -show_entries stream=codec_name,width,height,avg_frame_rate \
+        -of csv=p=0 "$path" 2>>"$raw")"
+    probe_exit=$?
+    file_bytes="$(stat -c %s "$path" 2>/dev/null || echo 0)"
+    echo "FILE_PROBE label=$label exit=$probe_exit bytes=$file_bytes stream=$probe_output" | tee -a "$raw"
+    return "$probe_exit"
+}
+
 if [[ "$phase" == "1" ]]; then
     run_case A opencv fifo copy
     run_case B rga latest copy
@@ -409,11 +446,22 @@ elif [[ "$phase" == "6" ]]; then
     run_phase6_integration || true
     python3 tools/summarize_phase6.py \
         --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
-else
+elif [[ "$phase" == "7" ]]; then
     run_phase6_file_cases
     run_phase7_command_file || true
     run_phase7_scenario || true
     run_phase7_integration || true
     python3 tools/summarize_phase7.py \
+        --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
+else
+    command -v ffprobe >/dev/null 2>&1 || { echo "[ERROR] Phase8 缺少 ffprobe" >&2; exit 1; }
+    record_path="reports/phase8_record.h264"
+    combined_path="reports/phase8_record_stream.h264"
+    run_phase8_case VISION --no-record --no-stream || true
+    run_phase8_case RECORD --record "$record_path" --no-stream || true
+    probe_phase8_file RECORD "$record_path" || true
+    run_phase8_case RECORD_STREAM --record "$combined_path" --stream "$phase8_stream" || true
+    probe_phase8_file RECORD_STREAM "$combined_path" || true
+    python3 tools/summarize_phase8.py \
         --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
 fi

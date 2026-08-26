@@ -177,3 +177,42 @@ MIC hw_params 配置成功且无 read error，25 秒结束却仍是 `captured_fr
 无 AEC 的板载扬声器→房间→MIC 回采受声学耦合、增益和瞬时环境影响；播放成功不等于
 VAD 输入稳定。最终以固定 WAV 验证命令语义闭环，以真实 TTS+MIC 并发验证 half-duplex，
 两类证据分离后最终 benchmark 稳定 PASS。
+
+# Phase8 MPP 1.3.9 空 header packet 导致编码初始化 SIGSEGV
+
+## 问题
+
+Phase8 首次调用 `MPP_ENC_GET_HDR_SYNC` 时，程序在摄像头打开前崩溃，输出文件为 0 字节。
+
+## 调试过程
+
+保留现场并用 gdb 获取所有线程调用栈：MPP worker 在
+`memcpy → mpp_packet_copy → mpp_enc_proc_cfg` 收到 SIGSEGV，主线程阻塞于同步 header
+control。由此把第一个错误状态定位到 SPS/PPS 输出 packet，而不是 RKNN、RGA、摄像头或
+编码帧。只改变一个变量：为 header packet 分配 DRM backing buffer，并改用
+`mpp_packet_init_with_buffer`。相同命令随后编码 80/80 帧，ffprobe 确认 H.264
+640×480@30；最终三组 benchmark 和 PC RTP 接收均通过。
+
+## 原因
+
+ELF2 的 Rockchip MPP 1.3.9 在 `MPP_ENC_GET_HDR_SYNC` 中把 SPS/PPS 复制到调用方 packet，
+不能使用空 backing address。较新接口示例中可见的空 packet 用法不能直接假设兼容旧 BSP。
+嵌入式媒体 API 必须按目标板 ABI 实测，并把 packet/buffer 的创建者与释放者显式绑定。
+
+# Phase8 分离式 PC RTP 探针因审批延迟产生 0 包假失败
+
+## 问题
+
+板端报告 stream error=0，但两次 PC 探针均收到 0 个 UDP 包。
+
+## 调试过程
+
+依次确认 ens38/eth0 地址与路由正确、UFW inactive、iptables INPUT ACCEPT；最小 UDP 的
+分离调用仍无结果。复盘执行时间发现监听和 SSH 分属两个审批调用，短监听窗口被审批、
+构建和建连耗尽。保持生产代码不变，把“启动监听→运行已构建板端程序→等待探针”放入
+同一命令，立即收到 1,037 个包/141 帧；最终收到 3,425 个包/440 帧且零序列缺口。
+
+## 原因
+
+根因是验证工具跨调用的时序竞态，不是 RTP/GStreamer 或网络故障。实时系统测试必须把
+生产者和消费者的就绪顺序纳入夹具契约，不能只比较各自退出码。

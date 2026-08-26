@@ -31,6 +31,9 @@
 #include <new>
 #include "video/rga_preprocess.h"
 #include "runtime/cpu_affinity.h"
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+#include "media/media_service.h"
+#endif
 #ifdef RK3588_BLIND_PHASE6_AUDIO
 #include "audio/audio_service.h"
 #endif
@@ -362,8 +365,19 @@ static rk3588_blind::SceneState phase7_scene_state;
 static rk3588_blind::SafetyEventEngine phase7_safety_engine(&phase7_scene_state);
 #endif
 
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+// Phase8 默认关闭非关键媒体旁路，必须通过 --record/--stream 显式启用。
+static atomic<bool> enable_video_output(false);
+#else
 static atomic<bool> enable_video_output(true);
+#endif
 static string output_video_path = "./output.avi";
+
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+static rk3588_blind::MediaConfig phase8_media_config;
+static std::atomic<rk3588_blind::MediaService *> phase8_media_service{nullptr};
+static std::atomic<uint64_t> phase8_media_copy_failures{0U};
+#endif
 
 static std::atomic<bool> enable_audio_output(true);
 #ifdef RK3588_BLIND_PHASE6_AUDIO
@@ -1212,6 +1226,26 @@ void read_thread(const char* video_path, int model_in_h, int model_in_w, float c
                 break;
             }
 
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+            rk3588_blind::MediaService *media_service =
+                phase8_media_service.load(std::memory_order_acquire);
+            if (media_service != nullptr) {
+                try {
+                    rk3588_blind::Nv12Frame media_frame;
+                    media_frame.frame_id = frame_id;
+                    const size_t media_bytes = img.total() * img.elemSize();
+                    media_frame.bytes.assign(img.data, img.data + media_bytes);
+                    if (!media_service->Submit(std::move(media_frame))) {
+                        // 队列满是预期降级，由 MediaService 的 dropped 指标统一记录。
+                    }
+                } catch (const std::bad_alloc &error) {
+                    phase8_media_copy_failures.fetch_add(1U, std::memory_order_relaxed);
+                    std::cerr << "[ERROR] MEDIA NV12 旁路复制内存不足: frame_id="
+                              << frame_id << ", detail=" << error.what() << std::endl;
+                }
+            }
+#endif
+
             // 预处理
             cv::Mat resized_img;
             rk3588_blind::LetterboxTransform letterbox;
@@ -1380,6 +1414,15 @@ void PrintUsage(const char *program)
         << "  --asr-tokens PATH        SenseVoice tokens.txt 路径\n"
         << "  --asr-threads N          SenseVoice CPU 线程数 1..4（默认 2）\n"
         << "  --tts-test TEXT          启动后投递测试文本；可重复传入验证连续播放\n"
+#endif
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+        << "  --record PATH           MPP H.264 裸流录像路径\n"
+        << "  --no-record             关闭本地录像（Phase8 默认）\n"
+        << "  --stream IPv4:PORT      RTP/H.264 经 UDP 推送到 PC\n"
+        << "  --no-stream             关闭 PC 推流（Phase8 默认）\n"
+        << "  --bitrate BPS           H.264 CBR 码率 64000..100000000\n"
+        << "  --gop FRAMES            H.264 GOP 帧数 1..300\n"
+        << "  --encode-queue N        编码旁路队列容量 1..32（默认 4）\n"
 #endif
         << "  --no-video-output        关闭录像\n"
         << "  --video-output PATH      启用录像并设置输出路径\n";
@@ -1574,6 +1617,50 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
             }
             options->tts_test_messages.emplace_back(value);
 #endif
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+        } else if (argument == "--record") {
+            const char *value = require_value("--record");
+            if (value == nullptr || !IsSafeOutputPath(value)) {
+                std::cerr << "[ERROR] --record 路径包含非法字符" << std::endl;
+                return false;
+            }
+            phase8_media_config.record_path = value;
+        } else if (argument == "--no-record") {
+            phase8_media_config.record_path.clear();
+        } else if (argument == "--stream") {
+            const char *value = require_value("--stream");
+            std::string error;
+            if (value == nullptr || !rk3588_blind::ParseStreamEndpoint(
+                                        value == nullptr ? "" : value,
+                                        &phase8_media_config.stream, &error)) {
+                std::cerr << "[ERROR] --stream 非法: " << error << std::endl;
+                return false;
+            }
+            phase8_media_config.stream_enabled = true;
+        } else if (argument == "--no-stream") {
+            phase8_media_config.stream_enabled = false;
+        } else if (argument == "--bitrate") {
+            const char *value = require_value("--bitrate");
+            if (value == nullptr || !ParseInt32(value, 64000, 100000000,
+                                                &phase8_media_config.bitrate)) {
+                std::cerr << "[ERROR] --bitrate 必须是 64000..100000000" << std::endl;
+                return false;
+            }
+        } else if (argument == "--gop") {
+            const char *value = require_value("--gop");
+            if (value == nullptr || !ParseInt32(value, 1, 300, &phase8_media_config.gop)) {
+                std::cerr << "[ERROR] --gop 必须是 1..300" << std::endl;
+                return false;
+            }
+        } else if (argument == "--encode-queue") {
+            const char *value = require_value("--encode-queue");
+            int32_t capacity = 0;
+            if (value == nullptr || !ParseInt32(value, 1, 32, &capacity)) {
+                std::cerr << "[ERROR] --encode-queue 必须是 1..32" << std::endl;
+                return false;
+            }
+            phase8_media_config.queue_capacity = static_cast<size_t>(capacity);
+#endif
         } else if (argument == "--no-video-output") {
             enable_video_output = false;
         } else if (argument == "--video-output") {
@@ -1610,6 +1697,11 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
                   << std::endl;
         return false;
     }
+#endif
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+    phase8_media_config.width = rk3588_blind::kMediaWidth;
+    phase8_media_config.height = rk3588_blind::kMediaHeight;
+    phase8_media_config.fps = rk3588_blind::kMediaFps;
 #endif
     return !options->model_path.empty();
 }
@@ -1650,6 +1742,17 @@ int main(int argc, char* argv[])
               << " asr_threads=" << runtime_config.asr_threads
 #endif
               << " video_output=" << enable_video_output.load()
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+              << " record=" << (phase8_media_config.record_path.empty()
+                                      ? "off" : phase8_media_config.record_path)
+              << " stream=" << (phase8_media_config.stream_enabled
+                                      ? phase8_media_config.stream.host + ":" +
+                                            std::to_string(phase8_media_config.stream.port)
+                                      : "off")
+              << " bitrate=" << phase8_media_config.bitrate
+              << " gop=" << phase8_media_config.gop
+              << " encode_queue=" << phase8_media_config.queue_capacity
+#endif
               << " duration_s=" << runtime_config.duration_seconds << std::endl;
 
     Yolov5ThreadPool pool;
@@ -1701,6 +1804,24 @@ int main(int argc, char* argv[])
     std::thread audio_thread;
 #endif
     std::thread video_thread;
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+    std::unique_ptr<rk3588_blind::MediaService> media_service;
+    const bool media_enabled = !phase8_media_config.record_path.empty() ||
+                               phase8_media_config.stream_enabled;
+    if (media_enabled) {
+        media_service.reset(new (std::nothrow)
+                                rk3588_blind::MediaService(phase8_media_config));
+        std::string media_error;
+        if (!media_service || !media_service->Start(&media_error)) {
+            std::cerr << "[ERROR] Phase8 媒体服务初始化失败: " << media_error << std::endl;
+            if (runtime_config.display) cv::destroyAllWindows();
+            pool.Stop();
+            thread_pool = nullptr;
+            return EXIT_FAILURE;
+        }
+        phase8_media_service.store(media_service.get(), std::memory_order_release);
+    }
+#endif
 #ifdef RK3588_BLIND_PHASE6_AUDIO
     std::unique_ptr<rk3588_blind::AudioService> audio_service;
     if (enable_audio_output || runtime_config.audio_capture) {
@@ -1796,6 +1917,10 @@ int main(int argc, char* argv[])
                                qnt_zps, qnt_scales);
     capture_thread.join();
 
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+    phase8_media_service.store(nullptr, std::memory_order_release);
+#endif
+
     // 给单槽中最后一帧一个被 worker 领取的机会；Stop 会等待已开始的推理完成。
     const auto drain_deadline = PipelineClock::now() + std::chrono::seconds(2);
     while (pool.GetStats().queued > 0U && PipelineClock::now() < drain_deadline) {
@@ -1813,6 +1938,9 @@ int main(int argc, char* argv[])
     audio_queue.stop();
 #endif
     if (video_thread.joinable()) video_thread.join();
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+    if (media_service) media_service->Stop();
+#endif
 #ifndef RK3588_BLIND_PHASE6_AUDIO
     if (audio_thread.joinable()) audio_thread.join();
 #endif
@@ -1867,7 +1995,32 @@ int main(int argc, char* argv[])
               << " final_level=" << rk3588_blind::SafetyLevelName(final_scene.safety_level)
               << " scene_generation=" << final_scene.generation << std::endl;
 #endif
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+    rk3588_blind::MediaStats media_stats;
+    bool media_runtime_failure = false;
+    if (media_service) {
+        media_stats = media_service->GetStats();
+        media_runtime_failure = media_service->HasRuntimeFailure();
+    }
+    std::cout << std::fixed << std::setprecision(3)
+              << "MEDIA_SUMMARY enabled=" << (media_service ? 1 : 0)
+              << " submitted=" << media_stats.submitted
+              << " dropped=" << media_stats.dropped
+              << " encoded=" << media_stats.encoded
+              << " encoded_bytes=" << media_stats.encoded_bytes
+              << " encode_failures=" << media_stats.encode_failures
+              << " file_failures=" << media_stats.file_failures
+              << " stream_failures=" << media_stats.stream_failures
+              << " copy_failures=" << phase8_media_copy_failures.load()
+              << " queue_high_watermark=" << media_stats.queue_high_watermark
+              << " encode_fps=" << media_stats.encode_fps
+              << " bitrate_bps=" << media_stats.bitrate_bps << std::endl;
+#endif
     return stats.inference_failures == 0U && stats.preprocess_failures == 0U &&
                    workers_drained
+#ifdef RK3588_BLIND_PHASE8_MEDIA
+                   && !media_runtime_failure &&
+                   phase8_media_copy_failures.load(std::memory_order_relaxed) == 0U
+#endif
                ? EXIT_SUCCESS : EXIT_FAILURE;
 }

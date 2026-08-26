@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16 FATAL_ERROR)
-project(rk3588_blind_phase7 VERSION 7.0.0 LANGUAGES CXX)
+project(rk3588_blind_phase8 VERSION 8.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -100,8 +100,13 @@ add_library(phase1_letterbox STATIC src/video/letterbox.cpp)
 target_include_directories(phase1_letterbox PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_options(phase1_letterbox PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
+add_library(phase8_media_core STATIC src/media/media_config.cpp)
+target_include_directories(phase8_media_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_options(phase8_media_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
 if(BUILD_RUNTIME)
     find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs highgui videoio)
+    find_package(PkgConfig REQUIRED)
     find_path(RGA_INCLUDE_DIR rga/im2d.hpp REQUIRED)
     find_library(RGA_LIBRARY rga REQUIRED)
 
@@ -147,6 +152,19 @@ if(BUILD_RUNTIME)
     )
     target_link_libraries(phase1_preprocess PUBLIC phase1_letterbox ${RGA_LIBRARY} ${OpenCV_LIBS})
     target_compile_options(phase1_preprocess PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+    pkg_check_modules(ROCKCHIP_MPP REQUIRED IMPORTED_TARGET rockchip_mpp)
+    pkg_check_modules(GSTREAMER_APP REQUIRED IMPORTED_TARGET gstreamer-app-1.0)
+    add_library(phase8_media_runtime STATIC
+        src/media/file_sink.cpp
+        src/media/media_service.cpp
+        src/media/mpp_encoder.cpp
+        src/media/stream_sink.cpp
+    )
+    target_include_directories(phase8_media_runtime PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(phase8_media_runtime PUBLIC
+        phase8_media_core PkgConfig::ROCKCHIP_MPP PkgConfig::GSTREAMER_APP Threads::Threads)
+    target_compile_options(phase8_media_runtime PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
     add_executable(yolov5_phase2
         src/main_thread_camera.cpp
@@ -208,6 +226,24 @@ if(BUILD_RUNTIME)
         model_engine nn_process Threads::Threads ${OpenCV_LIBS}
     )
     target_compile_options(yolov5_phase5 PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+    # Phase8 只依赖已验证的 Phase5 视觉基线；Phase7 音频共存由 Phase9 统一验收。
+    add_executable(yolov5_phase8
+        src/main_thread_camera.cpp
+        src/yolov5threadpool.cpp
+    )
+    target_compile_definitions(yolov5_phase8 PRIVATE RK3588_BLIND_PHASE8_MEDIA=1)
+    target_include_directories(yolov5_phase8 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${REFERENCE_DIR}/src
+        ${RKNN_INCLUDE_DIR}
+        ${OpenCV_INCLUDE_DIRS}
+    )
+    target_link_libraries(yolov5_phase8 PRIVATE
+        phase1_preprocess phase2_io_mode phase3_worker_scheduler phase5_cpu_affinity
+        phase8_media_runtime model_engine nn_process Threads::Threads ${OpenCV_LIBS}
+    )
+    target_compile_options(yolov5_phase8 PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
     if(BUILD_AUDIO_RUNTIME)
         # Phase6 独立目标保护 Phase5 已验证基线；音频服务失败时显式终止，不静默退回旧 system/aplay。
@@ -344,4 +380,12 @@ if(BUILD_TESTING)
         phase6_audio_core phase7_safety_core Threads::Threads)
     target_compile_options(phase7_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
     add_test(NAME phase7_unit_tests COMMAND phase7_unit_tests)
+
+    add_executable(phase8_unit_tests tests/phase8_unit_tests.cpp)
+    target_include_directories(phase8_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(phase8_unit_tests PRIVATE phase8_media_core Threads::Threads)
+    target_compile_options(phase8_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME phase8_unit_tests COMMAND phase8_unit_tests)
+    add_test(NAME phase8_summary_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_summarize_phase8.py)
 endif()

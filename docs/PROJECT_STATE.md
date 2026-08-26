@@ -2,23 +2,30 @@
 
 ## Current Goal
 
-Phase7 已完成并收口：SceneState、SafetyEventEngine、ASR 问询、Priority TTS 与
-half-duplex 仲裁形成业务闭环，同时保持 Phase6 音频和 Phase5 视觉基线可恢复。
+Phase8 已完成并收口：OV13855 NV12 经固定容量旁路进入 MPP H.264，支持本地裸流录像
+和 RTP/UDP PC 推流，同时保持 Phase7 音频与 Phase5 视觉基线可恢复。
 
 ## Acceptance Criteria
 
-- 同一危险事件不能逐帧重复；DANGER 升级不受旧 CAUTION cooldown 阻塞。
-- “前面有什么/有没有车/红绿灯/重复/停止”通过 SceneState 与 AudioService 路由。
-- P0 DANGER 可抢占 P1，停止播报不得误停 DANGER。
-- TTS 播放及 guard 内不把回采送入 ASR；错误、抑制、队列和延迟可观察。
-- 视觉持续运行，无推理/预处理失败和明显 E2E 回退。
+- 录像/推流使用 MPP H.264，NV12 不经 CPU RGB 往返转换。
+- 编码队列固定容量；媒体过载或接收端消失不能反压摄像头与 AI。
+- 裸 H.264 可解析；PC 实际收到连续 RTP，并包含 SPS/PPS/IDR。
+- 视觉、编码、文件和 stream 的帧数、丢弃、失败、水位、FPS/码率均可观察。
+- 三组 benchmark 无推理/预处理/媒体失败，视觉 E2E 无明显回退。
 
 ## Current Status
 
-Phase7 判定为 **FUNCTION_PASS**。宿主机与 ELF2 均 11/11 测试通过；最终
-`bench.sh --phase 7 --duration 15` 为 PASS。
+Phase8 判定为 **FUNCTION_PASS / PERF_PASS（共存性能门）**。宿主机与 ELF2 均
+13/13 测试通过；最终 `bench.sh --phase 8 --duration 15` 为 PASS。
 
 ## Completed
+
+- 新增独立 `yolov5_phase8`、MPP encoder、固定容量媒体队列、FileSink 和 RTP StreamSink。
+- 最终 RECORD/RECORD_STREAM 编码 440/441 帧，30.016 FPS，丢帧/错误为 0，队列水位 1。
+- Vision E2E P95：61.515/61.175/61.204 ms；录像+推流本轮变化 -0.506%。
+- PC 收到 3,360 个 RTP 包和 441 帧，序列缺口/畸形包为 0，SPS/PPS/IDR 齐全。
+- PC 接收端提前关闭后，ELF2 继续处理 140 帧并正常退出，未阻塞 AI。
+- MPP 1.3.9 header backing-buffer 崩溃根因和证据已写入 `logs/phase8`、`doc/study.md`。
 
 - SceneState 线程安全发布检测、风险、红绿灯、事件历史与最后播报。
 - 风险状态机实现 ROI、相对面积/增长、persistence、hysteresis 和 cooldown。
@@ -35,6 +42,10 @@ Phase7 判定为 **FUNCTION_PASS**。宿主机与 ELF2 均 11/11 测试通过；
 
 ## Decisions
 
+- Phase8 独立依赖 Phase5 视觉基线；Phase7 音频+Phase8 媒体完整共存由 Phase9 验收。
+- MPP C API 负责编码；GStreamer 只做 H.264 parse/RTP/UDP，第一版不自研 RTSP/MP4。
+- 媒体默认关闭、显式 `--record`/`--stream` 启用；旁路固定容量且允许丢弃。
+
 - Phase5/6 可执行保持可恢复；Phase7 使用独立 `yolov5_phase7` 目标。
 - eSpeak 使用 `cmn` 库 voice，禁止每句 `system | aplay`；PulseAudio 管理 playback。
 - 真实扬声器回采验证设备链路，预置 WAV 验证命令归类，不混用证据。
@@ -42,6 +53,10 @@ Phase7 判定为 **FUNCTION_PASS**。宿主机与 ELF2 均 11/11 测试通过；
 - ASR 使用 CPU provider；不在未完成资源 A/B 前强制猜测 ONNX 内部线程 affinity。
 
 ## Known Limitations
+
+- 当前输出裸 H.264/RTP；MP4、RTSP、检测框 OSD 未实现，均不是 Phase8 第一完成门。
+- 宿主机缺少 H.264 parser/decoder 插件，GUI 播放未验证；文件 ffprobe 与 RTP 协议已验证。
+- 30 分钟媒体稳定性、掉电文件尾部和 Phase7 音频+Phase8 媒体全量共存尚未验证。
 
 - 真人现场 5 条命令准确率尚未验证；当前可重复集合为 3/5。
 - 无 AEC；half-duplex 已抑制自播，但播放期间不能同时接受用户命令。
@@ -52,5 +67,5 @@ Phase7 判定为 **FUNCTION_PASS**。宿主机与 ELF2 均 11/11 测试通过；
 
 ## Next Step
 
-进入 Phase8：MPP H.264 编码、录像与 PC 推流；Phase7 后续可用真实道路录制场景补充
-DANGER ROI 实景验证，暂不阻塞 Phase8。
+进入 Phase9：组合 Phase4/5/7/8 的已验证配置，重点验证 MPP、ASR/TTS 与视觉安全主链路
+长期共存；Phase7 真实道路 DANGER ROI 仍可作为补充实景证据。
