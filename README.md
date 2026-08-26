@@ -1,7 +1,8 @@
-# RK3588 Blind — Phase 7
+# RK3588 Blind — Phase 9 Final Integration
 
-本目录在 Phase6 音频基线上完成 SceneState、SafetyEventEngine、ASR 场景问询、
-Priority TTS 与 half-duplex 仲裁；生产视觉模型仍使用已验证的 SiLU baseline。
+本仓库在 RK3588 / ELF2 上以多阶段方式实现一个面向盲人道路安全的端上多模态系统。
+Phase 1–8 已经分别在宿主机和 ELF2 板上完成验收；Phase 9 把它们组合成可执行链路，
+Phase 10 仅做工程整理与文档收口，不引入新模型或新依赖。
 
 ```text
 OV13855 NV12 → Latest Frame → 最先空闲的 worker
@@ -9,6 +10,11 @@ OV13855 NV12 → Latest Frame → 最先空闲的 worker
                       worker 专属 RGA + RKNN DMA
                                   ↓
                      context0/1/2 → NPU Core0/1/2
+                                  ↓
+                  YOLOv5 detect → SafetyEventEngine
+                          ├→ Phase 6 MIC / VAD / ASR / TTS
+                          ├→ Phase 7 SceneState + Priority TTS
+                          └→ Phase 8 MPP H.264 + PC RTP Stream
 ```
 
 主要行为：
@@ -17,30 +23,28 @@ OV13855 NV12 → Latest Frame → 最先空闲的 worker
 - `--io copy|zero-copy`：保留 Phase1 copy 基线；Phase2 默认 zero-copy。
 - `--queue fifo|latest`：FIFO 用于基线比较；Latest Frame 始终覆盖未处理旧帧。
 - `--headless|--display`：benchmark 默认完全移除 GUI 关键路径。
-- 每帧输出 `preprocess_submit/input_copy/copied_bytes` 及原有全链路指标。
-- 每帧输出实际 `worker_id/core_id`；结束时输出各 worker 任务数、pending 和平均推理。
 - 固定核绑定失败即终止初始化；不允许降级 AUTO 后生成伪三核 benchmark。
 - FIFO 使用最短 pending worker 优先；Latest 使用共享单槽，由空闲 worker 直接领取。
 - ELF2 三轮实测默认选择 1 worker；CLI 仍允许显式运行 1/2/3 worker。
-- bbox 使用同一帧的 `scale/padding` 逆映射，消除 640×480 拉伸。
-- worker 默认不绑核；`--worker-cpus` 只接受显式、无重复的 CPU ID，并回读确认。
-- `perf_profile.sh` 自动发现当前 BSP 节点、原子保存 stock、严格回读并支持恢复。
-- ELF2 三轮实测 balanced 仅保留 A76 affinity 与 220 μs CPUIdle state1 调整。
-- MIC capture、VAD/ASR 和 playback 分线程；所有实时队列有界，音频不反压视觉。
-- TTS 通过 `libespeak-ng` 直接生成 PCM，并长期持有 `pulse` playback handle。
+- `--worker-cpus` 只接受显式、无重复的 CPU ID，并回读确认。
+- `--mic-gain keep|max`（默认 keep）与 `--tts-volume 0..200`（默认 150），
+  避免现场误触发最大硬件增益或制造 eSpeak 削波。
 - DANGER 使用 P0 抢占普通语音；同事件通过 persistence/hysteresis/cooldown 去重。
 - 播放期间和 250 ms guard 内屏蔽 ASR，避免喇叭回采形成自激循环。
+- Phase 9 强制启用 `--record`/`--stream` 时使用固定容量媒体队列，不反压摄像头或 AI。
 
-## Phase 7 验收
+## Phase 9 最终验收
 
 ```bash
-# 中文说明：在 ELF2 上执行确定性问询、危险抢占及 15 秒真实多模态并发验收。
-./tools/bench.sh --phase 7 --duration 15
+# 中文说明：Phase 9 在 ELF2 上完成 15 秒最终集成验收（视觉 + 音频 + 安全 + MPP）。
+./tools/bench.sh --phase 9 --duration 15 \
+  --binary ./build-phase9/yolov5_phase9
 ```
 
-最终 ELF2：11/11 测试通过；DANGER→首音频 30.406 ms，固定 WAV 问询全闭环首音频
-121.477 ms，Vision E2E P95 60.872 ms，SafetyEngine 0.028 ms，自激 0。详见
-`logs/phase7/phase7_verification.md`。
+最终 ELF2：15/15 测试通过；Vision/Inference/Frame Age P95 稳定在 ~60 ms；
+Audio 241,152 样本 0 错误；half-duplex 抑制 233–353 帧；自激 ASR 0；
+Media 441 段 H.264、30.017 fps、1.984 Mbps；PROFILE_RESTORE PASS。详见
+`logs/phase9/phase9_verification.md`、`docs/PHASE9_NOTES.md`。
 
 ## 项目程序文件结构
 

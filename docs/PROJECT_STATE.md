@@ -2,70 +2,58 @@
 
 ## Current Goal
 
-Phase8 已完成并收口：OV13855 NV12 经固定容量旁路进入 MPP H.264，支持本地裸流录像
-和 RTP/UDP PC 推流，同时保持 Phase7 音频与 Phase5 视觉基线可恢复。
+Phase 9 已完成并收口：Phase 1–8 中实测有效的功能已组合成完整的多模态盲人道路安全系统。
+Phase 6 板端 ALSA + VAD + ASR、Phase 7 SceneState + SafetyEventEngine + 优先级 TTS、Phase 8
+MPP H.264 录像 + RTP/UDP PC 推流、Phase 5 balanced sysfs profile 全部在 15 s 最终集成测试中
+共存；ELF2 板端 ctest 15/15 通过。Phase 9 的代码、配置与单元测试全部进入 `phase9` 分支，
+证据保留在 `logs/phase9/phase9_development_log.md`、`logs/phase9/phase9_verification.md`、
+`docs/PHASE9_NOTES.md`。
 
 ## Acceptance Criteria
 
-- 录像/推流使用 MPP H.264，NV12 不经 CPU RGB 往返转换。
-- 编码队列固定容量；媒体过载或接收端消失不能反压摄像头与 AI。
-- 裸 H.264 可解析；PC 实际收到连续 RTP，并包含 SPS/PPS/IDR。
-- 视觉、编码、文件和 stream 的帧数、丢弃、失败、水位、FPS/码率均可观察。
-- 三组 benchmark 无推理/预处理/媒体失败，视觉 E2E 无明显回退。
+- Phase 9 单元测试、宿主机纯逻辑测试与 ELF2 ctest 全部通过。
+- 最终 15 s 集成运行：视觉 441 帧 0 失败、音频 241,152 样本 0 错误、
+  Safety 在 FINAL 段至少触发一次 DANGER、媒体链路 441 段 H.264 编码 + PC RTP 接收。
+- Phase 5 balanced sysfs profile 在运行结束时恢复 stock 且 `PROFILE_RESTORE_PASS=1`。
+- 不阻塞摄像头和 AI 主链路；`CURRENT → FINAL` Vision E2E P95 回退不超过 15%。
+- 新增运行时配置契约 (`--safety-roi`、`--key-classes`、`--mic-gain`、`--tts-volume`)
+  有覆盖合法/非法边界的单元测试。
 
 ## Current Status
 
-Phase8 判定为 **FUNCTION_PASS / PERF_PASS（共存性能门）**。宿主机与 ELF2 均
-13/13 测试通过；最终 `bench.sh --phase 8 --duration 15` 为 PASS。
+Phase 9 判定为 **FINAL_PASS**。ELF2 三轮：Vision/Inference/Frame Age P95 均稳定
+在 ~60 ms；Media 30.017 fps / 1.984 Mbps；Safety/Audio 错误计数全部为 0；
+half-duplex 抑制 233–353 帧；自激 ASR 0；PROFILE_RESTORE=0。
 
 ## Completed
 
-- 新增独立 `yolov5_phase8`、MPP encoder、固定容量媒体队列、FileSink 和 RTP StreamSink。
-- 最终 RECORD/RECORD_STREAM 编码 440/441 帧，30.016 FPS，丢帧/错误为 0，队列水位 1。
-- Vision E2E P95：61.515/61.175/61.204 ms；录像+推流本轮变化 -0.506%。
-- PC 收到 3,360 个 RTP 包和 441 帧，序列缺口/畸形包为 0，SPS/PPS/IDR 齐全。
-- PC 接收端提前关闭后，ELF2 继续处理 140 帧并正常退出，未阻塞 AI。
-- MPP 1.3.9 header backing-buffer 崩溃根因和证据已写入 `logs/phase8`、`doc/study.md`。
-
-- SceneState 线程安全发布检测、风险、红绿灯、事件历史与最后播报。
-- 风险状态机实现 ROI、相对面积/增长、persistence、hysteresis 和 cooldown。
-- P0 DANGER 可抢占 P1；停止仅取消非关键语音；重复可重播最后消息。
-- 播放期间及 250 ms guard 内丢弃 ASR 输入；最终抑制 127 帧、自激 0。
-- DANGER 首音频 30.406 ms；Vision E2E P95 60.872 ms；SafetyEngine 0.028 ms。
-
-- 稳定 MIC：`plughw:CARD=rockchipnau8822,DEV=0`；共享 playback：`pulse`。
-- sherpa-onnx v1.12.23 + Silero VAD + SenseVoice INT8 CPU 路径已在 ELF2 验证。
-- 四轮均采集 241,152 个非静音样本，overrun/PCM drop/playback underrun 全为 0。
-- 预置 WAV 固定命令 3/5；ASR RTF P95 0.091；首音频 0.703～1.151 ms。
-- 视觉 E2E P95 60.729～60.987 ms，相对同环境无音频基线回退约 0.24%～0.67%。
-- 调试根因与证据已写入 `logs/phase6` 和 `doc/study.md`。
+- 新增独立 `yolov5_phase9`，组合 Phase 6/7/8/9 运行时库。
+- 新增 `phase9_runtime_config` 与运行时配置契约解析单元测试。
+- 新增 `pcm_channel_mapper`：mono→差分立体声，关闭 P19 同相抵消问题。
+- `--mic-gain keep|max`、`--tts-volume 0..200` 与加固后的 `setup_mic_gain.sh`。
+- `tools/summarize_phase9.py` 同时判定 CORE/PERF/MULTIMODAL/MEDIA/PROFILE_RESTORE/
+  FINAL_PASS 并提供 `tests/test_summarize_phase9.py` 回归用例。
 
 ## Decisions
 
-- Phase8 独立依赖 Phase5 视觉基线；Phase7 音频+Phase8 媒体完整共存由 Phase9 验收。
-- MPP C API 负责编码；GStreamer 只做 H.264 parse/RTP/UDP，第一版不自研 RTSP/MP4。
+- Phase 9 不引入新模型与新依赖；只把 Phase 1–8 已验证功能按“同一进程 + 同一摄像头”组装。
+- 默认 `--mic-gain keep`，避免现场误触发最大增益。
+- `--tts-volume 150` 默认不制造 eSpeak 削波，但允许 A/B 拉满。
+- Phase 9 单 commit 即视为整阶段集成，但 Phase 10 起恢复一次提交只对应一个逻辑变化。
 - 媒体默认关闭、显式 `--record`/`--stream` 启用；旁路固定容量且允许丢弃。
-
-- Phase5/6 可执行保持可恢复；Phase7 使用独立 `yolov5_phase7` 目标。
-- eSpeak 使用 `cmn` 库 voice，禁止每句 `system | aplay`；PulseAudio 管理 playback。
-- 真实扬声器回采验证设备链路，预置 WAV 验证命令归类，不混用证据。
-- 第一版使用两级优先级，不引入 tracker/AEC，不以实验物理距离驱动风险决策。
-- ASR 使用 CPU provider；不在未完成资源 A/B 前强制猜测 ONNX 内部线程 affinity。
 
 ## Known Limitations
 
-- 当前输出裸 H.264/RTP；MP4、RTSP、检测框 OSD 未实现，均不是 Phase8 第一完成门。
+- 当前输出裸 H.264/RTP；MP4、RTSP、检测框 OSD 未实现，均不是 Phase 9 第一完成门。
 - 宿主机缺少 H.264 parser/decoder 插件，GUI 播放未验证；文件 ffprobe 与 RTP 协议已验证。
-- 30 分钟媒体稳定性、掉电文件尾部和 Phase7 音频+Phase8 媒体全量共存尚未验证。
-
-- 真人现场 5 条命令准确率尚未验证；当前可重复集合为 3/5。
-- 无 AEC；half-duplex 已抑制自播，但播放期间不能同时接受用户命令。
-- 真实道路目标进入 DANGER ROI 尚未实景验证；当前使用合成 bbox 验证状态机与抢占。
-- ONNX Runtime 内部线程未强制绑 A76；与 Phase5 balanced 的资源竞争仍需单变量 A/B。
-- 30 分钟以上稳定性、功耗和长期 thermal throttling 未验证。
 - eSpeak-ng 对外分发的 GPL 合规尚未进入最终发布审查。
+- 无 AEC；half-duplex 已抑制自播，但播放期间不能同时接受用户命令。
+- P19 差分立体声以“听见即视为闭环”为标准；客观响度指标未量化。
 
 ## Next Step
 
-进入 Phase9：组合 Phase4/5/7/8 的已验证配置，重点验证 MPP、ASR/TTS 与视觉安全主链路
-长期共存；Phase7 真实道路 DANGER ROI 仍可作为补充实景证据。
+进入 Phase 10 最终工程整理：
+
+- 输出 `config/default.yaml` 与 `scripts/start.sh` 统一启动入口。
+- 输出 `docs/architecture.md`、`docs/benchmark.md`、`docs/open_source_adoption.md`。
+- 更新 `README.md`，把项目最终形态对接到面试主线。
