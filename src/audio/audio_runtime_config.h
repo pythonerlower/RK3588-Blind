@@ -49,9 +49,11 @@ struct AudioPlaybackConfig {
 struct AudioServiceConfig {
     bool enable_capture = false;
     bool enable_playback = true;
+    bool auto_stop_command = true;
     AudioCaptureConfig capture;
     VadAsrConfig vad_asr;
     AudioPlaybackConfig playback;
+    uint32_t half_duplex_guard_ms = 250U;
 };
 
 }  // namespace rk3588_blind

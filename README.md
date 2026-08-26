@@ -1,7 +1,7 @@
-# RK3588 Blind — Phase 6
+# RK3588 Blind — Phase 7
 
-本目录在 Phase5 视觉基线上完成 ALSA Audio I/O 服务化、Silero VAD、SenseVoice 离线
-ASR、固定命令结构与 persistent TTS；生产视觉模型仍使用已验证的 SiLU baseline。
+本目录在 Phase6 音频基线上完成 SceneState、SafetyEventEngine、ASR 场景问询、
+Priority TTS 与 half-duplex 仲裁；生产视觉模型仍使用已验证的 SiLU baseline。
 
 ```text
 OV13855 NV12 → Latest Frame → 最先空闲的 worker
@@ -28,6 +28,19 @@ OV13855 NV12 → Latest Frame → 最先空闲的 worker
 - ELF2 三轮实测 balanced 仅保留 A76 affinity 与 220 μs CPUIdle state1 调整。
 - MIC capture、VAD/ASR 和 playback 分线程；所有实时队列有界，音频不反压视觉。
 - TTS 通过 `libespeak-ng` 直接生成 PCM，并长期持有 `pulse` playback handle。
+- DANGER 使用 P0 抢占普通语音；同事件通过 persistence/hysteresis/cooldown 去重。
+- 播放期间和 250 ms guard 内屏蔽 ASR，避免喇叭回采形成自激循环。
+
+## Phase 7 验收
+
+```bash
+# 中文说明：在 ELF2 上执行确定性问询、危险抢占及 15 秒真实多模态并发验收。
+./tools/bench.sh --phase 7 --duration 15
+```
+
+最终 ELF2：11/11 测试通过；DANGER→首音频 30.406 ms，固定 WAV 问询全闭环首音频
+121.477 ms，Vision E2E P95 60.872 ms，SafetyEngine 0.028 ms，自激 0。详见
+`logs/phase7/phase7_verification.md`。
 
 ## 项目程序文件结构
 

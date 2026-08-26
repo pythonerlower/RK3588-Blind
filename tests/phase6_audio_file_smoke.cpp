@@ -6,12 +6,17 @@
 #include <iostream>
 #include <limits>
 #include <string>
+#include <thread>
+#include <utility>
 #include <vector>
 
+#include "audio/audio_service.h"
 #include "audio/asr_result.h"
 #include "audio/audio_types.h"
 #include "audio/bounded_queue.h"
 #include "audio/vad_asr_worker.h"
+#include "safety/command_router.h"
+#include "safety/scene_state.h"
 
 namespace {
 
@@ -112,10 +117,11 @@ bool ReadPcm16Mono16k(const std::string &path, std::vector<int16_t> *samples,
 
 int main(int argc, char **argv)
 {
-    if (argc != 6) {
+    const bool phase7_route = argc == 8 && std::string(argv[6]) == "--phase7-route";
+    if (argc != 6 && !phase7_route) {
         std::cerr << "用法: " << argv[0]
                   << " <silero_vad.onnx> <model.int8.onnx> <tokens.txt> <16k_mono.wav>"
-                     " <expected_command>"
+                     " <expected_command> [--phase7-route <audio_output>]"
                   << std::endl;
         return EXIT_FAILURE;
     }
@@ -180,7 +186,55 @@ int main(int argc, char **argv)
               << " asr_nonempty=" << stats.asr_nonempty
               << " drops=" << queue.DroppedCount()
               << " failures=" << stats.failures << std::endl;
-    return match != results.end() && stats.failures == 0U && queue.DroppedCount() == 0U
-               ? EXIT_SUCCESS
-               : EXIT_FAILURE;
+    const bool asr_passed = match != results.end() && stats.failures == 0U &&
+                            queue.DroppedCount() == 0U;
+    if (!phase7_route || !asr_passed) return asr_passed ? EXIT_SUCCESS : EXIT_FAILURE;
+
+    rk3588_blind::SceneState scene;
+    rk3588_blind::SafetyDetection detection;
+    detection.label = "car";
+    detection.confidence = 0.9F;
+    detection.left = 0.35F;
+    detection.top = 0.55F;
+    detection.right = 0.65F;
+    detection.bottom = 0.80F;
+    const auto scene_time = std::chrono::steady_clock::now();
+    if (!scene.Update(scene_time, {detection}, rk3588_blind::SafetyLevel::kNormal,
+                      rk3588_blind::TrafficLightState::kUnknown, nullptr, &error)) {
+        std::cerr << "[ERROR] Phase7 文件问询 SceneState 初始化失败: " << error << std::endl;
+        return EXIT_FAILURE;
+    }
+    const rk3588_blind::SafetyCommandResponse response =
+        rk3588_blind::RouteSafetyCommand(match->command, scene);
+    rk3588_blind::AudioServiceConfig audio_config;
+    audio_config.enable_capture = false;
+    audio_config.enable_playback = true;
+    audio_config.auto_stop_command = false;
+    audio_config.playback.device = argv[7];
+    rk3588_blind::AudioService audio(std::move(audio_config));
+    if (!audio.Start([](const rk3588_blind::AsrResult &) {}, &error)) {
+        std::cerr << "[ERROR] Phase7 文件问询 TTS 启动失败: " << error << std::endl;
+        return EXIT_FAILURE;
+    }
+    const bool accepted = response.handled &&
+        response.action == rk3588_blind::SafetyCommandAction::kSpeak &&
+        audio.Speak(response.text, rk3588_blind::kAudioPriorityNormal,
+                    match->completed_at);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (audio.GetStats().playback.synthesized < 1U &&
+           std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    const rk3588_blind::AudioServiceStats audio_stats = audio.GetStats();
+    const bool route_passed = accepted && audio_stats.playback.synthesized >= 1U &&
+                              audio_stats.playback.write_errors == 0U;
+    std::cout << "PHASE7_COMMAND_FILE_SUMMARY"
+              << " asr_matched=1"
+              << " route_handled=" << (response.handled ? 1 : 0)
+              << " tts_accepted=" << (accepted ? 1 : 0)
+              << " synthesized=" << audio_stats.playback.synthesized
+              << " first_audio_ms=" << audio_stats.playback.last_first_audio_ms
+              << " pass=" << (route_passed ? 1 : 0) << std::endl;
+    audio.Stop();
+    return route_passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

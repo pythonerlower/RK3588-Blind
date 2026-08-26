@@ -2,7 +2,7 @@
 set -u
 set -o pipefail
 
-# Phase1/2 自动 A/B；Phase3 worker；Phase4 模型；Phase5 系统实验；Phase6 音频/视觉集成。
+# Phase1/2 自动 A/B；Phase3 worker；Phase4 模型；Phase5 系统实验；Phase6/7 多模态集成。
 phase=""
 duration=15
 binary=""
@@ -43,8 +43,8 @@ while (($# > 0)); do
     esac
 done
 
-if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" && "$phase" != "5" && "$phase" != "6" ]]; then
-    echo "[ERROR] --phase 仅支持 1、2、3、4、5 或 6" >&2
+if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" && "$phase" != "5" && "$phase" != "6" && "$phase" != "7" ]]; then
+    echo "[ERROR] --phase 仅支持 1、2、3、4、5、6 或 7" >&2
     exit 2
 fi
 if ((binary_explicit == 0)); then
@@ -64,15 +64,19 @@ if ((binary_explicit == 0)); then
     elif [[ "$phase" == "5" ]]; then
         binary="./build-phase5/yolov5_phase5"
         [[ -x "$binary" ]] || binary="./build/yolov5_phase5"
-    else
+    elif [[ "$phase" == "6" ]]; then
         binary="./build-phase6/yolov5_phase6"
         [[ -x "$binary" ]] || binary="./build/yolov5_phase6"
+    else
+        binary="./build-phase7/yolov5_phase7"
+        [[ -x "$binary" ]] || binary="./build/yolov5_phase7"
     fi
 fi
 minimum_duration=6
 if [[ "$phase" == "3" ]]; then minimum_duration=9; fi
 if [[ "$phase" == "5" ]]; then minimum_duration=15; fi
 if [[ "$phase" == "6" ]]; then minimum_duration=15; fi
+if [[ "$phase" == "7" ]]; then minimum_duration=15; fi
 if [[ ! "$duration" =~ ^[0-9]+$ ]] || ((duration < minimum_duration || duration > 86400)); then
     echo "[ERROR] --duration 必须是 ${minimum_duration}..86400 的整数" >&2
     exit 2
@@ -93,7 +97,7 @@ else
     fi
 fi
 
-if [[ "$phase" == "6" ]]; then
+if [[ "$phase" == "6" || "$phase" == "7" ]]; then
     [[ -n "$vad_model" ]] || vad_model="$phase6_deps/silero_vad.onnx"
     [[ -n "$asr_model" ]] || asr_model="$phase6_deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17/model.int8.onnx"
     [[ -n "$asr_tokens" ]] || asr_tokens="$phase6_deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17/tokens.txt"
@@ -104,6 +108,13 @@ if [[ "$phase" == "6" ]]; then
     fi
     command -v espeak-ng >/dev/null 2>&1 || { echo "[ERROR] Phase6 缺少 espeak-ng" >&2; exit 1; }
     command -v ffmpeg >/dev/null 2>&1 || { echo "[ERROR] Phase6 缺少 ffmpeg" >&2; exit 1; }
+    if [[ "$phase" == "7" ]]; then
+        phase7_scenario_smoke="$(dirname "$binary")/phase7_scenario_smoke"
+        [[ -x "$phase7_scenario_smoke" ]] || {
+            echo "[ERROR] Phase7 场景烟测程序不可用: $phase7_scenario_smoke" >&2
+            exit 1
+        }
+    fi
 fi
 
 mkdir -p reports || exit 1
@@ -117,6 +128,7 @@ summary="reports/phase${phase}_summary.txt"
 run_seconds=$((duration / 2))
 if [[ "$phase" == "3" ]]; then run_seconds=$((duration / 3)); fi
 if [[ "$phase" == "6" ]]; then run_seconds=$duration; fi
+if [[ "$phase" == "7" ]]; then run_seconds=$duration; fi
 
 run_case() {
     local label="$1"
@@ -222,7 +234,7 @@ run_phase5_case() {
 }
 
 run_phase6_file_cases() {
-    local command_dir="reports/phase6_commands"
+    local command_dir="reports/phase${phase}_commands"
     local cases=(
         "ahead|前面有什么|describe_ahead"
         "vehicle|有没有车|check_vehicle"
@@ -231,11 +243,17 @@ run_phase6_file_cases() {
         "stop|停止播报|stop_playback"
     )
     mkdir -p "$command_dir" || return 1
+    local espeak_amplitude_args=()
+    if [[ "$phase" == "7" ]]; then
+        # 中文说明：与 AudioService volume=150 对齐，保证板载扬声器→MIC 回采可稳定越过 VAD 门限。
+        espeak_amplitude_args=(-a 150)
+    fi
     for spec in "${cases[@]}"; do
         local name text expected case_exit
         IFS='|' read -r name text expected <<<"$spec"
         echo "FILE_CASE_BEGIN name=$name expected=$expected" | tee -a "$raw"
-        if ! espeak-ng -v cmn -s 140 -w "$command_dir/${name}_22k.wav" "$text" >>"$raw" 2>&1 ||
+        if ! espeak-ng -v cmn -s 140 "${espeak_amplitude_args[@]}" \
+                -w "$command_dir/${name}_22k.wav" "$text" >>"$raw" 2>&1 ||
            ! ffmpeg -y -loglevel error -i "$command_dir/${name}_22k.wav" \
                 -ar 16000 -ac 1 -c:a pcm_s16le "$command_dir/${name}.wav" >>"$raw" 2>&1; then
             echo "FILE_CASE_END name=$name exit=1 generation_failed=1" | tee -a "$raw"
@@ -246,6 +264,42 @@ run_phase6_file_cases() {
         case_exit=$?
         echo "FILE_CASE_END name=$name exit=$case_exit generation_failed=0" | tee -a "$raw"
     done
+}
+
+run_phase7_scenario() {
+    echo "SCENARIO_BEGIN label=PHASE7_SYNTHETIC audio_output=$audio_output" | tee -a "$raw"
+    "$phase7_scenario_smoke" "$audio_output" >>"$raw" 2>&1
+    local scenario_exit=$?
+    echo "SCENARIO_END exit=$scenario_exit" | tee -a "$raw"
+    return "$scenario_exit"
+}
+
+run_phase7_command_file() {
+    echo "COMMAND_FILE_BEGIN command=describe_ahead" | tee -a "$raw"
+    "$phase6_file_smoke" "$vad_model" "$asr_model" "$asr_tokens" \
+        "reports/phase${phase}_commands/ahead.wav" describe_ahead \
+        --phase7-route "$audio_output" >>"$raw" 2>&1
+    local command_file_exit=$?
+    echo "COMMAND_FILE_END command=describe_ahead exit=$command_file_exit" | tee -a "$raw"
+    return "$command_file_exit"
+}
+
+run_phase7_integration() {
+    echo "RUN_BEGIN label=PHASE7 audio_input=$audio_input audio_output=$audio_output" | tee -a "$raw"
+    "$binary" "$model" 1 --preprocess rga --queue latest --io zero-copy \
+        --worker-cpus none --headless --no-video-output --duration "$run_seconds" \
+        --audio-capture --no-detection-audio \
+        --audio-input "$audio_input" --audio-output "$audio_output" \
+        --vad-model "$vad_model" --asr-model "$asr_model" --asr-tokens "$asr_tokens" \
+        --asr-threads 2 --tts-test "正在验证半双工语音回采抑制" >>"$raw" 2>&1 &
+    local app_pid=$!
+    python3 tools/telemetry.py --pid "$app_pid" --output "$telemetry" --label PHASE7 &
+    local telemetry_pid=$!
+    wait "$app_pid"
+    local app_exit=$?
+    wait "$telemetry_pid" 2>/dev/null || true
+    echo "RUN_END label=PHASE7 exit=$app_exit" | tee -a "$raw"
+    return "$app_exit"
 }
 
 run_phase6_integration() {
@@ -350,9 +404,16 @@ elif [[ "$phase" == "5" ]]; then
     python3 tools/summarize_phase5.py \
         --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary" \
         --cases "$phase5_cases"
-else
+elif [[ "$phase" == "6" ]]; then
     run_phase6_file_cases
     run_phase6_integration || true
     python3 tools/summarize_phase6.py \
+        --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
+else
+    run_phase6_file_cases
+    run_phase7_command_file || true
+    run_phase7_scenario || true
+    run_phase7_integration || true
+    python3 tools/summarize_phase7.py \
         --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
 fi

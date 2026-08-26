@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16 FATAL_ERROR)
-project(rk3588_blind_phase6 VERSION 6.0.0 LANGUAGES CXX)
+project(rk3588_blind_phase7 VERSION 7.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,11 +13,21 @@ set(SHERPA_ONNX_ROOT "" CACHE PATH "sherpa-onnx ARM64 runtime 安装前缀")
 find_package(Threads REQUIRED)
 
 add_library(phase6_audio_core STATIC
+    src/audio/audio_arbitrator.cpp
     src/audio/command_router.cpp
+    src/audio/priority_audio_queue.cpp
     src/audio/vad_state_tracker.cpp
 )
 target_include_directories(phase6_audio_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_options(phase6_audio_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+add_library(phase7_safety_core STATIC
+    src/safety/scene_state.cpp
+    src/safety/safety_event_engine.cpp
+    src/safety/command_router.cpp
+)
+target_include_directories(phase7_safety_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_options(phase7_safety_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
 if(BUILD_AUDIO_RUNTIME)
     if(NOT SHERPA_ONNX_ROOT)
@@ -56,9 +66,19 @@ if(BUILD_AUDIO_RUNTIME)
 
     add_executable(phase6_audio_file_smoke tests/phase6_audio_file_smoke.cpp)
     target_include_directories(phase6_audio_file_smoke PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(phase6_audio_file_smoke PRIVATE phase6_audio_runtime)
+    target_link_libraries(phase6_audio_file_smoke PRIVATE
+        phase6_audio_runtime phase7_safety_core)
     target_compile_options(phase6_audio_file_smoke PRIVATE -Wall -Wextra -Wpedantic -Werror)
     set_target_properties(phase6_audio_file_smoke PROPERTIES
+        BUILD_RPATH ${SHERPA_ONNX_ROOT}/lib
+    )
+
+    add_executable(phase7_scenario_smoke tests/phase7_scenario_smoke.cpp)
+    target_include_directories(phase7_scenario_smoke PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(phase7_scenario_smoke PRIVATE
+        phase6_audio_runtime phase7_safety_core Threads::Threads)
+    target_compile_options(phase7_scenario_smoke PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    set_target_properties(phase7_scenario_smoke PROPERTIES
         BUILD_RPATH ${SHERPA_ONNX_ROOT}/lib
     )
 endif()
@@ -211,6 +231,30 @@ if(BUILD_RUNTIME)
             BUILD_RPATH ${SHERPA_ONNX_ROOT}/lib
             INSTALL_RPATH ${SHERPA_ONNX_ROOT}/lib
         )
+
+        # Phase7 独立目标保护 Phase6 可恢复基线，并接入 SceneState/风险/TTS 仲裁闭环。
+        add_executable(yolov5_phase7
+            src/main_thread_camera.cpp
+            src/yolov5threadpool.cpp
+        )
+        target_compile_definitions(yolov5_phase7 PRIVATE
+            RK3588_BLIND_PHASE6_AUDIO=1 RK3588_BLIND_PHASE7_SAFETY=1)
+        target_include_directories(yolov5_phase7 PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src
+            ${REFERENCE_DIR}/src
+            ${RKNN_INCLUDE_DIR}
+            ${OpenCV_INCLUDE_DIRS}
+        )
+        target_link_libraries(yolov5_phase7 PRIVATE
+            phase1_preprocess phase2_io_mode phase3_worker_scheduler phase5_cpu_affinity
+            phase6_audio_runtime phase7_safety_core model_engine nn_process Threads::Threads
+            ${OpenCV_LIBS}
+        )
+        target_compile_options(yolov5_phase7 PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        set_target_properties(yolov5_phase7 PROPERTIES
+            BUILD_RPATH ${SHERPA_ONNX_ROOT}/lib
+            INSTALL_RPATH ${SHERPA_ONNX_ROOT}/lib
+        )
     endif()
 
     # 独立 RGA smoke 不初始化摄像头/RKNN，先隔离验证旧 BSP 的 IM2D 路径。
@@ -291,4 +335,13 @@ if(BUILD_TESTING)
     add_test(NAME phase6_unit_tests COMMAND phase6_unit_tests)
     add_test(NAME phase6_summary_tests
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_summarize_phase6.py)
+    add_test(NAME phase7_summary_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_summarize_phase7.py)
+
+    add_executable(phase7_unit_tests tests/phase7_unit_tests.cpp)
+    target_include_directories(phase7_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(phase7_unit_tests PRIVATE
+        phase6_audio_core phase7_safety_core Threads::Threads)
+    target_compile_options(phase7_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME phase7_unit_tests COMMAND phase7_unit_tests)
 endif()

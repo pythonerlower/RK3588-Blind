@@ -7,9 +7,12 @@
 
 namespace rk3588_blind {
 
+constexpr int32_t kAudioPriorityNormal = 10;
+constexpr int32_t kAudioPriorityDanger = 100;
+
 struct AudioMessage {
     std::string text;
-    int32_t priority = 0;
+    int32_t priority = kAudioPriorityNormal;
     std::chrono::steady_clock::time_point timestamp{};
 };
 

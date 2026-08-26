@@ -6,6 +6,7 @@
 #include <string>
 
 #include "audio/asr_result.h"
+#include "audio/audio_arbitrator.h"
 #include "audio/audio_capture.h"
 #include "audio/audio_message.h"
 #include "audio/audio_playback.h"
@@ -18,6 +19,8 @@ struct AudioServiceStats {
     AudioCaptureStats capture;
     VadAsrStats vad_asr;
     AudioPlaybackStats playback;
+    AudioArbitratorStats arbitration;
+    uint64_t self_asr_false_triggers = 0U;
     size_t pcm_queue_depth = 0U;
     size_t pcm_queue_high_watermark = 0U;
 };
@@ -33,7 +36,11 @@ public:
 
     /* Start/Stop 由编排线程串行调用；Speak 可由视觉 callback 并发调用。 */
     bool Start(ResultCallback callback, std::string *error);
-    bool Speak(std::string text, int32_t priority = 0);
+    bool Speak(std::string text, int32_t priority = kAudioPriorityNormal);
+    bool Speak(std::string text, int32_t priority,
+               std::chrono::steady_clock::time_point source_timestamp);
+    bool RepeatLast();
+    void CancelNoncritical();
     void StopPlayback();
     void Stop();
     bool IsRunning() const;

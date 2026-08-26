@@ -21,6 +21,7 @@ struct VadAsrStats {
     uint64_t asr_nonempty = 0U;
     uint64_t command_matches = 0U;
     uint64_t failures = 0U;
+    uint64_t half_duplex_suppressed_frames = 0U;
     double last_decode_ms = 0.0;
     double last_rtf = 0.0;
 };
@@ -28,6 +29,7 @@ struct VadAsrStats {
 class VadAsrWorker {
 public:
     using ResultCallback = std::function<void(const AsrResult &)>;
+    using InputGate = std::function<bool()>;
 
     explicit VadAsrWorker(VadAsrConfig config);
     ~VadAsrWorker();
@@ -35,6 +37,9 @@ public:
     VadAsrWorker &operator=(const VadAsrWorker &) = delete;
 
     /* Start/Stop 不可并发调用；Stop 会关闭输入队列并等待已领取数据结束。 */
+    bool Start(DropOldestQueue<PcmFrame> *queue, ResultCallback callback, InputGate input_gate,
+               std::string *error);
+    /* Phase6 文件烟测不需要 half-duplex，保留原 API 以避免破坏既有调用方。 */
     bool Start(DropOldestQueue<PcmFrame> *queue, ResultCallback callback,
                std::string *error);
     void Stop();

@@ -34,6 +34,10 @@
 #ifdef RK3588_BLIND_PHASE6_AUDIO
 #include "audio/audio_service.h"
 #endif
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+#include "safety/command_router.h"
+#include "safety/safety_event_engine.h"
+#endif
 
 using namespace cv;
 using namespace std;
@@ -352,6 +356,11 @@ static AudioQueue audio_queue;
 // 推理 callback 可能来自 worker 线程，因此发布/撤销都使用原子指针。
 static std::atomic<rk3588_blind::AudioService *> phase6_audio_service{nullptr};
 #endif
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+// SafetyEventEngine 只由串行化后的推理 callback 写入；SceneState 内部保护 ASR 并发读取。
+static rk3588_blind::SceneState phase7_scene_state;
+static rk3588_blind::SafetyEventEngine phase7_safety_engine(&phase7_scene_state);
+#endif
 
 static atomic<bool> enable_video_output(true);
 static string output_video_path = "./output.avi";
@@ -394,9 +403,9 @@ static std::mutex callback_mutex;
 bool needs_annotated_frame()
 {
     return runtime_config.display || enable_video_output ||
-#ifdef RK3588_BLIND_PHASE6_AUDIO
+#if defined(RK3588_BLIND_PHASE6_AUDIO) && !defined(RK3588_BLIND_PHASE7_SAFETY)
            (enable_audio_output && enable_detection_audio_output) ||
-#else
+#elif !defined(RK3588_BLIND_PHASE6_AUDIO)
            enable_audio_output ||
 #endif
            !runtime_config.snapshot_path.empty();
@@ -432,6 +441,41 @@ bool restore_detection_boxes(detect_result_group_t *group,
     }
     return true;
 }
+
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+std::vector<rk3588_blind::SafetyDetection> BuildSafetyDetections(
+    const detect_result_group_t &group,
+    const rk3588_blind::LetterboxTransform &transform,
+    const cv::Mat &source_image)
+{
+    std::vector<rk3588_blind::SafetyDetection> detections;
+    if (group.count < 0 || group.count > OBJ_NUMB_MAX_SIZE || transform.src_width <= 0 ||
+        transform.src_height <= 0) {
+        return detections;
+    }
+    detections.reserve(static_cast<size_t>(group.count));
+    for (int32_t index = 0; index < group.count; ++index) {
+        const detect_result_t &raw = group.results[index];
+        const char *name_end = std::find(raw.name, raw.name + OBJ_NAME_MAX_SIZE, '\0');
+        rk3588_blind::SafetyDetection detection;
+        detection.label.assign(raw.name, name_end);
+        if (detection.label == "traffic light" && !source_image.empty()) {
+            detection.label = detect_traffic_light_color(source_image, &raw);
+        }
+        detection.confidence = raw.prop;
+        detection.left = static_cast<float>(raw.box.left) /
+                         static_cast<float>(transform.src_width);
+        detection.top = static_cast<float>(raw.box.top) /
+                        static_cast<float>(transform.src_height);
+        detection.right = static_cast<float>(raw.box.right) /
+                          static_cast<float>(transform.src_width);
+        detection.bottom = static_cast<float>(raw.box.bottom) /
+                           static_cast<float>(transform.src_height);
+        detections.push_back(std::move(detection));
+    }
+    return detections;
+}
+#endif
 
 // 距离滤波和平滑处理
 struct DistanceFilter {
@@ -835,6 +879,50 @@ void inference_callback(const InferenceTiming& timing,
 
    // 6. 生成语音提示和检测信息
     std::string detection_info;
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+    {
+        const auto safety_started = PipelineClock::now();
+        rk3588_blind::SafetyEvaluation evaluation;
+        std::string safety_error;
+        const std::vector<rk3588_blind::SafetyDetection> safety_detections =
+            BuildSafetyDetections(detect_result_group, letterbox, origin_img);
+        if (!phase7_safety_engine.Evaluate(safety_detections, safety_started,
+                                           &evaluation, &safety_error)) {
+            std::cerr << "[ERROR] SAFETY_EVALUATION frame_id=" << timing.frame_id
+                      << " detail=" << safety_error << std::endl;
+        } else {
+            detection_info = phase7_scene_state.Snapshot().latest_summary;
+            if (evaluation.event_emitted) {
+                const double event_latency_ms = std::chrono::duration<double, std::milli>(
+                    safety_started - timing.capture_timestamp).count();
+                bool accepted = false;
+                rk3588_blind::AudioService *service =
+                    phase6_audio_service.load(std::memory_order_acquire);
+                if (enable_audio_output && enable_detection_audio_output && service != nullptr) {
+                    const int32_t priority =
+                        evaluation.event.level == rk3588_blind::SafetyLevel::kDanger
+                            ? rk3588_blind::kAudioPriorityDanger
+                            : rk3588_blind::kAudioPriorityNormal;
+                    accepted = service->Speak(evaluation.event.announcement, priority,
+                                              evaluation.event.detected_at);
+                    if (accepted) {
+                        phase7_scene_state.RecordAnnouncement(evaluation.event.announcement);
+                    }
+                }
+                std::cout << std::fixed << std::setprecision(3)
+                          << "SAFETY_EVENT sequence=" << evaluation.event.sequence
+                          << " level=" << rk3588_blind::SafetyLevelName(evaluation.event.level)
+                          << " label=" << evaluation.event.label
+                          << " event_latency_ms=" << event_latency_ms
+                          << " tts_accepted=" << (accepted ? 1 : 0) << std::endl;
+                if (enable_audio_output && enable_detection_audio_output && !accepted) {
+                    std::cerr << "[WARN] Phase7 安全事件 TTS 消息未接受: sequence="
+                              << evaluation.event.sequence << std::endl;
+                }
+            }
+        }
+    }
+#else
     if (detect_result_group.count > 0 && enable_audio_output
 #ifdef RK3588_BLIND_PHASE6_AUDIO
         && enable_detection_audio_output
@@ -947,6 +1035,7 @@ void inference_callback(const InferenceTiming& timing,
 #endif
         }
     }
+#endif
 
     // 7. 写视频
     if (enable_video_output) {
@@ -1618,6 +1707,10 @@ int main(int argc, char* argv[])
         rk3588_blind::AudioServiceConfig audio_config;
         audio_config.enable_capture = runtime_config.audio_capture;
         audio_config.enable_playback = enable_audio_output;
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+        // Phase7 由 SafetyCommandRouter 处理“停止”，只取消非关键语音，不能误停 DANGER。
+        audio_config.auto_stop_command = false;
+#endif
         audio_config.capture.device = runtime_config.audio_input_device;
         audio_config.playback.device = runtime_config.audio_output_device;
         audio_config.vad_asr.vad_model = runtime_config.vad_model_path;
@@ -1626,8 +1719,54 @@ int main(int argc, char* argv[])
         audio_config.vad_asr.num_threads = runtime_config.asr_threads;
         audio_service.reset(new (std::nothrow) rk3588_blind::AudioService(std::move(audio_config)));
         std::string audio_error;
-        if (!audio_service || !audio_service->Start(
-                                  [](const rk3588_blind::AsrResult &) {}, &audio_error)) {
+        rk3588_blind::AudioService::ResultCallback asr_callback;
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+        if (audio_service) {
+            asr_callback = [service = audio_service.get()](const rk3588_blind::AsrResult &result) {
+                const rk3588_blind::SafetyCommandResponse response =
+                    rk3588_blind::RouteSafetyCommand(result.command, phase7_scene_state);
+                if (!response.handled) {
+                    std::cout << "SAFETY_COMMAND command="
+                              << rk3588_blind::VoiceCommandName(result.command)
+                              << " handled=0" << std::endl;
+                    return;
+                }
+                bool accepted = true;
+                switch (response.action) {
+                case rk3588_blind::SafetyCommandAction::kSpeak:
+                    accepted = service->Speak(response.text, rk3588_blind::kAudioPriorityNormal,
+                                              result.completed_at);
+                    if (accepted) phase7_scene_state.RecordAnnouncement(response.text);
+                    break;
+                case rk3588_blind::SafetyCommandAction::kRepeatLast:
+                    accepted = service->RepeatLast();
+                    break;
+                case rk3588_blind::SafetyCommandAction::kCancelNoncritical:
+                    service->CancelNoncritical();
+                    break;
+                case rk3588_blind::SafetyCommandAction::kNone:
+                default:
+                    accepted = false;
+                    break;
+                }
+                const double command_to_tts_ms = std::chrono::duration<double, std::milli>(
+                    PipelineClock::now() - result.completed_at).count();
+                std::cout << std::fixed << std::setprecision(3)
+                          << "SAFETY_COMMAND command="
+                          << rk3588_blind::VoiceCommandName(result.command)
+                          << " handled=1 action=" << static_cast<int32_t>(response.action)
+                          << " accepted=" << (accepted ? 1 : 0)
+                          << " command_to_tts_enqueue_ms=" << command_to_tts_ms << std::endl;
+                if (!accepted) {
+                    std::cerr << "[WARN] Phase7 命令响应未执行: command="
+                              << rk3588_blind::VoiceCommandName(result.command) << std::endl;
+                }
+            };
+        }
+#else
+        asr_callback = [](const rk3588_blind::AsrResult &) {};
+#endif
+        if (!audio_service || !audio_service->Start(std::move(asr_callback), &audio_error)) {
             std::cerr << "[ERROR] Phase6 音频服务初始化失败: " << audio_error << std::endl;
             if (runtime_config.display) cv::destroyAllWindows();
             pool.Stop();
@@ -1715,6 +1854,19 @@ int main(int argc, char* argv[])
               << " capture_runtime_ms="
               << static_cast<double>(capture_runtime_us.load()) / 1000.0
               << std::endl;
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+    const rk3588_blind::SafetyEngineStats safety_stats = phase7_safety_engine.GetStats();
+    const rk3588_blind::SceneSnapshot final_scene = phase7_scene_state.Snapshot();
+    std::cout << std::fixed << std::setprecision(3)
+              << "SAFETY_SUMMARY frames=" << safety_stats.frames
+              << " invalid_detections=" << safety_stats.invalid_detections
+              << " event_candidates=" << safety_stats.event_candidates
+              << " events_emitted=" << safety_stats.events_emitted
+              << " events_suppressed=" << safety_stats.events_suppressed
+              << " safety_engine_ms=" << safety_stats.last_evaluation_ms
+              << " final_level=" << rk3588_blind::SafetyLevelName(final_scene.safety_level)
+              << " scene_generation=" << final_scene.generation << std::endl;
+#endif
     return stats.inference_failures == 0U && stats.preprocess_failures == 0U &&
                    workers_drained
                ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -157,3 +157,23 @@ MIC hw_params 配置成功且无 read error，25 秒结束却仍是 `captured_fr
 
 声学回采叠加 eSpeak 音质、扬声器频响、MIC 增益和无 AEC 环境，不能隔离 ASR/路由行为。
 最终将真实回采用于设备链路验证，将预置 WAV 用于可重复命令验证，并区分两类证据。
+
+# Phase7 half-duplex 验收中外部声学注入不稳定
+
+## 问题
+
+外部播放器成功向 PulseAudio 播放问询，但 MIC/VAD 有时完整触发、有时完全不触发，不能
+作为 Phase7 自动硬门。
+
+## 调试过程
+
+先发现固定 3 秒注入仍处于 TTS mute 窗口，改为等待 `LISTENING`；再单变量提高 WAV
+幅度并切换到 Phase6 验证过的 `aplay -D pulse`。链路曾完整通过，但相同配置复测失败，
+确认声学环境而非路由代码具有非确定性。停止继续调参，建立固定 WAV 直入 VAD/ASR 后
+立即 Router/TTS 的同进程 smoke。
+
+## 原因
+
+无 AEC 的板载扬声器→房间→MIC 回采受声学耦合、增益和瞬时环境影响；播放成功不等于
+VAD 输入稳定。最终以固定 WAV 验证命令语义闭环，以真实 TTS+MIC 并发验证 half-duplex，
+两类证据分离后最终 benchmark 稳定 PASS。

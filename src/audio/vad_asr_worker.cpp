@@ -40,7 +40,7 @@ public:
     explicit Impl(VadAsrConfig config) : config_(std::move(config)) {}
     ~Impl() { Stop(); }
 
-    bool Start(DropOldestQueue<PcmFrame> *queue, ResultCallback callback,
+    bool Start(DropOldestQueue<PcmFrame> *queue, ResultCallback callback, InputGate input_gate,
                std::string *error)
     {
         if (running_.load(std::memory_order_acquire)) {
@@ -57,6 +57,7 @@ public:
         }
         queue_ = queue;
         callback_ = std::move(callback);
+        input_gate_ = std::move(input_gate);
         running_.store(true, std::memory_order_release);
         try {
             thread_ = std::thread(&Impl::Run, this);
@@ -64,6 +65,7 @@ public:
             running_.store(false, std::memory_order_release);
             queue_ = nullptr;
             callback_ = ResultCallback{};
+            input_gate_ = InputGate{};
             DestroyEngines();
             if (error != nullptr) *error = std::string("create VAD/ASR thread failed: ") + exception.what();
             return false;
@@ -83,8 +85,11 @@ public:
         running_.store(false, std::memory_order_release);
         queue_ = nullptr;
         callback_ = ResultCallback{};
+        input_gate_ = InputGate{};
         pending_samples_.clear();
         tracker_.Reset();
+        half_duplex_muted_ = false;
+        have_sequence_ = false;
         DestroyEngines();
     }
 
@@ -101,6 +106,8 @@ public:
         result.asr_nonempty = asr_nonempty_.load(std::memory_order_relaxed);
         result.command_matches = command_matches_.load(std::memory_order_relaxed);
         result.failures = failures_.load(std::memory_order_relaxed);
+        result.half_duplex_suppressed_frames =
+            half_duplex_suppressed_frames_.load(std::memory_order_relaxed);
         result.last_decode_ms = static_cast<double>(last_decode_us_.load(std::memory_order_relaxed)) / 1000.0;
         result.last_rtf = static_cast<double>(last_rtf_ppm_.load(std::memory_order_relaxed)) / 1000000.0;
         return result;
@@ -291,6 +298,38 @@ private:
 
     void ProcessFrame(const PcmFrame &frame)
     {
+        bool suppress = false;
+        if (input_gate_) {
+            try {
+                suppress = input_gate_();
+            } catch (const std::exception &exception) {
+                ++failures_;
+                suppress = true;
+                std::cerr << "[ERROR] AUDIO_ARBITRATION input gate failed: "
+                          << exception.what() << std::endl;
+            } catch (...) {
+                ++failures_;
+                suppress = true;
+                std::cerr << "[ERROR] AUDIO_ARBITRATION input gate failed: unknown exception"
+                          << std::endl;
+            }
+        }
+        if (suppress) {
+            ++half_duplex_suppressed_frames_;
+            if (!half_duplex_muted_) {
+                pending_samples_.clear();
+                tracker_.Reset();
+                have_sequence_ = false;
+                SherpaOnnxVoiceActivityDetectorReset(vad_);
+                half_duplex_muted_ = true;
+                std::cout << "AUDIO_ARBITRATION state=MIC_MUTE_FOR_ASR" << std::endl;
+            }
+            return;
+        }
+        if (half_duplex_muted_) {
+            half_duplex_muted_ = false;
+            std::cout << "AUDIO_ARBITRATION state=LISTENING" << std::endl;
+        }
         if (have_sequence_ && frame.sequence != expected_sequence_) {
             ResetAfterDiscontinuity(expected_sequence_, frame.sequence);
         }
@@ -341,12 +380,14 @@ private:
     VadAsrConfig config_;
     DropOldestQueue<PcmFrame> *queue_ = nullptr;
     ResultCallback callback_;
+    InputGate input_gate_;
     const SherpaOnnxOfflineRecognizer *recognizer_ = nullptr;
     const SherpaOnnxVoiceActivityDetector *vad_ = nullptr;
     VadStateTracker tracker_;
     std::vector<float> pending_samples_;
     std::thread thread_;
     bool have_sequence_ = false;
+    bool half_duplex_muted_ = false;
     uint64_t expected_sequence_ = 0U;
     std::atomic<bool> running_{false};
     std::atomic<uint64_t> consumed_frames_{0U};
@@ -357,6 +398,7 @@ private:
     std::atomic<uint64_t> asr_nonempty_{0U};
     std::atomic<uint64_t> command_matches_{0U};
     std::atomic<uint64_t> failures_{0U};
+    std::atomic<uint64_t> half_duplex_suppressed_frames_{0U};
     std::atomic<int64_t> last_decode_us_{0};
     std::atomic<int64_t> last_rtf_ppm_{0};
 };
@@ -367,13 +409,19 @@ VadAsrWorker::VadAsrWorker(VadAsrConfig config)
 VadAsrWorker::~VadAsrWorker() = default;
 
 bool VadAsrWorker::Start(DropOldestQueue<PcmFrame> *queue, ResultCallback callback,
-                         std::string *error)
+                         InputGate input_gate, std::string *error)
 {
     if (!impl_) {
         if (error != nullptr) *error = "allocate VadAsrWorker implementation failed";
         return false;
     }
-    return impl_->Start(queue, std::move(callback), error);
+    return impl_->Start(queue, std::move(callback), std::move(input_gate), error);
+}
+
+bool VadAsrWorker::Start(DropOldestQueue<PcmFrame> *queue, ResultCallback callback,
+                         std::string *error)
+{
+    return Start(queue, std::move(callback), InputGate{}, error);
 }
 
 void VadAsrWorker::Stop()

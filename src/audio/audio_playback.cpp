@@ -15,7 +15,7 @@
 #include <thread>
 #include <utility>
 
-#include "audio/bounded_queue.h"
+#include "audio/priority_audio_queue.h"
 
 namespace rk3588_blind {
 namespace {
@@ -40,7 +40,7 @@ public:
         : config_(std::move(config)), queue_(config_.queue_capacity) {}
     ~Impl() { Stop(); }
 
-    bool Start(std::string *error)
+    bool Start(StateCallback state_callback, std::string *error)
     {
         if (running_.load(std::memory_order_acquire)) {
             if (error != nullptr) *error = "audio playback is already running";
@@ -92,6 +92,7 @@ public:
             return false;
         }
 
+        state_callback_ = std::move(state_callback);
         stop_requested_.store(false, std::memory_order_release);
         interrupt_requested_.store(false, std::memory_order_release);
         running_.store(true, std::memory_order_release);
@@ -102,6 +103,7 @@ public:
             ClosePcm();
             espeak_Terminate();
             g_active_playback.store(nullptr, std::memory_order_release);
+            state_callback_ = StateCallback{};
             if (error != nullptr) *error = std::string("create playback thread failed: ") + exception.what();
             return false;
         }
@@ -121,11 +123,23 @@ public:
         if (message.timestamp == std::chrono::steady_clock::time_point{}) {
             message.timestamp = std::chrono::steady_clock::now();
         }
-        const QueuePushResult result = queue_.Push(std::move(message));
-        if (result == QueuePushResult::kClosed) return false;
+        const int32_t priority = message.priority;
+        const PriorityQueuePushResult result = queue_.Push(std::move(message));
+        if (result == PriorityQueuePushResult::kClosed ||
+            result == PriorityQueuePushResult::kDroppedIncoming) {
+            if (result == PriorityQueuePushResult::kDroppedIncoming) {
+                queue_drops_.fetch_add(1U, std::memory_order_relaxed);
+            }
+            return false;
+        }
         enqueued_.fetch_add(1U, std::memory_order_relaxed);
-        if (result == QueuePushResult::kDroppedOldest) {
+        if (result == PriorityQueuePushResult::kDroppedLowerPriority) {
             queue_drops_.fetch_add(1U, std::memory_order_relaxed);
+        }
+        const int32_t active = active_priority_.load(std::memory_order_acquire);
+        if (active != kNoActivePriority && priority > active) {
+            interrupt_requested_.store(true, std::memory_order_release);
+            priority_preemptions_.fetch_add(1U, std::memory_order_relaxed);
         }
         return true;
     }
@@ -138,6 +152,19 @@ public:
         interrupted_.fetch_add(1U + static_cast<uint64_t>(removed), std::memory_order_relaxed);
     }
 
+    void CancelBelow(int32_t minimum_priority)
+    {
+        if (!running_.load(std::memory_order_acquire)) return;
+        const size_t removed = queue_.ClearBelow(minimum_priority);
+        uint64_t canceled = static_cast<uint64_t>(removed);
+        const int32_t active = active_priority_.load(std::memory_order_acquire);
+        if (active != kNoActivePriority && active < minimum_priority) {
+            interrupt_requested_.store(true, std::memory_order_release);
+            ++canceled;
+        }
+        noncritical_canceled_.fetch_add(canceled, std::memory_order_relaxed);
+    }
+
     void Stop()
     {
         stop_requested_.store(true, std::memory_order_release);
@@ -145,6 +172,8 @@ public:
         queue_.Close();
         if (thread_.joinable()) thread_.join();
         running_.store(false, std::memory_order_release);
+        NotifyPlaybackState(false);
+        state_callback_ = StateCallback{};
         ClosePcm();
         if (g_active_playback.load(std::memory_order_acquire) == this) {
             const espeak_ERROR rc = espeak_Terminate();
@@ -168,13 +197,31 @@ public:
         result.recoveries = recoveries_.load(std::memory_order_relaxed);
         result.write_errors = write_errors_.load(std::memory_order_relaxed);
         result.interrupted = interrupted_.load(std::memory_order_relaxed);
+        result.priority_preemptions = priority_preemptions_.load(std::memory_order_relaxed);
+        result.noncritical_canceled = noncritical_canceled_.load(std::memory_order_relaxed);
         result.written_samples = written_samples_.load(std::memory_order_relaxed);
+        result.queue_depth = queue_.Size();
+        result.queue_high_watermark = queue_.HighWatermark();
         result.last_first_audio_ms =
             static_cast<double>(last_first_audio_us_.load(std::memory_order_relaxed)) / 1000.0;
         return result;
     }
 
 private:
+    void NotifyPlaybackState(bool playing)
+    {
+        const bool previous = playback_active_.exchange(playing, std::memory_order_acq_rel);
+        if (previous == playing || !state_callback_) return;
+        try {
+            state_callback_(playing);
+        } catch (const std::exception &exception) {
+            std::cerr << "[ERROR] playback state callback failed: " << exception.what()
+                      << std::endl;
+        } catch (...) {
+            std::cerr << "[ERROR] playback state callback failed: unknown exception" << std::endl;
+        }
+    }
+
     bool OpenPcm(std::string *error)
     {
         int rc = snd_pcm_open(&pcm_, config_.device.c_str(), SND_PCM_STREAM_PLAYBACK,
@@ -280,7 +327,9 @@ private:
                 last_first_audio_us_.store(latency_us, std::memory_order_relaxed);
                 std::cout << std::fixed << std::setprecision(3)
                           << "AUDIO_PLAYBACK first_audio_ms="
-                          << static_cast<double>(latency_us) / 1000.0 << std::endl;
+                          << static_cast<double>(latency_us) / 1000.0
+                          << " priority="
+                          << active_priority_.load(std::memory_order_relaxed) << std::endl;
             }
         }
         return 0;
@@ -300,11 +349,17 @@ private:
             while (!stop_requested_.load(std::memory_order_acquire) && queue_.WaitPop(&message)) {
                 if (stop_requested_.load(std::memory_order_acquire)) break;
                 interrupt_requested_.store(false, std::memory_order_release);
+                active_priority_.store(message.priority, std::memory_order_release);
+                if (queue_.HighestPriority() > message.priority) {
+                    interrupt_requested_.store(true, std::memory_order_release);
+                    priority_preemptions_.fetch_add(1U, std::memory_order_relaxed);
+                }
                 first_audio_written_.store(false, std::memory_order_release);
                 current_message_time_us_.store(
                     std::chrono::duration_cast<std::chrono::microseconds>(
                         message.timestamp.time_since_epoch()).count(),
                     std::memory_order_relaxed);
+                NotifyPlaybackState(true);
                 unsigned int identifier = 0U;
                 const espeak_ERROR rc = espeak_Synth(
                     message.text.c_str(), message.text.size() + 1U, 0U, POS_CHARACTER, 0U,
@@ -316,6 +371,8 @@ private:
                 } else if (!interrupt_requested_.load(std::memory_order_acquire)) {
                     synthesized_.fetch_add(1U, std::memory_order_relaxed);
                 }
+                active_priority_.store(kNoActivePriority, std::memory_order_release);
+                NotifyPlaybackState(false);
             }
         } catch (const std::exception &exception) {
             synthesis_failures_.fetch_add(1U, std::memory_order_relaxed);
@@ -324,17 +381,22 @@ private:
             synthesis_failures_.fetch_add(1U, std::memory_order_relaxed);
             std::cerr << "[ERROR] playback worker unknown exception" << std::endl;
         }
+        active_priority_.store(kNoActivePriority, std::memory_order_release);
+        NotifyPlaybackState(false);
         running_.store(false, std::memory_order_release);
     }
 
+    static constexpr int32_t kNoActivePriority = std::numeric_limits<int32_t>::min();
     AudioPlaybackConfig config_;
-    DropOldestQueue<AudioMessage> queue_;
+    PriorityAudioQueue queue_;
     snd_pcm_t *pcm_ = nullptr;
     int32_t sample_rate_ = 0;
     std::thread thread_;
     std::atomic<bool> stop_requested_{false};
     std::atomic<bool> interrupt_requested_{false};
     std::atomic<bool> running_{false};
+    std::atomic<bool> playback_active_{false};
+    std::atomic<int32_t> active_priority_{kNoActivePriority};
     std::atomic<bool> first_audio_written_{false};
     std::atomic<uint64_t> enqueued_{0U};
     std::atomic<uint64_t> queue_drops_{0U};
@@ -344,9 +406,12 @@ private:
     std::atomic<uint64_t> recoveries_{0U};
     std::atomic<uint64_t> write_errors_{0U};
     std::atomic<uint64_t> interrupted_{0U};
+    std::atomic<uint64_t> priority_preemptions_{0U};
+    std::atomic<uint64_t> noncritical_canceled_{0U};
     std::atomic<uint64_t> written_samples_{0U};
     std::atomic<int64_t> current_message_time_us_{0};
     std::atomic<int64_t> last_first_audio_us_{0};
+    StateCallback state_callback_;
 };
 
 AudioPlayback::AudioPlayback(AudioPlaybackConfig config)
@@ -354,13 +419,13 @@ AudioPlayback::AudioPlayback(AudioPlaybackConfig config)
 
 AudioPlayback::~AudioPlayback() = default;
 
-bool AudioPlayback::Start(std::string *error)
+bool AudioPlayback::Start(StateCallback state_callback, std::string *error)
 {
     if (!impl_) {
         if (error != nullptr) *error = "allocate AudioPlayback implementation failed";
         return false;
     }
-    return impl_->Start(error);
+    return impl_->Start(std::move(state_callback), error);
 }
 
 bool AudioPlayback::Enqueue(AudioMessage message)
@@ -371,6 +436,11 @@ bool AudioPlayback::Enqueue(AudioMessage message)
 void AudioPlayback::Interrupt()
 {
     if (impl_) impl_->Interrupt();
+}
+
+void AudioPlayback::CancelBelow(int32_t minimum_priority)
+{
+    if (impl_) impl_->CancelBelow(minimum_priority);
 }
 
 void AudioPlayback::Stop()

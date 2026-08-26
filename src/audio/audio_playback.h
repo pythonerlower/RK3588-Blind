@@ -2,6 +2,7 @@
 #define RK3588_BLIND_AUDIO_AUDIO_PLAYBACK_H
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -19,7 +20,11 @@ struct AudioPlaybackStats {
     uint64_t recoveries = 0U;
     uint64_t write_errors = 0U;
     uint64_t interrupted = 0U;
+    uint64_t priority_preemptions = 0U;
+    uint64_t noncritical_canceled = 0U;
     uint64_t written_samples = 0U;
+    size_t queue_depth = 0U;
+    size_t queue_high_watermark = 0U;
     double last_first_audio_ms = 0.0;
 };
 
@@ -29,14 +34,16 @@ struct AudioPlaybackStats {
  */
 class AudioPlayback {
 public:
+    using StateCallback = std::function<void(bool)>;
     explicit AudioPlayback(AudioPlaybackConfig config);
     ~AudioPlayback();
     AudioPlayback(const AudioPlayback &) = delete;
     AudioPlayback &operator=(const AudioPlayback &) = delete;
 
-    bool Start(std::string *error);
+    bool Start(StateCallback state_callback, std::string *error);
     bool Enqueue(AudioMessage message);
     void Interrupt();
+    void CancelBelow(int32_t minimum_priority);
     void Stop();
     bool IsRunning() const;
     AudioPlaybackStats GetStats() const;
