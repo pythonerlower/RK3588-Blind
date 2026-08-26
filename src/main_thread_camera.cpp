@@ -31,6 +31,7 @@
 #include <new>
 #include "video/rga_preprocess.h"
 #include "runtime/cpu_affinity.h"
+#include "runtime/phase9_config.h"
 #ifdef RK3588_BLIND_PHASE8_MEDIA
 #include "media/media_service.h"
 #endif
@@ -362,7 +363,9 @@ static std::atomic<rk3588_blind::AudioService *> phase6_audio_service{nullptr};
 #ifdef RK3588_BLIND_PHASE7_SAFETY
 // SafetyEventEngine 只由串行化后的推理 callback 写入；SceneState 内部保护 ASR 并发读取。
 static rk3588_blind::SceneState phase7_scene_state;
-static rk3588_blind::SafetyEventEngine phase7_safety_engine(&phase7_scene_state);
+// Phase9 的 ROI/关键类别来自启动参数，必须在任何 worker 启动前完成构造。
+static std::unique_ptr<rk3588_blind::SafetyEventEngine> phase7_safety_engine;
+static std::atomic<uint64_t> phase7_safety_failures{0U};
 #endif
 
 #ifdef RK3588_BLIND_PHASE8_MEDIA
@@ -392,6 +395,11 @@ struct RuntimeConfig {
     int32_t duration_seconds = 0;
     std::string camera_device = "/dev/video11";
     std::string snapshot_path;
+    float confidence_threshold = 0.25F;
+    float nms_threshold = 0.45F;
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+    rk3588_blind::SafetyEngineConfig safety;
+#endif
 #ifdef RK3588_BLIND_PHASE6_AUDIO
     bool audio_capture = false;
     std::string audio_input_device = "plughw:CARD=rockchipnau8822,DEV=0";
@@ -400,6 +408,10 @@ struct RuntimeConfig {
     std::string asr_model_path;
     std::string asr_tokens_path;
     int32_t asr_threads = 2;
+    rk3588_blind::MicGainMode mic_gain_mode = rk3588_blind::MicGainMode::kKeep;
+    std::string tts_backend = "espeak";
+    std::string tts_voice = "cmn";
+    int32_t tts_volume = 150;
 #endif
 };
 
@@ -900,10 +912,14 @@ void inference_callback(const InferenceTiming& timing,
         std::string safety_error;
         const std::vector<rk3588_blind::SafetyDetection> safety_detections =
             BuildSafetyDetections(detect_result_group, letterbox, origin_img);
-        if (!phase7_safety_engine.Evaluate(safety_detections, safety_started,
-                                           &evaluation, &safety_error)) {
+        if (!phase7_safety_engine ||
+            !phase7_safety_engine->Evaluate(safety_detections, safety_started,
+                                            &evaluation, &safety_error)) {
+            phase7_safety_failures.fetch_add(1U, std::memory_order_relaxed);
             std::cerr << "[ERROR] SAFETY_EVALUATION frame_id=" << timing.frame_id
-                      << " detail=" << safety_error << std::endl;
+                      << " detail=" << (phase7_safety_engine ? safety_error
+                                                              : "engine is not initialized")
+                      << std::endl;
         } else {
             detection_info = phase7_scene_state.Snapshot().latest_summary;
             if (evaluation.event_emitted) {
@@ -1402,6 +1418,8 @@ void PrintUsage(const char *program)
         << "  --headless | --display   关闭/启用窗口（benchmark 使用 headless）\n"
         << "  --duration SECONDS       到时后正常退出，0 表示持续运行\n"
         << "  --camera /dev/videoN     指定摄像头设备\n"
+        << "  --conf FLOAT             检测置信度阈值 0..1（默认 0.25）\n"
+        << "  --nms FLOAT              NMS IoU 阈值 0..1（默认 0.45）\n"
         << "  --snapshot PATH          保存首帧带框图，用于 headless 正确性检查\n"
         << "  --no-audio | --audio     关闭/启用原有语音播报\n"
 #ifdef RK3588_BLIND_PHASE6_AUDIO
@@ -1413,7 +1431,15 @@ void PrintUsage(const char *program)
         << "  --asr-model PATH         SenseVoice model.int8.onnx 路径\n"
         << "  --asr-tokens PATH        SenseVoice tokens.txt 路径\n"
         << "  --asr-threads N          SenseVoice CPU 线程数 1..4（默认 2）\n"
+        << "  --mic-gain keep|max      保留 mixer 或设置 ADC/PGA 最大并回读（默认 keep）\n"
+        << "  --tts-backend espeak     TTS 后端（Phase9 当前只允许已验证的 espeak）\n"
+        << "  --tts-voice VOICE        eSpeak voice（默认 cmn）\n"
+        << "  --tts-volume N           eSpeak 音量 0..200（默认 150）\n"
         << "  --tts-test TEXT          启动后投递测试文本；可重复传入验证连续播放\n"
+#endif
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+        << "  --safety-roi L,T,R       道路风险 ROI 归一化坐标（默认 0.25,0.45,0.75）\n"
+        << "  --key-classes CSV        风险关键类别（默认 person,bicycle,motorcycle,car,bus,truck）\n"
 #endif
 #ifdef RK3588_BLIND_PHASE8_MEDIA
         << "  --record PATH           MPP H.264 裸流录像路径\n"
@@ -1548,6 +1574,24 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
                 return false;
             }
             runtime_config.camera_device = value;
+        } else if (argument == "--conf") {
+            const char *value = require_value("--conf");
+            std::string error;
+            if (value == nullptr || !rk3588_blind::ParseFloatInRange(
+                                        value == nullptr ? "" : value, 0.0F, 1.0F,
+                                        &runtime_config.confidence_threshold, &error)) {
+                std::cerr << "[ERROR] --conf 非法: " << error << std::endl;
+                return false;
+            }
+        } else if (argument == "--nms") {
+            const char *value = require_value("--nms");
+            std::string error;
+            if (value == nullptr || !rk3588_blind::ParseFloatInRange(
+                                        value == nullptr ? "" : value, 0.0F, 1.0F,
+                                        &runtime_config.nms_threshold, &error)) {
+                std::cerr << "[ERROR] --nms 非法: " << error << std::endl;
+                return false;
+            }
         } else if (argument == "--snapshot") {
             const char *value = require_value("--snapshot");
             if (value == nullptr || !IsSafeOutputPath(value)) {
@@ -1609,6 +1653,35 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
                 std::cerr << "[ERROR] --asr-threads 必须是 1..4 的整数" << std::endl;
                 return false;
             }
+        } else if (argument == "--mic-gain") {
+            const char *value = require_value("--mic-gain");
+            std::string error;
+            if (value == nullptr || !rk3588_blind::ParseMicGainMode(
+                                        value == nullptr ? "" : value,
+                                        &runtime_config.mic_gain_mode, &error)) {
+                std::cerr << "[ERROR] --mic-gain 非法: " << error << std::endl;
+                return false;
+            }
+        } else if (argument == "--tts-backend") {
+            const char *value = require_value("--tts-backend");
+            if (value == nullptr || std::string(value) != "espeak") {
+                std::cerr << "[ERROR] --tts-backend 当前仅支持 espeak" << std::endl;
+                return false;
+            }
+            runtime_config.tts_backend = value;
+        } else if (argument == "--tts-voice") {
+            const char *value = require_value("--tts-voice");
+            if (value == nullptr || !IsSafeAlsaDevice(value)) {
+                std::cerr << "[ERROR] --tts-voice 包含非法字符" << std::endl;
+                return false;
+            }
+            runtime_config.tts_voice = value;
+        } else if (argument == "--tts-volume") {
+            const char *value = require_value("--tts-volume");
+            if (value == nullptr || !ParseInt32(value, 0, 200, &runtime_config.tts_volume)) {
+                std::cerr << "[ERROR] --tts-volume 必须是 0..200 的整数" << std::endl;
+                return false;
+            }
         } else if (argument == "--tts-test") {
             const char *value = require_value("--tts-test");
             if (value == nullptr || !IsSafeTtsText(value)) {
@@ -1616,6 +1689,29 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
                 return false;
             }
             options->tts_test_messages.emplace_back(value);
+#endif
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+        } else if (argument == "--safety-roi") {
+            const char *value = require_value("--safety-roi");
+            rk3588_blind::SafetyRoiConfig roi;
+            std::string error;
+            if (value == nullptr || !rk3588_blind::ParseSafetyRoi(
+                                        value == nullptr ? "" : value, &roi, &error)) {
+                std::cerr << "[ERROR] --safety-roi 非法: " << error << std::endl;
+                return false;
+            }
+            runtime_config.safety.roi_left = roi.left;
+            runtime_config.safety.roi_top = roi.top;
+            runtime_config.safety.roi_right = roi.right;
+        } else if (argument == "--key-classes") {
+            const char *value = require_value("--key-classes");
+            std::string error;
+            if (value == nullptr || !rk3588_blind::ParseKeyClasses(
+                                        value == nullptr ? "" : value,
+                                        &runtime_config.safety.key_classes, &error)) {
+                std::cerr << "[ERROR] --key-classes 非法: " << error << std::endl;
+                return false;
+            }
 #endif
 #ifdef RK3588_BLIND_PHASE8_MEDIA
         } else if (argument == "--record") {
@@ -1703,7 +1799,11 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
     phase8_media_config.height = rk3588_blind::kMediaHeight;
     phase8_media_config.fps = rk3588_blind::kMediaFps;
 #endif
-    return !options->model_path.empty();
+    if (!IsSafeOutputPath(options->model_path)) {
+        std::cerr << "[ERROR] model_path 路径包含非法字符" << std::endl;
+        return false;
+    }
+    return true;
 }
 
 }  // namespace
@@ -1721,6 +1821,14 @@ int main(int argc, char* argv[])
         PrintUsage(argv[0]);
         return EXIT_FAILURE;
     }
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+    phase7_safety_engine.reset(new (std::nothrow)
+        rk3588_blind::SafetyEventEngine(&phase7_scene_state, runtime_config.safety));
+    if (!phase7_safety_engine) {
+        std::cerr << "[ERROR] SafetyEventEngine 内存分配失败" << std::endl;
+        return EXIT_FAILURE;
+    }
+#endif
 
     std::signal(SIGINT, handle_termination_signal);
     std::signal(SIGTERM, handle_termination_signal);
@@ -1733,6 +1841,8 @@ int main(int argc, char* argv[])
               << " queue=" << rk3588_blind::QueuePolicyName(runtime_config.queue_policy)
               << " worker_cpus=" << rk3588_blind::FormatCpuList(options.worker_cpu_ids)
               << " display=" << runtime_config.display
+              << " conf=" << runtime_config.confidence_threshold
+              << " nms=" << runtime_config.nms_threshold
               << " audio=" << enable_audio_output.load()
 #ifdef RK3588_BLIND_PHASE6_AUDIO
               << " audio_capture=" << runtime_config.audio_capture
@@ -1740,6 +1850,15 @@ int main(int argc, char* argv[])
               << " audio_input=" << runtime_config.audio_input_device
               << " audio_output=" << runtime_config.audio_output_device
               << " asr_threads=" << runtime_config.asr_threads
+              << " mic_gain=" << rk3588_blind::MicGainModeName(runtime_config.mic_gain_mode)
+              << " tts_backend=" << runtime_config.tts_backend
+              << " tts_voice=" << runtime_config.tts_voice
+              << " tts_volume=" << runtime_config.tts_volume
+#endif
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+              << " safety_roi=" << runtime_config.safety.roi_left << ","
+              << runtime_config.safety.roi_top << "," << runtime_config.safety.roi_right
+              << " key_classes=" << runtime_config.safety.key_classes.size()
 #endif
               << " video_output=" << enable_video_output.load()
 #ifdef RK3588_BLIND_PHASE8_MEDIA
@@ -1833,7 +1952,11 @@ int main(int argc, char* argv[])
         audio_config.auto_stop_command = false;
 #endif
         audio_config.capture.device = runtime_config.audio_input_device;
+        audio_config.capture.set_hardware_gain_max =
+            runtime_config.mic_gain_mode == rk3588_blind::MicGainMode::kMax;
         audio_config.playback.device = runtime_config.audio_output_device;
+        audio_config.playback.voice = runtime_config.tts_voice;
+        audio_config.playback.volume = runtime_config.tts_volume;
         audio_config.vad_asr.vad_model = runtime_config.vad_model_path;
         audio_config.vad_asr.asr_model = runtime_config.asr_model_path;
         audio_config.vad_asr.tokens = runtime_config.asr_tokens_path;
@@ -1913,7 +2036,8 @@ int main(int argc, char* argv[])
     if (enable_video_output) video_thread = std::thread(video_writer_thread);
 
     std::thread capture_thread(read_thread, nullptr, model->GetInputHeight(),
-                               model->GetInputWidth(), 0.25F, 0.45F,
+                               model->GetInputWidth(), runtime_config.confidence_threshold,
+                               runtime_config.nms_threshold,
                                qnt_zps, qnt_scales);
     capture_thread.join();
 
@@ -1983,7 +2107,8 @@ int main(int argc, char* argv[])
               << static_cast<double>(capture_runtime_us.load()) / 1000.0
               << std::endl;
 #ifdef RK3588_BLIND_PHASE7_SAFETY
-    const rk3588_blind::SafetyEngineStats safety_stats = phase7_safety_engine.GetStats();
+    const rk3588_blind::SafetyEngineStats safety_stats = phase7_safety_engine
+        ? phase7_safety_engine->GetStats() : rk3588_blind::SafetyEngineStats{};
     const rk3588_blind::SceneSnapshot final_scene = phase7_scene_state.Snapshot();
     std::cout << std::fixed << std::setprecision(3)
               << "SAFETY_SUMMARY frames=" << safety_stats.frames
@@ -1991,6 +2116,7 @@ int main(int argc, char* argv[])
               << " event_candidates=" << safety_stats.event_candidates
               << " events_emitted=" << safety_stats.events_emitted
               << " events_suppressed=" << safety_stats.events_suppressed
+              << " evaluation_failures=" << phase7_safety_failures.load()
               << " safety_engine_ms=" << safety_stats.last_evaluation_ms
               << " final_level=" << rk3588_blind::SafetyLevelName(final_scene.safety_level)
               << " scene_generation=" << final_scene.generation << std::endl;
@@ -2018,6 +2144,9 @@ int main(int argc, char* argv[])
 #endif
     return stats.inference_failures == 0U && stats.preprocess_failures == 0U &&
                    workers_drained
+#ifdef RK3588_BLIND_PHASE7_SAFETY
+                   && phase7_safety_failures.load(std::memory_order_relaxed) == 0U
+#endif
 #ifdef RK3588_BLIND_PHASE8_MEDIA
                    && !media_runtime_failure &&
                    phase8_media_copy_failures.load(std::memory_order_relaxed) == 0U

@@ -15,6 +15,7 @@ find_package(Threads REQUIRED)
 add_library(phase6_audio_core STATIC
     src/audio/audio_arbitrator.cpp
     src/audio/command_router.cpp
+    src/audio/pcm_channel_mapper.cpp
     src/audio/priority_audio_queue.cpp
     src/audio/vad_state_tracker.cpp
 )
@@ -104,6 +105,10 @@ add_library(phase8_media_core STATIC src/media/media_config.cpp)
 target_include_directories(phase8_media_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_options(phase8_media_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
+add_library(phase9_runtime_config STATIC src/runtime/phase9_config.cpp)
+target_include_directories(phase9_runtime_config PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_options(phase9_runtime_config PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
 if(BUILD_RUNTIME)
     find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs highgui videoio)
     find_package(PkgConfig REQUIRED)
@@ -179,6 +184,7 @@ if(BUILD_RUNTIME)
     target_link_libraries(yolov5_phase2 PRIVATE
         phase1_preprocess
         phase2_io_mode
+        phase9_runtime_config
         phase3_worker_scheduler
         phase5_cpu_affinity
         model_engine
@@ -201,6 +207,7 @@ if(BUILD_RUNTIME)
     target_link_libraries(yolov5_phase3 PRIVATE
         phase1_preprocess
         phase2_io_mode
+        phase9_runtime_config
         phase3_worker_scheduler
         phase5_cpu_affinity
         model_engine
@@ -222,7 +229,7 @@ if(BUILD_RUNTIME)
         ${OpenCV_INCLUDE_DIRS}
     )
     target_link_libraries(yolov5_phase5 PRIVATE
-        phase1_preprocess phase2_io_mode phase3_worker_scheduler phase5_cpu_affinity
+        phase1_preprocess phase2_io_mode phase9_runtime_config phase3_worker_scheduler phase5_cpu_affinity
         model_engine nn_process Threads::Threads ${OpenCV_LIBS}
     )
     target_compile_options(yolov5_phase5 PRIVATE -Wall -Wextra -Wpedantic -Werror)
@@ -240,7 +247,7 @@ if(BUILD_RUNTIME)
         ${OpenCV_INCLUDE_DIRS}
     )
     target_link_libraries(yolov5_phase8 PRIVATE
-        phase1_preprocess phase2_io_mode phase3_worker_scheduler phase5_cpu_affinity
+        phase1_preprocess phase2_io_mode phase9_runtime_config phase3_worker_scheduler phase5_cpu_affinity
         phase8_media_runtime model_engine nn_process Threads::Threads ${OpenCV_LIBS}
     )
     target_compile_options(yolov5_phase8 PRIVATE -Wall -Wextra -Wpedantic -Werror)
@@ -260,7 +267,8 @@ if(BUILD_RUNTIME)
         )
         target_link_libraries(yolov5_phase6 PRIVATE
             phase1_preprocess phase2_io_mode phase3_worker_scheduler phase5_cpu_affinity
-            phase6_audio_runtime model_engine nn_process Threads::Threads ${OpenCV_LIBS}
+            phase6_audio_runtime phase9_runtime_config model_engine nn_process Threads::Threads
+            ${OpenCV_LIBS}
         )
         target_compile_options(yolov5_phase6 PRIVATE -Wall -Wextra -Wpedantic -Werror)
         set_target_properties(yolov5_phase6 PROPERTIES
@@ -283,11 +291,36 @@ if(BUILD_RUNTIME)
         )
         target_link_libraries(yolov5_phase7 PRIVATE
             phase1_preprocess phase2_io_mode phase3_worker_scheduler phase5_cpu_affinity
-            phase6_audio_runtime phase7_safety_core model_engine nn_process Threads::Threads
-            ${OpenCV_LIBS}
+            phase6_audio_runtime phase7_safety_core phase9_runtime_config model_engine nn_process
+            Threads::Threads ${OpenCV_LIBS}
         )
         target_compile_options(yolov5_phase7 PRIVATE -Wall -Wextra -Wpedantic -Werror)
         set_target_properties(yolov5_phase7 PROPERTIES
+            BUILD_RPATH ${SHERPA_ONNX_ROOT}/lib
+            INSTALL_RPATH ${SHERPA_ONNX_ROOT}/lib
+        )
+
+        # Phase9 只组合 Phase4/5/7/8 已验证配置；独立目标避免破坏任一阶段基线。
+        add_executable(yolov5_phase9
+            src/main_thread_camera.cpp
+            src/yolov5threadpool.cpp
+        )
+        target_compile_definitions(yolov5_phase9 PRIVATE
+            RK3588_BLIND_PHASE6_AUDIO=1 RK3588_BLIND_PHASE7_SAFETY=1
+            RK3588_BLIND_PHASE8_MEDIA=1 RK3588_BLIND_PHASE9_FINAL=1)
+        target_include_directories(yolov5_phase9 PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src
+            ${REFERENCE_DIR}/src
+            ${RKNN_INCLUDE_DIR}
+            ${OpenCV_INCLUDE_DIRS}
+        )
+        target_link_libraries(yolov5_phase9 PRIVATE
+            phase1_preprocess phase2_io_mode phase3_worker_scheduler phase5_cpu_affinity
+            phase6_audio_runtime phase7_safety_core phase8_media_runtime phase9_runtime_config
+            model_engine nn_process Threads::Threads ${OpenCV_LIBS}
+        )
+        target_compile_options(yolov5_phase9 PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        set_target_properties(yolov5_phase9 PROPERTIES
             BUILD_RPATH ${SHERPA_ONNX_ROOT}/lib
             INSTALL_RPATH ${SHERPA_ONNX_ROOT}/lib
         )
@@ -388,4 +421,12 @@ if(BUILD_TESTING)
     add_test(NAME phase8_unit_tests COMMAND phase8_unit_tests)
     add_test(NAME phase8_summary_tests
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_summarize_phase8.py)
+
+    add_executable(phase9_unit_tests tests/phase9_unit_tests.cpp)
+    target_include_directories(phase9_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(phase9_unit_tests PRIVATE phase9_runtime_config)
+    target_compile_options(phase9_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME phase9_unit_tests COMMAND phase9_unit_tests)
+    add_test(NAME phase9_summary_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_summarize_phase9.py)
 endif()

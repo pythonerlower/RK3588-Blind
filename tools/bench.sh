@@ -2,7 +2,7 @@
 set -u
 set -o pipefail
 
-# Phase1/2 自动 A/B；Phase3 worker；Phase4 模型；Phase5 系统实验；Phase6/7 多模态；Phase8 媒体旁路。
+# Phase1/2 自动 A/B；Phase3 worker；Phase4 模型；Phase5 系统实验；Phase6/7 多模态；Phase8 媒体；Phase9 最终集成。
 phase=""
 duration=15
 binary=""
@@ -45,8 +45,9 @@ while (($# > 0)); do
     esac
 done
 
-if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" && "$phase" != "5" && "$phase" != "6" && "$phase" != "7" && "$phase" != "8" ]]; then
-    echo "[ERROR] --phase 仅支持 1..8" >&2
+if [[ "$phase" == "9" ]]; then phase="final"; fi
+if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" && "$phase" != "5" && "$phase" != "6" && "$phase" != "7" && "$phase" != "8" && "$phase" != "final" ]]; then
+    echo "[ERROR] --phase 仅支持 1..8、9 或 final" >&2
     exit 2
 fi
 if ((binary_explicit == 0)); then
@@ -72,9 +73,12 @@ if ((binary_explicit == 0)); then
     elif [[ "$phase" == "7" ]]; then
         binary="./build-phase7/yolov5_phase7"
         [[ -x "$binary" ]] || binary="./build/yolov5_phase7"
-    else
+    elif [[ "$phase" == "8" ]]; then
         binary="./build-phase8/yolov5_phase8"
         [[ -x "$binary" ]] || binary="./build/yolov5_phase8"
+    else
+        binary="./build-phase9/yolov5_phase9"
+        [[ -x "$binary" ]] || binary="./build/yolov5_phase9"
     fi
 fi
 minimum_duration=6
@@ -83,6 +87,7 @@ if [[ "$phase" == "5" ]]; then minimum_duration=15; fi
 if [[ "$phase" == "6" ]]; then minimum_duration=15; fi
 if [[ "$phase" == "7" ]]; then minimum_duration=15; fi
 if [[ "$phase" == "8" ]]; then minimum_duration=15; fi
+if [[ "$phase" == "final" ]]; then minimum_duration=15; fi
 if [[ ! "$duration" =~ ^[0-9]+$ ]] || ((duration < minimum_duration || duration > 86400)); then
     echo "[ERROR] --duration 必须是 ${minimum_duration}..86400 的整数" >&2
     exit 2
@@ -103,7 +108,7 @@ else
     fi
 fi
 
-if [[ "$phase" == "6" || "$phase" == "7" ]]; then
+if [[ "$phase" == "6" || "$phase" == "7" || "$phase" == "final" ]]; then
     [[ -n "$vad_model" ]] || vad_model="$phase6_deps/silero_vad.onnx"
     [[ -n "$asr_model" ]] || asr_model="$phase6_deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17/model.int8.onnx"
     [[ -n "$asr_tokens" ]] || asr_tokens="$phase6_deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17/tokens.txt"
@@ -114,7 +119,7 @@ if [[ "$phase" == "6" || "$phase" == "7" ]]; then
     fi
     command -v espeak-ng >/dev/null 2>&1 || { echo "[ERROR] Phase6 缺少 espeak-ng" >&2; exit 1; }
     command -v ffmpeg >/dev/null 2>&1 || { echo "[ERROR] Phase6 缺少 ffmpeg" >&2; exit 1; }
-    if [[ "$phase" == "7" ]]; then
+    if [[ "$phase" == "7" || "$phase" == "final" ]]; then
         phase7_scenario_smoke="$(dirname "$binary")/phase7_scenario_smoke"
         [[ -x "$phase7_scenario_smoke" ]] || {
             echo "[ERROR] Phase7 场景烟测程序不可用: $phase7_scenario_smoke" >&2
@@ -124,10 +129,12 @@ if [[ "$phase" == "6" || "$phase" == "7" ]]; then
 fi
 
 mkdir -p reports || exit 1
-raw="reports/phase${phase}_raw.log"
-telemetry="reports/phase${phase}_telemetry.csv"
-metrics="reports/phase${phase}_metrics.csv"
-summary="reports/phase${phase}_summary.txt"
+report_phase="$phase"
+[[ "$phase" == "final" ]] && report_phase="9"
+raw="reports/phase${report_phase}_raw.log"
+telemetry="reports/phase${report_phase}_telemetry.csv"
+metrics="reports/phase${report_phase}_metrics.csv"
+summary="reports/phase${report_phase}_summary.txt"
 : >"$raw" || exit 1
 : >"$telemetry" || exit 1
 
@@ -136,6 +143,7 @@ if [[ "$phase" == "3" ]]; then run_seconds=$((duration / 3)); fi
 if [[ "$phase" == "6" ]]; then run_seconds=$duration; fi
 if [[ "$phase" == "7" ]]; then run_seconds=$duration; fi
 if [[ "$phase" == "8" ]]; then run_seconds=$duration; fi
+if [[ "$phase" == "final" ]]; then run_seconds=$duration; fi
 
 run_case() {
     local label="$1"
@@ -241,7 +249,7 @@ run_phase5_case() {
 }
 
 run_phase6_file_cases() {
-    local command_dir="reports/phase${phase}_commands"
+    local command_dir="reports/phase${report_phase}_commands"
     local cases=(
         "ahead|前面有什么|describe_ahead"
         "vehicle|有没有车|check_vehicle"
@@ -251,7 +259,7 @@ run_phase6_file_cases() {
     )
     mkdir -p "$command_dir" || return 1
     local espeak_amplitude_args=()
-    if [[ "$phase" == "7" ]]; then
+    if [[ "$phase" == "7" || "$phase" == "final" ]]; then
         # 中文说明：与 AudioService volume=150 对齐，保证板载扬声器→MIC 回采可稳定越过 VAD 门限。
         espeak_amplitude_args=(-a 150)
     fi
@@ -284,7 +292,7 @@ run_phase7_scenario() {
 run_phase7_command_file() {
     echo "COMMAND_FILE_BEGIN command=describe_ahead" | tee -a "$raw"
     "$phase6_file_smoke" "$vad_model" "$asr_model" "$asr_tokens" \
-        "reports/phase${phase}_commands/ahead.wav" describe_ahead \
+        "reports/phase${report_phase}_commands/ahead.wav" describe_ahead \
         --phase7-route "$audio_output" >>"$raw" 2>&1
     local command_file_exit=$?
     echo "COMMAND_FILE_END command=describe_ahead exit=$command_file_exit" | tee -a "$raw"
@@ -298,7 +306,8 @@ run_phase7_integration() {
         --audio-capture --no-detection-audio \
         --audio-input "$audio_input" --audio-output "$audio_output" \
         --vad-model "$vad_model" --asr-model "$asr_model" --asr-tokens "$asr_tokens" \
-        --asr-threads 2 --tts-test "正在验证半双工语音回采抑制" >>"$raw" 2>&1 &
+        --asr-threads 2 --mic-gain max --tts-volume 150 \
+        --tts-test "正在验证半双工语音回采抑制" >>"$raw" 2>&1 &
     local app_pid=$!
     python3 tools/telemetry.py --pid "$app_pid" --output "$telemetry" --label PHASE7 &
     local telemetry_pid=$!
@@ -316,7 +325,8 @@ run_phase6_integration() {
         --audio-capture --no-detection-audio \
         --audio-input "$audio_input" --audio-output "$audio_output" \
         --vad-model "$vad_model" --asr-model "$asr_model" --asr-tokens "$asr_tokens" \
-        --asr-threads 2 --tts-test 前面有什么 >>"$raw" 2>&1 &
+        --asr-threads 2 --mic-gain max --tts-volume 150 \
+        --tts-test 前面有什么 >>"$raw" 2>&1 &
     local app_pid=$!
     python3 tools/telemetry.py --pid "$app_pid" --output "$telemetry" --label PHASE6 &
     local telemetry_pid=$!
@@ -355,6 +365,30 @@ probe_phase8_file() {
     file_bytes="$(stat -c %s "$path" 2>/dev/null || echo 0)"
     echo "FILE_PROBE label=$label exit=$probe_exit bytes=$file_bytes stream=$probe_output" | tee -a "$raw"
     return "$probe_exit"
+}
+
+run_final_case() {
+    local label="$1"
+    local preprocess="$2"
+    local queue="$3"
+    local io_mode="$4"
+    local workers="$5"
+    local worker_cpus="$6"
+    shift 6
+    echo "RUN_BEGIN label=$label preprocess=$preprocess queue=$queue io=$io_mode workers=$workers worker_cpus=$worker_cpus" | tee -a "$raw"
+    "$binary" "$model" "$workers" --preprocess "$preprocess" --queue "$queue" \
+        --io "$io_mode" --worker-cpus "$worker_cpus" --headless --no-video-output \
+        --camera "$camera" --duration "$run_seconds" "$@" >>"$raw" 2>&1 &
+    local app_pid=$!
+    # 中文说明：应用保持桌面用户权限，仅只读遥测通过 sudo 访问 debugfs NPU load。
+    sudo -n python3 tools/telemetry.py \
+        --pid "$app_pid" --output "$telemetry" --label "$label" &
+    local telemetry_pid=$!
+    wait "$app_pid"
+    local app_exit=$?
+    wait "$telemetry_pid" 2>/dev/null || true
+    echo "RUN_END label=$label exit=$app_exit" | tee -a "$raw"
+    return "$app_exit"
 }
 
 if [[ "$phase" == "1" ]]; then
@@ -453,7 +487,7 @@ elif [[ "$phase" == "7" ]]; then
     run_phase7_integration || true
     python3 tools/summarize_phase7.py \
         --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
-else
+elif [[ "$phase" == "8" ]]; then
     command -v ffprobe >/dev/null 2>&1 || { echo "[ERROR] Phase8 缺少 ffprobe" >&2; exit 1; }
     record_path="reports/phase8_record.h264"
     combined_path="reports/phase8_record_stream.h264"
@@ -463,5 +497,77 @@ else
     run_phase8_case RECORD_STREAM --record "$combined_path" --stream "$phase8_stream" || true
     probe_phase8_file RECORD_STREAM "$combined_path" || true
     python3 tools/summarize_phase8.py \
+        --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
+else
+    if ((EUID == 0)); then
+        echo "[ERROR] Phase9 应以桌面用户运行；仅 sysfs/遥测使用 sudo，避免 root 失去 PulseAudio 会话" >&2
+        exit 1
+    fi
+    if ! sudo -n true 2>/dev/null; then
+        echo "[ERROR] Phase9 需要先执行 sudo -v 缓存凭据，以最小权限修改并恢复 sysfs" >&2
+        exit 1
+    fi
+    command -v ffprobe >/dev/null 2>&1 || { echo "[ERROR] Phase9 缺少 ffprobe" >&2; exit 1; }
+    phase9_profile_active=0
+    cleanup_phase9() {
+        if ((phase9_profile_active != 0)); then
+            sudo -n scripts/perf_profile.sh stock >>"$raw" 2>&1
+            local restore_exit=$?
+            echo "PROFILE_RESTORE exit=$restore_exit" | tee -a "$raw"
+            phase9_profile_active=0
+            return "$restore_exit"
+        fi
+        echo "PROFILE_RESTORE exit=0" | tee -a "$raw"
+    }
+    handle_phase9_signal() {
+        cleanup_phase9 || true
+        trap - EXIT INT TERM
+        exit 130
+    }
+    trap cleanup_phase9 EXIT
+    trap handle_phase9_signal INT TERM
+    # 中文说明：先回收任何上次异常留下的快照，再以当前实际状态建立本轮基线。
+    if sudo -n scripts/perf_profile.sh stock >>"$raw" 2>&1; then
+        echo "PROFILE_PREPARE exit=0" | tee -a "$raw"
+    else
+        echo "PROFILE_PREPARE exit=1" | tee -a "$raw"
+        exit 1
+    fi
+
+    # 中文说明：确定性短场景覆盖真实道路中难以稳定复现的问询、去重和危险抢占。
+    run_phase6_file_cases
+    run_phase7_command_file || true
+    run_phase7_scenario || true
+
+    # 中文说明：BASELINE 隔离 Phase1~5 收益；CURRENT 与 FINAL 只改变音频/媒体负载。
+    run_final_case BASELINE opencv fifo copy 3 none \
+        --no-audio --no-audio-capture --no-record --no-stream || true
+    echo "PROFILE_BEGIN label=balanced profile=balanced" | tee -a "$raw"
+    phase9_profile_active=1
+    if sudo -n scripts/perf_profile.sh balanced >>"$raw" 2>&1; then
+        echo "PROFILE_END label=balanced exit=0" | tee -a "$raw"
+    else
+        echo "PROFILE_END label=balanced exit=1" | tee -a "$raw"
+    fi
+    performance_cpus="$(scripts/perf_profile.sh print-performance-cpus)" || performance_cpus=""
+    if [[ -z "$performance_cpus" ]]; then
+        echo "[ERROR] Phase9 无法取得 A76 CPU 列表" | tee -a "$raw"
+    else
+        run_final_case CURRENT rga latest zero-copy 1 "$performance_cpus" \
+            --no-audio --no-audio-capture --no-record --no-stream || true
+        final_record="reports/phase9_final.h264"
+        run_final_case FINAL rga latest zero-copy 1 "$performance_cpus" \
+            --audio --audio-capture --detection-audio \
+            --audio-input "$audio_input" --audio-output "$audio_output" \
+            --vad-model "$vad_model" --asr-model "$asr_model" --asr-tokens "$asr_tokens" \
+            --asr-threads 2 --mic-gain max \
+            --tts-backend espeak --tts-voice cmn --tts-volume 150 \
+            --tts-test "正在验证最终多模态和媒体并发" \
+            --record "$final_record" --stream "$phase8_stream" || true
+        probe_phase8_file FINAL "$final_record" || true
+    fi
+    cleanup_phase9 || true
+    trap - EXIT INT TERM
+    python3 tools/summarize_phase9.py \
         --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary"
 fi

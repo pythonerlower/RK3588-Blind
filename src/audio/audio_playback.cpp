@@ -14,8 +14,10 @@
 #include <system_error>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include "audio/priority_audio_queue.h"
+#include "audio/pcm_channel_mapper.h"
 
 namespace rk3588_blind {
 namespace {
@@ -49,7 +51,7 @@ public:
         if (!queue_.IsValid() || config_.device.empty() || config_.voice.empty() ||
             config_.speech_rate < espeakRATE_MINIMUM ||
             config_.speech_rate > espeakRATE_MAXIMUM || config_.volume < 0 ||
-            config_.volume > 200 || config_.period_frames == 0U ||
+            config_.volume > 200 || config_.channels != 2U || config_.period_frames == 0U ||
             config_.buffer_frames < config_.period_frames * 2U) {
             if (error != nullptr) *error = "invalid persistent playback configuration";
             return false;
@@ -109,6 +111,8 @@ public:
         }
         std::cout << "AUDIO_PLAYBACK_CONFIG device=" << config_.device
                   << " sample_rate=" << sample_rate_
+                  << " channels=" << config_.channels
+                  << " channel_mode=differential_antiphase"
                   << " voice=" << config_.voice
                   << " persistent=1" << std::endl;
         return true;
@@ -238,7 +242,7 @@ private:
         if (rc >= 0) rc = snd_pcm_hw_params_set_format(pcm_, params, SND_PCM_FORMAT_S16_LE);
         if (rc >= 0) rc = snd_pcm_hw_params_set_rate(pcm_, params,
                                                      static_cast<unsigned int>(sample_rate_), 0);
-        if (rc >= 0) rc = snd_pcm_hw_params_set_channels(pcm_, params, 1U);
+        if (rc >= 0) rc = snd_pcm_hw_params_set_channels(pcm_, params, config_.channels);
         snd_pcm_uframes_t period = config_.period_frames;
         int direction = 0;
         if (rc >= 0) rc = snd_pcm_hw_params_set_period_size_near(pcm_, params, &period, &direction);
@@ -295,6 +299,12 @@ private:
             return 1;
         }
         if (samples == nullptr || count <= 0) return 0;
+        if (!MonoToDifferentialStereo(samples, static_cast<size_t>(count), &stereo_samples_)) {
+            write_errors_.fetch_add(1U, std::memory_order_relaxed);
+            std::cerr << "[ERROR] map mono TTS to differential stereo failed: frames="
+                      << count << std::endl;
+            return 1;
+        }
         size_t offset = 0U;
         const size_t total = static_cast<size_t>(count);
         while (offset < total) {
@@ -303,7 +313,8 @@ private:
                 return 1;
             }
             const snd_pcm_sframes_t written = snd_pcm_writei(
-                pcm_, samples + offset, static_cast<snd_pcm_uframes_t>(total - offset));
+                pcm_, stereo_samples_.data() + offset * config_.channels,
+                static_cast<snd_pcm_uframes_t>(total - offset));
             if (written == -EAGAIN) {
                 const int wait_rc = snd_pcm_wait(pcm_, 100);
                 if (wait_rc < 0 && !Recover(wait_rc)) return 1;
@@ -389,6 +400,8 @@ private:
     static constexpr int32_t kNoActivePriority = std::numeric_limits<int32_t>::min();
     AudioPlaybackConfig config_;
     PriorityAudioQueue queue_;
+    // 仅播放线程/同步 eSpeak callback 访问；首次扩容后复用，避免逐 period 反复分配。
+    std::vector<int16_t> stereo_samples_;
     snd_pcm_t *pcm_ = nullptr;
     int32_t sample_rate_ = 0;
     std::thread thread_;

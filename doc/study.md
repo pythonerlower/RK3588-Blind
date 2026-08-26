@@ -216,3 +216,50 @@ ELF2 的 Rockchip MPP 1.3.9 在 `MPP_ENC_GET_HDR_SYNC` 中把 SPS/PPS 复制到�
 
 根因是验证工具跨调用的时序竞态，不是 RTP/GStreamer 或网络故障。实时系统测试必须把
 生产者和消费者的就绪顺序纳入夹具契约，不能只比较各自退出码。
+
+# Phase9 符号声卡名被 `atoi` 解析为 0 导致麦克风增益伪成功
+
+## 问题
+
+Phase9 需要最大化 NAU8822 采集增益才能稳定取得可听、可识别的人声。旧实现从
+`plughw:CARD=rockchipnau8822,DEV=0` 提取字符串后直接调用 `atoi`，得到 card 0；同时
+忽略 `amixer` 子进程退出状态，因此即使没有修改真实 card 1 也会继续启动。
+
+## 调试过程
+
+1. 用 `arecord -l` 确认 NAU8822 是 card 1。
+2. 读取 ALSA control 元数据，确认 `ADC Volume` 为 0..255，`PGA Volume` 为 0..63；
+   解释了 `PGA 255` 最终仍显示 63 的原因。
+3. 分离采集/播放链路，确认 Pulse、Speaker、PCM 均已到播放上限，ADC/PGA 只影响采集。
+4. 删除 shell 子进程路径，使用 ALSA control API 按符号名解析 card、设置所有通道并回读。
+5. ELF2 fresh smoke 输出 `card=1` 和 ADC/PGA 前后值，采集 49,152 样本且错误计数为 0。
+
+## 原因
+
+根因是把符号 ALSA card ID 当成十进制文本解析，同时没有传播外部命令失败，形成了静默
+伪成功。最终规则：设备身份必须由 ALSA API 解析；硬件控制值从目标板 control 元数据
+取得；写入后逐通道回读；默认不修改全局 mixer，只有显式配置才改变系统状态。
+
+# Phase9 P19 跨接 LSPKOUT/RSPKOUT 时同相双声道产生差分抵消
+
+## 问题
+
+TTS PCM 峰值、Pulse sink、Speaker 和 PCM mixer 都已到上限，程序也没有 playback
+error，但 P19 扬声器声音仍极小；`pulse` 和 `plughw` 播放普通单声道 WAV 表现相同。
+
+## 调试过程
+
+1. 参考工程确认 eSpeak→aplay 能出声，但其 mono remix 依赖插件隐式行为。
+2. 查 ELF2 V1.2 原理图，发现 P19 两端分别连接 LSPKOUT 与 RSPKOUT，负载不是对地单端。
+3. 当前 persistent PCM 明确配置 1 channel；若插件复制为 L=R，扬声器两端电压 L-R
+   接近 0，完全解释“软件指标正常但物理声音极小”。
+4. 只改变声道映射：双声道交错输出 L=S、R=-S；板端 ALSA 接受配置，所有场景通过。
+
+## 原因
+
+把 P19 误当普通单端扬声器，忽略了原理图定义的差分负载。嵌入式音频不能只验证 PCM
+写入成功和数字幅度，还必须检查 codec 输出拓扑。最终规则：P19 播放固定使用显式反相
+双声道；禁止依赖 mono→stereo 插件默认策略；对最小负数反相必须饱和以避免溢出。
+
+用户最终确认差分 TTS 清晰可听；60 秒真人交互的视觉、MIC、ASR、路由和 TTS 均正常
+退出，证明该修复不仅对 scenario smoke 生效，也覆盖 Phase9 主程序的共享 AudioService。

@@ -38,6 +38,9 @@ SafetyEventEngine::SafetyEventEngine(SceneState *scene_state, SafetyEngineConfig
 
 bool SafetyEventEngine::ValidateConfig(std::string *error) const
 {
+    const bool key_classes_valid = !config_.key_classes.empty() &&
+        std::all_of(config_.key_classes.begin(), config_.key_classes.end(),
+                    [](const std::string &label) { return !label.empty(); });
     const bool valid = scene_state_ != nullptr && config_.roi_left >= 0.0F &&
         config_.roi_left < config_.roi_right && config_.roi_right <= 1.0F &&
         config_.roi_top >= 0.0F && config_.roi_top <= 1.0F &&
@@ -48,14 +51,15 @@ bool SafetyEventEngine::ValidateConfig(std::string *error) const
         config_.danger_area_enter <= 1.0F && config_.caution_growth_ratio > 1.0F &&
         config_.danger_growth_ratio > config_.caution_growth_ratio &&
         config_.enter_persistence_frames > 0U && config_.exit_persistence_frames > 0U &&
-        config_.cooldown.count() >= 0;
+        config_.cooldown.count() >= 0 && key_classes_valid;
     if (!valid && error != nullptr) *error = "invalid SafetyEngine configuration";
     return valid;
 }
 
-bool SafetyEventEngine::IsKeyClass(const std::string &label)
+bool SafetyEventEngine::IsKeyClass(const std::string &label) const
 {
-    return label == "person" || IsVehicleClass(label);
+    return std::find(config_.key_classes.begin(), config_.key_classes.end(), label) !=
+           config_.key_classes.end();
 }
 
 bool SafetyEventEngine::IsVehicleClass(const std::string &label)

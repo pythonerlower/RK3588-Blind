@@ -140,6 +140,20 @@ int main()
     Expect(stats.events_emitted >= 3U && stats.events_suppressed >= 1U,
            "事件发出与抑制必须可观察");
 
+    rk3588_blind::SceneState configured_scene(4U);
+    rk3588_blind::SafetyEngineConfig configured;
+    configured.enter_persistence_frames = 1U;
+    configured.key_classes = {"person"};
+    rk3588_blind::SafetyEventEngine configured_engine(&configured_scene, configured);
+    Expect(configured_engine.Evaluate({danger_car}, base, &evaluation, &error) &&
+               evaluation.level == SafetyLevel::kNormal,
+           "Phase9 自定义关键类别必须排除未配置的车辆");
+    const auto danger_person = Detection("person", 0.25F, 0.35F, 0.75F, 0.75F);
+    Expect(configured_engine.Evaluate({danger_person}, base + milliseconds(33),
+                                     &evaluation, &error) &&
+               evaluation.level == SafetyLevel::kDanger,
+           "Phase9 自定义关键类别必须保留已配置类别的风险判断");
+
     if (failures != 0) return EXIT_FAILURE;
     std::cout << "Phase7 safety/audio arbitration tests passed" << std::endl;
     return EXIT_SUCCESS;

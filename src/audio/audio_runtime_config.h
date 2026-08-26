@@ -17,6 +17,8 @@ struct AudioCaptureConfig {
     uint32_t period_frames = kAudioVadWindowSamples;
     uint32_t buffer_frames = 4096U;
     size_t queue_capacity = 32U;
+    // 默认保留系统 mixer；只有显式 --mic-gain max 才修改并严格回读硬件控件。
+    bool set_hardware_gain_max = false;
 };
 
 struct VadAsrConfig {
@@ -41,6 +43,8 @@ struct AudioPlaybackConfig {
     std::string voice = "cmn";
     int32_t speech_rate = 175;
     int32_t volume = 150;
+    // ELF2 P19 跨接 LSPKOUT/RSPKOUT，必须输出 L=S、R=-S 的双声道差分 PCM。
+    uint32_t channels = 2U;
     uint32_t period_frames = 512U;
     uint32_t buffer_frames = 4096U;
     size_t queue_capacity = 10U;

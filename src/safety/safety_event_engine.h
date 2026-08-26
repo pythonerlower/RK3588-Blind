@@ -24,6 +24,9 @@ struct SafetyEngineConfig {
     uint32_t enter_persistence_frames = 3U;
     uint32_t exit_persistence_frames = 4U;
     std::chrono::milliseconds cooldown{5000};
+    // 关键类别属于产品策略，Phase9 允许由 CLI 配置；默认值保持 Phase7 行为兼容。
+    std::vector<std::string> key_classes{
+        "person", "bicycle", "motorcycle", "car", "bus", "truck"};
 };
 
 struct SafetyEngineStats {
@@ -63,7 +66,7 @@ private:
     };
 
     bool ValidateConfig(std::string *error) const;
-    static bool IsKeyClass(const std::string &label);
+    bool IsKeyClass(const std::string &label) const;
     static bool IsVehicleClass(const std::string &label);
     SafetyLevel CandidateLevel(float area, float growth, SafetyLevel current) const;
     SafetyLevel UpdateTrack(TrackState *state, SafetyLevel candidate, float area);

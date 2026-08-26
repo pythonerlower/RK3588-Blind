@@ -27,6 +27,132 @@ bool SetAlsaError(const char *operation, int code, std::string *error)
     return false;
 }
 
+bool ParseCardIndex(const std::string &device, int32_t *card_index, std::string *error)
+{
+    if (card_index == nullptr || device.empty()) {
+        if (error != nullptr) *error = "invalid ALSA card parser contract";
+        return false;
+    }
+    std::string card;
+    const size_t named = device.find("CARD=");
+    if (named != std::string::npos) {
+        const size_t begin = named + 5U;
+        const size_t end = device.find(',', begin);
+        card = device.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
+    } else {
+        const size_t colon = device.find(':');
+        if (colon != std::string::npos) {
+            const size_t begin = colon + 1U;
+            const size_t end = device.find(',', begin);
+            card = device.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
+        }
+    }
+    if (card.empty()) {
+        if (error != nullptr) *error = "cannot extract ALSA card from device: " + device;
+        return false;
+    }
+    errno = 0;
+    char *end = nullptr;
+    const long numeric = std::strtol(card.c_str(), &end, 10);
+    if (errno == 0 && end != card.c_str() && *end == '\0' && numeric >= 0 &&
+        numeric <= std::numeric_limits<int32_t>::max()) {
+        *card_index = static_cast<int32_t>(numeric);
+        return true;
+    }
+    const int resolved = snd_card_get_index(card.c_str());
+    if (resolved < 0) {
+        if (error != nullptr) {
+            *error = "resolve ALSA card failed: card=" + card +
+                     " code=" + std::to_string(resolved) +
+                     " message=" + snd_strerror(resolved);
+        }
+        return false;
+    }
+    *card_index = resolved;
+    return true;
+}
+
+bool SetIntegerControlMax(snd_ctl_t *control, const char *name,
+                          long *before, long *after, std::string *error)
+{
+    if (control == nullptr || name == nullptr || before == nullptr || after == nullptr) {
+        if (error != nullptr) *error = "invalid ALSA control contract";
+        return false;
+    }
+    snd_ctl_elem_id_t *identifier = nullptr;
+    snd_ctl_elem_info_t *information = nullptr;
+    snd_ctl_elem_value_t *value = nullptr;
+    int rc = snd_ctl_elem_id_malloc(&identifier);
+    if (rc >= 0) rc = snd_ctl_elem_info_malloc(&information);
+    if (rc >= 0) rc = snd_ctl_elem_value_malloc(&value);
+    if (rc < 0) {
+        if (identifier != nullptr) snd_ctl_elem_id_free(identifier);
+        if (information != nullptr) snd_ctl_elem_info_free(information);
+        if (value != nullptr) snd_ctl_elem_value_free(value);
+        return SetAlsaError("allocate mixer metadata", rc, error);
+    }
+    snd_ctl_elem_id_set_interface(identifier, SND_CTL_ELEM_IFACE_MIXER);
+    snd_ctl_elem_id_set_name(identifier, name);
+    snd_ctl_elem_info_set_id(information, identifier);
+    rc = snd_ctl_elem_info(control, information);
+    if (rc >= 0 && snd_ctl_elem_info_get_type(information) != SND_CTL_ELEM_TYPE_INTEGER) {
+        rc = -EINVAL;
+    }
+    const unsigned int count = rc >= 0 ? snd_ctl_elem_info_get_count(information) : 0U;
+    if (rc >= 0 && (count == 0U || count > 32U)) rc = -ERANGE;
+    const long maximum = rc >= 0 ? snd_ctl_elem_info_get_max(information) : 0L;
+    snd_ctl_elem_value_set_id(value, identifier);
+    if (rc >= 0) rc = snd_ctl_elem_read(control, value);
+    if (rc >= 0) *before = snd_ctl_elem_value_get_integer(value, 0U);
+    for (unsigned int index = 0U; rc >= 0 && index < count; ++index) {
+        snd_ctl_elem_value_set_integer(value, index, maximum);
+    }
+    if (rc >= 0) rc = snd_ctl_elem_write(control, value);
+    if (rc >= 0) rc = snd_ctl_elem_read(control, value);
+    if (rc >= 0) {
+        *after = snd_ctl_elem_value_get_integer(value, 0U);
+        for (unsigned int index = 0U; index < count; ++index) {
+            if (snd_ctl_elem_value_get_integer(value, index) != maximum) {
+                rc = -EIO;
+                break;
+            }
+        }
+    }
+    snd_ctl_elem_value_free(value);
+    snd_ctl_elem_info_free(information);
+    snd_ctl_elem_id_free(identifier);
+    if (rc < 0) {
+        const std::string operation = std::string("set/read mixer control ") + name;
+        return SetAlsaError(operation.c_str(), rc, error);
+    }
+    return true;
+}
+
+bool SetMicGainMaxFromDevice(const std::string &device, std::string *error)
+{
+    int32_t card_index = -1;
+    if (!ParseCardIndex(device, &card_index, error)) return false;
+    snd_ctl_t *control = nullptr;
+    const std::string control_name = "hw:" + std::to_string(card_index);
+    int rc = snd_ctl_open(&control, control_name.c_str(), 0);
+    if (rc < 0) return SetAlsaError("snd_ctl_open(mic gain)", rc, error);
+    long adc_before = 0L;
+    long adc_after = 0L;
+    long pga_before = 0L;
+    long pga_after = 0L;
+    const bool adc_ok = SetIntegerControlMax(
+        control, "ADC Volume", &adc_before, &adc_after, error);
+    const bool pga_ok = adc_ok && SetIntegerControlMax(
+        control, "PGA Volume", &pga_before, &pga_after, error);
+    rc = snd_ctl_close(control);
+    if (!pga_ok) return false;
+    if (rc < 0) return SetAlsaError("snd_ctl_close(mic gain)", rc, error);
+    std::cout << "AUDIO_MIC_GAIN card=" << card_index
+              << " mode=max adc_before=" << adc_before << " adc_after=" << adc_after
+              << " pga_before=" << pga_before << " pga_after=" << pga_after << std::endl;
+    return true;
+}
+
 }  // namespace
 
 class AudioCapture::Impl {
@@ -51,6 +177,9 @@ public:
             return false;
         }
 
+        if (config_.set_hardware_gain_max && !SetMicGainMaxFromDevice(config_.device, error)) {
+            return false;
+        }
         int rc = snd_pcm_open(&pcm_, config_.device.c_str(), SND_PCM_STREAM_CAPTURE,
                               SND_PCM_NONBLOCK);
         if (rc < 0) return SetAlsaError("snd_pcm_open(capture)", rc, error);

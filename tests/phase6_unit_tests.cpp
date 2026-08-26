@@ -2,10 +2,13 @@
 #include <cstdlib>
 #include <future>
 #include <iostream>
+#include <limits>
 #include <string>
+#include <vector>
 
 #include "audio/bounded_queue.h"
 #include "audio/command_router.h"
+#include "audio/pcm_channel_mapper.h"
 #include "audio/vad_state_tracker.h"
 
 namespace {
@@ -84,6 +87,24 @@ int main()
            "结束后必须回到 SILENCE");
     tracker.Reset();
     Expect(tracker.State() == rk3588_blind::VadState::kSilence, "Reset 必须回到静音");
+
+    const std::vector<int16_t> mono = {
+        0, 1234, -1234, std::numeric_limits<int16_t>::min(),
+        std::numeric_limits<int16_t>::max()};
+    std::vector<int16_t> differential;
+    Expect(rk3588_blind::MonoToDifferentialStereo(
+               mono.data(), mono.size(), &differential),
+           "单声道必须能转换为 P19 差分双声道");
+    Expect(differential.size() == mono.size() * 2U,
+           "差分输出必须为双声道交错帧");
+    Expect(differential[2] == 1234 && differential[3] == -1234 &&
+               differential[4] == -1234 && differential[5] == 1234,
+           "每帧必须满足 L=S、R=-S，避免 L=R 抵消");
+    Expect(differential[6] == std::numeric_limits<int16_t>::min() &&
+               differential[7] == std::numeric_limits<int16_t>::max(),
+           "INT16_MIN 反相必须饱和，禁止有符号溢出");
+    Expect(!rk3588_blind::MonoToDifferentialStereo(nullptr, 1U, &differential),
+           "非空帧不得接受空输入指针");
 
     if (failures != 0) {
         return EXIT_FAILURE;
