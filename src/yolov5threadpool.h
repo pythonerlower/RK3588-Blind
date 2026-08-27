@@ -2,17 +2,19 @@
 #define RK3588_BLIND_YOLOV5THREADPOOL_H
 
 #include <atomic>
+#include <array>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <functional>
 #include <mutex>
+#include <memory>
 #include <queue>
 #include <string>
 #include <thread>
 #include <vector>
 
-#include "video/latest_frame.h"
+#include "runtime/camera_scheduler.h"
 #include "video/letterbox.h"
 #include "runtime/io_mode.h"
 #include "runtime/worker_scheduler.h"
@@ -28,6 +30,10 @@ struct InferenceTiming {
     int32_t core_id = -1;
     int32_t cpu_id = -1;
     uint64_t frame_id = 0U;
+    uint32_t camera_id = 0U;
+    rk3588_blind::CameraRole camera_role = rk3588_blind::CameraRole::kFront;
+    uint64_t host_pts_ns = 0U;
+    uint64_t driver_pts_ns = 0U;
     PipelineClock::time_point capture_timestamp{};
     PipelineClock::time_point submitted_timestamp{};
     PipelineClock::time_point worker_start_timestamp{};
@@ -44,6 +50,10 @@ using InferenceCallback = std::function<void(
 struct InferenceTask {
     int32_t task_id = -1;
     uint64_t frame_id = 0U;
+    uint32_t camera_id = 0U;
+    rk3588_blind::CameraRole camera_role = rk3588_blind::CameraRole::kFront;
+    uint64_t host_pts_ns = 0U;
+    uint64_t driver_pts_ns = 0U;
     std::vector<unsigned char> input_data;
     int32_t input_size = 0;
     bool input_is_nv12 = false;
@@ -64,6 +74,10 @@ struct ThreadPoolStats {
     uint64_t inference_failures = 0U;
     uint64_t preprocess_failures = 0U;
     uint64_t overwritten = 0U;
+    std::array<uint64_t, rk3588_blind::kCameraRoleCount> submitted_by_camera{{0U, 0U}};
+    std::array<uint64_t, rk3588_blind::kCameraRoleCount> completed_by_camera{{0U, 0U}};
+    std::array<uint64_t, rk3588_blind::kCameraRoleCount> overwritten_by_camera{{0U, 0U}};
+    rk3588_blind::CameraSchedulerStats camera_scheduler;
     uint64_t fifo_dropped = 0U;
     size_t queued = 0U;
 };
@@ -94,14 +108,19 @@ public:
     bool SubmitTask(std::vector<unsigned char> &&input_data, int32_t input_size,
                     uint64_t frame_id, PipelineClock::time_point capture_timestamp,
                     double preprocess_ms, double input_copy_ms,
-                    InferenceCallback callback);
+                    InferenceCallback callback,
+                    rk3588_blind::CameraRole camera_role =
+                        rk3588_blind::CameraRole::kFront,
+                    uint64_t host_pts_ns = 0U, uint64_t driver_pts_ns = 0U);
 
     /* NV12 所有权移入单槽队列；worker 用 RGA 直接写自己的 RKNN DMA 输入。 */
     bool SubmitZeroCopyTask(
         std::vector<unsigned char> &&nv12_data, int32_t source_width,
         int32_t source_height, const rk3588_blind::LetterboxTransform &letterbox,
         uint64_t frame_id, PipelineClock::time_point capture_timestamp,
-        double input_copy_ms, InferenceCallback callback);
+        double input_copy_ms, InferenceCallback callback,
+        rk3588_blind::CameraRole camera_role = rk3588_blind::CameraRole::kFront,
+        uint64_t host_pts_ns = 0U, uint64_t driver_pts_ns = 0U);
 
     int32_t GetAvailableWorkerCount() const { return core_num_; }
     Yolov5Model *GetFirstModel() const;
@@ -134,6 +153,8 @@ private:
     };
 
     bool PopFifoTask(Worker *worker, InferenceTask *task);
+    bool PushLatestTask(InferenceTask &&task);
+    bool PopLatestTask(InferenceTask *task);
     bool EnqueueTask(InferenceTask &&task);
     void WorkerLoop(Worker *worker);
 
@@ -145,12 +166,18 @@ private:
     uint32_t tie_break_cursor_;
     std::atomic<int32_t> task_id_gen_;
     std::atomic<bool> stopped_;
-    rk3588_blind::LatestFrameSlot<InferenceTask> latest_slot_;
+    mutable std::mutex latest_mutex_;
+    std::condition_variable latest_condition_;
+    std::array<std::unique_ptr<InferenceTask>, rk3588_blind::kCameraRoleCount> latest_tasks_;
+    rk3588_blind::CameraAwareScheduler camera_scheduler_;
     std::atomic<uint64_t> submitted_{0U};
     std::atomic<uint64_t> completed_{0U};
     std::atomic<uint64_t> inference_failures_{0U};
     std::atomic<uint64_t> preprocess_failures_{0U};
     std::atomic<uint64_t> fifo_dropped_{0U};
+    rk3588_blind::CameraAtomicCounters submitted_by_camera_;
+    rk3588_blind::CameraAtomicCounters completed_by_camera_;
+    rk3588_blind::CameraAtomicCounters overwritten_by_camera_;
     std::vector<WorkerPerformanceStats> final_worker_stats_;
 };
 

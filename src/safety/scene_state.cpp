@@ -48,8 +48,11 @@ const char *TrafficLightStateName(TrafficLightState state)
     }
 }
 
-SceneState::SceneState(size_t event_history_capacity)
-    : event_history_capacity_(event_history_capacity) {}
+SceneState::SceneState(size_t event_history_capacity, CameraRole camera_role)
+    : event_history_capacity_(event_history_capacity), camera_role_(camera_role)
+{
+    snapshot_.camera_role = camera_role_;
+}
 
 bool SceneState::Update(std::chrono::steady_clock::time_point timestamp,
                         std::vector<SafetyDetection> detections,
@@ -98,16 +101,17 @@ SceneSnapshot SceneState::Snapshot() const
     return snapshot_;
 }
 
-std::string SceneState::BuildSummary(const std::vector<SafetyDetection> &detections)
+std::string SceneState::BuildSummary(const std::vector<SafetyDetection> &detections) const
 {
     std::map<std::string, uint32_t> counts;
     for (const SafetyDetection &detection : detections) {
         if (!detection.label.empty()) ++counts[detection.label];
     }
-    if (counts.empty()) return "前方暂未检测到目标";
+    const char *prefix = camera_role_ == CameraRole::kNear ? "近处" : "前方";
+    if (counts.empty()) return std::string(prefix) + "暂未检测到目标";
 
     std::ostringstream stream;
-    stream << "前方有";
+    stream << prefix << "有";
     bool first = true;
     size_t emitted = 0U;
     constexpr size_t kMaximumSummaryClasses = 5U;

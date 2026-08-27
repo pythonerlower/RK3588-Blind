@@ -1,0 +1,19 @@
+[  8%] Built target phase8_media_core
+[ 16%] Built target phase6_audio_core
+[ 20%] Built target phase5_cpu_affinity
+[ 29%] Built target phase11_multi_camera_core
+[ 33%] Built target phase2_io_mode
+[ 37%] Built target phase1_letterbox
+[ 41%] Built target phase9_runtime_config
+[ 45%] Built target nn_process
+[ 50%] Built target phase1_preprocess
+[ 54%] Built target phase2_rknn_io
+[ 64%] Built target phase8_media_runtime
+[ 75%] Built target phase7_safety_core
+[ 85%] Built target phase6_audio_runtime
+[ 89%] Built target phase3_worker_scheduler
+[ 93%] Built target model_engine
+Consolidate compiler generated dependencies of target yolov5_phase11
+[ 95%] Building CXX object CMakeFiles/yolov5_phase11.dir/src/main_thread_camera.cpp.o
+[ 97%] Linking CXX executable yolov5_phase11
+[100%] Built target yolov5_phase11

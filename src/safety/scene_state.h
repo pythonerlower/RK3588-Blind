@@ -13,7 +13,8 @@ namespace rk3588_blind {
 /* 单一写入者为 SafetyEventEngine；ASR 线程可并发读取快照和记录最终播报。 */
 class SceneState {
 public:
-    explicit SceneState(size_t event_history_capacity = 16U);
+    explicit SceneState(size_t event_history_capacity = 16U,
+                        CameraRole camera_role = CameraRole::kFront);
     SceneState(const SceneState &) = delete;
     SceneState &operator=(const SceneState &) = delete;
 
@@ -27,9 +28,10 @@ public:
     SceneSnapshot Snapshot() const;
 
 private:
-    static std::string BuildSummary(const std::vector<SafetyDetection> &detections);
+    std::string BuildSummary(const std::vector<SafetyDetection> &detections) const;
 
     const size_t event_history_capacity_;
+    const CameraRole camera_role_;
     mutable std::mutex mutex_;
     SceneSnapshot snapshot_;
 };

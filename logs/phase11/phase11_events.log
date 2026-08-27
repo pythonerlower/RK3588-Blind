@@ -1,0 +1,5 @@
+SCENARIO PHASE11_SCENARIO_SUMMARY front_only=1 near_only=1 fused=1 duplicate_suppressed=1 query_front=1 query_near=1 query_surroundings=1 pass=1
+SINGLE_FINAL FUSION_SUMMARY candidates=0 emitted=0 fused=0 duplicate_suppressed=0 last_fusion_latency_ms=0.000
+DUAL_CAPTURE FUSION_SUMMARY candidates=0 emitted=0 fused=0 duplicate_suppressed=0 last_fusion_latency_ms=0.000
+DUAL_AI_FUSION FUSION_SUMMARY candidates=0 emitted=0 fused=0 duplicate_suppressed=0 last_fusion_latency_ms=0.000
+FALLBACK FUSION_SUMMARY candidates=0 emitted=0 fused=0 duplicate_suppressed=0 last_fusion_latency_ms=0.000

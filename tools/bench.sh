@@ -10,6 +10,7 @@ binary_explicit=0
 model="/home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn"
 relu_model="/home/elf/threadcamera_end/weight/rk3588/yolov5s_relu.rknn"
 camera="/dev/video11"
+near_camera="/dev/v4l/by-id/usb-DL-210722_Integrated_Camera-video-index0"
 input_video="/home/elf/threadcamera_end/build/output.avi"
 profile_dir="models/build_logs"
 telemetry_sudo=0
@@ -30,6 +31,7 @@ while (($# > 0)); do
         --model) model="${2-}"; shift 2 ;;
         --relu-model) relu_model="${2-}"; shift 2 ;;
         --camera) camera="${2-}"; shift 2 ;;
+        --near-camera) near_camera="${2-}"; shift 2 ;;
         --input-video) input_video="${2-}"; shift 2 ;;
         --profile-dir) profile_dir="${2-}"; shift 2 ;;
         --telemetry-sudo) telemetry_sudo=1; shift ;;
@@ -46,8 +48,8 @@ while (($# > 0)); do
 done
 
 if [[ "$phase" == "9" ]]; then phase="final"; fi
-if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" && "$phase" != "5" && "$phase" != "6" && "$phase" != "7" && "$phase" != "8" && "$phase" != "final" ]]; then
-    echo "[ERROR] --phase 仅支持 1..8、9 或 final" >&2
+if [[ "$phase" != "1" && "$phase" != "2" && "$phase" != "3" && "$phase" != "4" && "$phase" != "5" && "$phase" != "6" && "$phase" != "7" && "$phase" != "8" && "$phase" != "11" && "$phase" != "final" ]]; then
+    echo "[ERROR] --phase 仅支持 1..9、11 或 final" >&2
     exit 2
 fi
 if ((binary_explicit == 0)); then
@@ -76,6 +78,9 @@ if ((binary_explicit == 0)); then
     elif [[ "$phase" == "8" ]]; then
         binary="./build-phase8/yolov5_phase8"
         [[ -x "$binary" ]] || binary="./build/yolov5_phase8"
+    elif [[ "$phase" == "11" ]]; then
+        binary="./build-phase11/yolov5_phase11"
+        [[ -x "$binary" ]] || binary="./build/yolov5_phase11"
     else
         binary="./build-phase9/yolov5_phase9"
         [[ -x "$binary" ]] || binary="./build/yolov5_phase9"
@@ -88,6 +93,7 @@ if [[ "$phase" == "6" ]]; then minimum_duration=15; fi
 if [[ "$phase" == "7" ]]; then minimum_duration=15; fi
 if [[ "$phase" == "8" ]]; then minimum_duration=15; fi
 if [[ "$phase" == "final" ]]; then minimum_duration=15; fi
+if [[ "$phase" == "11" ]]; then minimum_duration=15; fi
 if [[ ! "$duration" =~ ^[0-9]+$ ]] || ((duration < minimum_duration || duration > 86400)); then
     echo "[ERROR] --duration 必须是 ${minimum_duration}..86400 的整数" >&2
     exit 2
@@ -106,6 +112,10 @@ else
         echo "[ERROR] camera 不可用: $camera" >&2
         exit 2
     fi
+fi
+if [[ "$phase" == "11" && ! -e "$near_camera" ]]; then
+    echo "[ERROR] Phase11 NEAR camera 不可用: $near_camera" >&2
+    exit 2
 fi
 
 if [[ "$phase" == "6" || "$phase" == "7" || "$phase" == "final" ]]; then
@@ -135,6 +145,8 @@ raw="reports/phase${report_phase}_raw.log"
 telemetry="reports/phase${report_phase}_telemetry.csv"
 metrics="reports/phase${report_phase}_metrics.csv"
 summary="reports/phase${report_phase}_summary.txt"
+sync_csv="reports/phase${report_phase}_sync.csv"
+events_log="reports/phase${report_phase}_events.log"
 : >"$raw" || exit 1
 : >"$telemetry" || exit 1
 
@@ -144,6 +156,10 @@ if [[ "$phase" == "6" ]]; then run_seconds=$duration; fi
 if [[ "$phase" == "7" ]]; then run_seconds=$duration; fi
 if [[ "$phase" == "8" ]]; then run_seconds=$duration; fi
 if [[ "$phase" == "final" ]]; then run_seconds=$duration; fi
+if [[ "$phase" == "11" ]]; then
+    run_seconds=$((duration / 3))
+    ((run_seconds >= 5)) || { echo "[ERROR] Phase11 每个性能 case 至少需要 5 秒" >&2; exit 2; }
+fi
 
 run_case() {
     local label="$1"
@@ -178,6 +194,30 @@ run_case() {
     local app_exit=$?
     wait "$telemetry_pid" 2>/dev/null || true
     echo "RUN_END label=$label exit=$app_exit" | tee -a "$raw"
+}
+
+run_phase11_case() {
+    local label="$1"
+    local workers="$2"
+    shift 2
+    echo "RUN_BEGIN label=$label workers=$workers" | tee -a "$raw"
+    "$binary" "$model" "$workers" --preprocess rga --queue latest --io zero-copy \
+        --headless --no-video-output --no-audio --no-audio-capture \
+        --camera "$camera" --duration "$run_seconds" "$@" >>"$raw" 2>&1 &
+    local app_pid=$!
+    if ((telemetry_sudo != 0)); then
+        sudo -n python3 tools/telemetry.py \
+            --pid "$app_pid" --output "$telemetry" --label "$label" &
+    else
+        python3 tools/telemetry.py \
+            --pid "$app_pid" --output "$telemetry" --label "$label" &
+    fi
+    local telemetry_pid=$!
+    wait "$app_pid"
+    local app_exit=$?
+    wait "$telemetry_pid" 2>/dev/null || true
+    echo "RUN_END label=$label exit=$app_exit" | tee -a "$raw"
+    return "$app_exit"
 }
 
 run_phase4_case() {
@@ -475,6 +515,26 @@ elif [[ "$phase" == "5" ]]; then
     python3 tools/summarize_phase5.py \
         --raw "$raw" --telemetry "$telemetry" --csv "$metrics" --summary "$summary" \
         --cases "$phase5_cases"
+elif [[ "$phase" == "11" ]]; then
+    phase11_scenario="$(dirname "$binary")/phase11_unit_tests"
+    if [[ ! -x "$phase11_scenario" ]]; then
+        echo "[ERROR] 缺少 Phase11 场景验证程序: $phase11_scenario" >&2
+        exit 1
+    fi
+    "$phase11_scenario" >>"$raw" 2>&1
+    scenario_exit=$?
+    echo "SCENARIO_END exit=$scenario_exit" | tee -a "$raw"
+    run_phase11_case SINGLE_FINAL 1 --no-near-camera || true
+    run_phase11_case DUAL_CAPTURE 1 --near-camera "$near_camera" \
+        --near-capture-only || true
+    run_phase11_case DUAL_AI_FUSION 3 --near-camera "$near_camera" \
+        --infer-fps-front 30 --infer-fps-near 30 || true
+    # 中文说明：不存在但语法安全的 by-id 路径验证 USB 缺失不会阻塞 FRONT。
+    run_phase11_case FALLBACK 1 \
+        --near-camera /dev/v4l/by-id/usb-phase11-missing-camera-video-index0 || true
+    python3 tools/summarize_phase11.py \
+        --raw "$raw" --telemetry "$telemetry" --csv "$metrics" \
+        --sync-csv "$sync_csv" --events "$events_log" --summary "$summary"
 elif [[ "$phase" == "6" ]]; then
     run_phase6_file_cases
     run_phase6_integration || true

@@ -6,6 +6,7 @@
 
 #include "audio/asr_result.h"
 #include "safety/scene_state.h"
+#include "safety/multi_camera_event_fusion.h"
 
 namespace rk3588_blind {
 
@@ -23,6 +24,10 @@ struct SafetyCommandResponse {
 };
 
 SafetyCommandResponse RouteSafetyCommand(VoiceCommand command, const SceneState &scene_state);
+
+SafetyCommandResponse RouteMultiCameraSafetyCommand(
+    VoiceCommand command, const SceneState &front_scene, const SceneState &near_scene,
+    const MultiCameraEventFusion &fusion);
 
 }  // namespace rk3588_blind
 

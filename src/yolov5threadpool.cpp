@@ -125,7 +125,9 @@ bool Yolov5ThreadPool::Init(const std::string &model_path, int32_t core_num,
 bool Yolov5ThreadPool::SubmitTask(
     std::vector<unsigned char> &&input_data, int32_t input_size,
     uint64_t frame_id, PipelineClock::time_point capture_timestamp,
-    double preprocess_ms, double input_copy_ms, InferenceCallback callback)
+    double preprocess_ms, double input_copy_ms, InferenceCallback callback,
+    rk3588_blind::CameraRole camera_role, uint64_t host_pts_ns,
+    uint64_t driver_pts_ns)
 {
     if (stopped_.load(std::memory_order_acquire) || workers_.empty()) {
         std::cerr << "[ERROR] 线程池未运行，拒绝 frame_id=" << frame_id << std::endl;
@@ -143,6 +145,10 @@ bool Yolov5ThreadPool::SubmitTask(
     InferenceTask task;
     task.task_id = task_id_gen_.fetch_add(1, std::memory_order_relaxed);
     task.frame_id = frame_id;
+    task.camera_role = camera_role;
+    task.camera_id = static_cast<uint32_t>(rk3588_blind::CameraRoleIndex(camera_role));
+    task.host_pts_ns = host_pts_ns;
+    task.driver_pts_ns = driver_pts_ns;
     task.copied_bytes = input_data.size();
     task.input_data = std::move(input_data);
     task.input_size = input_size;
@@ -159,7 +165,9 @@ bool Yolov5ThreadPool::SubmitZeroCopyTask(
     std::vector<unsigned char> &&nv12_data, int32_t source_width,
     int32_t source_height, const rk3588_blind::LetterboxTransform &letterbox,
     uint64_t frame_id, PipelineClock::time_point capture_timestamp,
-    double input_copy_ms, InferenceCallback callback)
+    double input_copy_ms, InferenceCallback callback,
+    rk3588_blind::CameraRole camera_role, uint64_t host_pts_ns,
+    uint64_t driver_pts_ns)
 {
     if (stopped_.load(std::memory_order_acquire) || workers_.empty()) {
         std::cerr << "[ERROR] 线程池未运行，拒绝 zero-copy frame_id="
@@ -185,6 +193,10 @@ bool Yolov5ThreadPool::SubmitZeroCopyTask(
     InferenceTask task;
     task.task_id = task_id_gen_.fetch_add(1, std::memory_order_relaxed);
     task.frame_id = frame_id;
+    task.camera_role = camera_role;
+    task.camera_id = static_cast<uint32_t>(rk3588_blind::CameraRoleIndex(camera_role));
+    task.host_pts_ns = host_pts_ns;
+    task.driver_pts_ns = driver_pts_ns;
     task.input_size = static_cast<int32_t>(nv12_data.size());
     task.input_data = std::move(nv12_data);
     task.input_is_nv12 = true;
@@ -202,10 +214,11 @@ bool Yolov5ThreadPool::SubmitZeroCopyTask(
 bool Yolov5ThreadPool::EnqueueTask(InferenceTask &&task)
 {
     const uint64_t frame_id = task.frame_id;
+    const size_t camera_index = rk3588_blind::CameraRoleIndex(task.camera_role);
 
     bool accepted = false;
     if (policy_ == QueuePolicy::kLatest) {
-        accepted = latest_slot_.Push(std::move(task));
+        accepted = PushLatestTask(std::move(task));
     } else {
         std::lock_guard<std::mutex> dispatch_lock(dispatch_mutex_);
         uint64_t pending[kMaxSchedulerWorkers] = {};
@@ -244,8 +257,63 @@ bool Yolov5ThreadPool::EnqueueTask(InferenceTask &&task)
         worker->condition.notify_one();
     }
 
-    if (accepted) submitted_.fetch_add(1U, std::memory_order_relaxed);
+    if (accepted) {
+        submitted_.fetch_add(1U, std::memory_order_relaxed);
+        submitted_by_camera_[camera_index].fetch_add(1U, std::memory_order_relaxed);
+    }
     return accepted;
+}
+
+bool Yolov5ThreadPool::PushLatestTask(InferenceTask &&task)
+{
+    if (stopped_.load(std::memory_order_acquire)) return false;
+    const size_t role = rk3588_blind::CameraRoleIndex(task.camera_role);
+    const rk3588_blind::CameraRole camera_role = task.camera_role;
+    std::unique_ptr<InferenceTask> replacement(new (std::nothrow)
+                                                   InferenceTask(std::move(task)));
+    if (!replacement) {
+        std::cerr << "[ERROR] Latest Frame 任务分配失败: camera_role="
+                  << rk3588_blind::CameraRoleName(camera_role) << std::endl;
+        return false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(latest_mutex_);
+        if (stopped_.load(std::memory_order_acquire)) return false;
+        if (latest_tasks_[role]) {
+            overwritten_by_camera_[role].fetch_add(1U, std::memory_order_relaxed);
+        }
+        latest_tasks_[role] = std::move(replacement);
+    }
+    latest_condition_.notify_one();
+    return true;
+}
+
+bool Yolov5ThreadPool::PopLatestTask(InferenceTask *task)
+{
+    if (task == nullptr) return false;
+    std::unique_lock<std::mutex> lock(latest_mutex_);
+    latest_condition_.wait(lock, [this] {
+        return stopped_.load(std::memory_order_acquire) || latest_tasks_[0] ||
+               latest_tasks_[1];
+    });
+    std::array<bool, rk3588_blind::kCameraRoleCount> ready{{
+        latest_tasks_[0] != nullptr, latest_tasks_[1] != nullptr}};
+    if (!ready[0] && !ready[1]) return false;
+    std::array<uint64_t, rk3588_blind::kCameraRoleCount> timestamps{{
+        ready[0] ? latest_tasks_[0]->host_pts_ns : 0U,
+        ready[1] ? latest_tasks_[1]->host_pts_ns : 0U}};
+    // 旧 Phase 调用不提供 host timestamp；frame_id+1 保持单摄兼容的单调契约。
+    for (size_t role = 0U; role < rk3588_blind::kCameraRoleCount; ++role) {
+        if (ready[role] && timestamps[role] == 0U) {
+            timestamps[role] = latest_tasks_[role]->frame_id + 1U;
+        }
+    }
+    const std::array<uint64_t, rk3588_blind::kCameraRoleCount> intervals{{0U, 0U}};
+    const size_t role = camera_scheduler_.Select(ready, timestamps, intervals);
+    if (role >= rk3588_blind::kCameraRoleCount || !latest_tasks_[role]) return false;
+    *task = std::move(*latest_tasks_[role]);
+    latest_tasks_[role].reset();
+    return true;
 }
 
 bool Yolov5ThreadPool::PopFifoTask(Worker *worker, InferenceTask *task)
@@ -270,7 +338,7 @@ void Yolov5ThreadPool::WorkerLoop(Worker *worker)
     while (worker->running.load(std::memory_order_acquire)) {
         InferenceTask task;
         const bool has_task = policy_ == QueuePolicy::kLatest
-                                  ? latest_slot_.WaitPop(&task)
+                                  ? PopLatestTask(&task)
                                   : PopFifoTask(worker, &task);
         if (!has_task) {
             if (!worker->running.load(std::memory_order_acquire) ||
@@ -284,6 +352,10 @@ void Yolov5ThreadPool::WorkerLoop(Worker *worker)
         timing.core_id = worker->core_id;
         timing.cpu_id = worker->cpu_id;
         timing.frame_id = task.frame_id;
+        timing.camera_id = task.camera_id;
+        timing.camera_role = task.camera_role;
+        timing.host_pts_ns = task.host_pts_ns;
+        timing.driver_pts_ns = task.driver_pts_ns;
         timing.capture_timestamp = task.capture_timestamp;
         timing.submitted_timestamp = task.submitted_timestamp;
         timing.worker_start_timestamp = PipelineClock::now();
@@ -334,6 +406,8 @@ void Yolov5ThreadPool::WorkerLoop(Worker *worker)
             continue;
         }
         completed_.fetch_add(1U, std::memory_order_relaxed);
+        completed_by_camera_[rk3588_blind::CameraRoleIndex(task.camera_role)]
+            .fetch_add(1U, std::memory_order_relaxed);
         if (task.callback) task.callback(timing, outputs);
         worker->pending_tasks.fetch_sub(1U, std::memory_order_relaxed);
     }
@@ -397,10 +471,21 @@ ThreadPoolStats Yolov5ThreadPool::GetStats() const
     stats.completed = completed_.load(std::memory_order_relaxed);
     stats.inference_failures = inference_failures_.load(std::memory_order_relaxed);
     stats.preprocess_failures = preprocess_failures_.load(std::memory_order_relaxed);
-    stats.overwritten = latest_slot_.OverwrittenCount();
+    for (size_t role = 0U; role < rk3588_blind::kCameraRoleCount; ++role) {
+        stats.submitted_by_camera[role] =
+            submitted_by_camera_[role].load(std::memory_order_relaxed);
+        stats.completed_by_camera[role] =
+            completed_by_camera_[role].load(std::memory_order_relaxed);
+        stats.overwritten_by_camera[role] =
+            overwritten_by_camera_[role].load(std::memory_order_relaxed);
+        stats.overwritten += stats.overwritten_by_camera[role];
+    }
     stats.fifo_dropped = fifo_dropped_.load(std::memory_order_relaxed);
     if (policy_ == QueuePolicy::kLatest) {
-        stats.queued = latest_slot_.Size();
+        std::lock_guard<std::mutex> lock(latest_mutex_);
+        stats.camera_scheduler = camera_scheduler_.GetStats();
+        stats.queued = static_cast<size_t>(latest_tasks_[0] != nullptr) +
+                       static_cast<size_t>(latest_tasks_[1] != nullptr);
     } else {
         for (const Worker *worker : workers_) {
             std::lock_guard<std::mutex> lock(worker->mutex);
@@ -413,7 +498,12 @@ ThreadPoolStats Yolov5ThreadPool::GetStats() const
 void Yolov5ThreadPool::Stop()
 {
     if (stopped_.exchange(true, std::memory_order_acq_rel)) return;
-    latest_slot_.Stop();
+    {
+        std::lock_guard<std::mutex> lock(latest_mutex_);
+        latest_tasks_[0].reset();
+        latest_tasks_[1].reset();
+    }
+    latest_condition_.notify_all();
     for (Worker *worker : workers_) {
         worker->running.store(false, std::memory_order_release);
         worker->condition.notify_all();

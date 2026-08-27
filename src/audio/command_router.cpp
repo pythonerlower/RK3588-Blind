@@ -35,6 +35,12 @@ VoiceCommand ClassifyVoiceCommand(const std::string &text)
     if (ContainsAny(text, {"有没有车", "有车吗", "车辆"})) {
         return VoiceCommand::kCheckVehicle;
     }
+    if (ContainsAny(text, {"脚下有什么", "近处有什么", "脚下前方有什么"})) {
+        return VoiceCommand::kDescribeNear;
+    }
+    if (ContainsAny(text, {"周围安全吗", "周围安全不安全", "四周安全吗"})) {
+        return VoiceCommand::kCheckSurroundings;
+    }
     if (ContainsAny(text, {"前面有什么", "前方有什么", "前面是啥", "有什么"})) {
         return VoiceCommand::kDescribeAhead;
     }
@@ -46,6 +52,10 @@ const char *VoiceCommandName(VoiceCommand command)
     switch (command) {
     case VoiceCommand::kDescribeAhead:
         return "describe_ahead";
+    case VoiceCommand::kDescribeNear:
+        return "describe_near";
+    case VoiceCommand::kCheckSurroundings:
+        return "check_surroundings";
     case VoiceCommand::kCheckVehicle:
         return "check_vehicle";
     case VoiceCommand::kTrafficLight:

@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "video/camera_types.h"
+
 namespace rk3588_blind {
 
 enum class SafetyLevel : int32_t {
@@ -43,9 +45,13 @@ struct SafetyEvent {
     SafetyLevel level = SafetyLevel::kNormal;
     std::string announcement;
     std::chrono::steady_clock::time_point detected_at{};
+    CameraRole source_camera = CameraRole::kFront;
+    bool fused = false;
+    float confidence = 0.0F;
 };
 
 struct SceneSnapshot {
+    CameraRole camera_role = CameraRole::kFront;
     uint64_t generation = 0U;
     std::chrono::steady_clock::time_point timestamp{};
     std::vector<SafetyDetection> detections;

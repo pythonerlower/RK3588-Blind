@@ -122,11 +122,14 @@ TrafficLightState SafetyEventEngine::DetectTrafficLight(
     return TrafficLightState::kUnknown;
 }
 
-std::string SafetyEventEngine::BuildAnnouncement(const std::string &label, SafetyLevel level)
+std::string SafetyEventEngine::BuildAnnouncement(const std::string &label,
+                                                 SafetyLevel level) const
 {
     const std::string object = ChineseRiskLabel(label);
-    return level == SafetyLevel::kDanger ? "危险，前方" + object + "距离很近"
-                                         : "注意，前方有" + object;
+    const std::string direction = config_.camera_role == CameraRole::kNear
+                                      ? "近处" : "前方";
+    return level == SafetyLevel::kDanger ? "危险，" + direction + object + "距离很近"
+                                         : "注意，" + direction + "有" + object;
 }
 
 bool SafetyEventEngine::Evaluate(const std::vector<SafetyDetection> &detections,
@@ -208,8 +211,13 @@ bool SafetyEventEngine::Evaluate(const std::vector<SafetyDetection> &detections,
     }
     evaluation->level = scene_level;
     const SafetyEvent *event = evaluation->event_emitted ? &evaluation->event : nullptr;
-    if (!scene_state_->Update(timestamp, std::move(valid), scene_level,
-                              DetectTrafficLight(detections), event, error)) {
+    if (evaluation->event_emitted) {
+        evaluation->event.source_camera = config_.camera_role;
+    }
+    const TrafficLightState light = config_.camera_role == CameraRole::kFront
+                                        ? DetectTrafficLight(detections)
+                                        : TrafficLightState::kUnknown;
+    if (!scene_state_->Update(timestamp, std::move(valid), scene_level, light, event, error)) {
         return false;
     }
     stats_.last_evaluation_ms = std::chrono::duration<double, std::milli>(

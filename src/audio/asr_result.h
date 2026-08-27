@@ -10,6 +10,8 @@ namespace rk3588_blind {
 enum class VoiceCommand {
     kUnknown = 0,
     kDescribeAhead,
+    kDescribeNear,
+    kCheckSurroundings,
     kCheckVehicle,
     kTrafficLight,
     kRepeat,

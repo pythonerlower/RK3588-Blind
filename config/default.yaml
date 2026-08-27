@@ -1,4 +1,4 @@
-# RK3588 Blind 最终工程配置（Phase 10）
+# RK3588 Blind 最终工程配置（Phase 12）
 #
 # 该文件为最终启动入口 scripts/start.sh 与 tools/bench.sh 的契约：
 # 任何 CLI 覆盖都必须能映射回此文件中的字段；任何新增字段都必须在
@@ -6,10 +6,10 @@
 #
 # 注意：
 # - 所有路径默认相对仓库根目录；
-# - Phase 6/7/8 runtime 默认开启，与 phase9 CMake 宏组合一致；
+# - Phase 6/7/8 runtime 默认开启，由phase11最终可执行目标组合；
 # - 默认不修改硬件 mixer；显式 mic_gain: max 才会调用 setup_mic_gain.sh。
 runtime:
-  binary: build-phase9/yolov5_phase9
+  binary: build-phase11/yolov5_phase11
   preprocess: rga          # opencv | rga
   queue: latest            # fifo | latest
   io: zero-copy            # copy | zero-copy
@@ -20,7 +20,34 @@ runtime:
 model:
   yolov5: /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn
   camera: /dev/video11
-  worker_count: 1          # ELF2 三轮实测最优解；CLI 仍允许 1/2/3。
+  worker_count: 3          # Phase11 双路30FPS实测：三核均衡并降低两路 Frame Age P95。
+
+# Phase 11双摄功能 + Phase 12验证的三核/双路30FPS配置。
+cameras:
+  - id: 0
+    role: front
+    device: /dev/video11
+    backend: v4l2
+    width: 640
+    height: 480
+    fps: 30
+    infer_fps: 30
+    enabled: true
+  - id: 1
+    role: near
+    device: /dev/v4l/by-id/usb-DL-210722_Integrated_Camera-video-index0
+    backend: gstreamer
+    width: 1280
+    height: 720
+    fps: 30
+    infer_fps: 30          # 3-worker 下两路均可全帧推理，零覆盖/零 starvation。
+    enabled: true
+
+multi_camera:
+  pair_window_ms: 33       # 仅诊断帧匹配，不阻塞 SafetyEvent。
+  pair_queue_size: 4
+  event_fusion_window_ms: 150
+  dual_display: false
 
 safety:
   enabled: true

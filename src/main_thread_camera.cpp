@@ -30,6 +30,8 @@
 #include <memory>
 #include <new>
 #include "video/rga_preprocess.h"
+#include "video/camera_types.h"
+#include "video/frame_pair_synchronizer.h"
 #include "runtime/cpu_affinity.h"
 #include "runtime/phase9_config.h"
 #ifdef RK3588_BLIND_PHASE8_MEDIA
@@ -366,7 +368,16 @@ static rk3588_blind::SceneState phase7_scene_state;
 // Phase9 的 ROI/关键类别来自启动参数，必须在任何 worker 启动前完成构造。
 static std::unique_ptr<rk3588_blind::SafetyEventEngine> phase7_safety_engine;
 static std::atomic<uint64_t> phase7_safety_failures{0U};
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+// 两路 SceneState/Engine 互不共享可写状态；事件层再做有界时间窗融合。
+static rk3588_blind::SceneState phase11_near_scene_state(
+    16U, rk3588_blind::CameraRole::kNear);
+static std::unique_ptr<rk3588_blind::SafetyEventEngine> phase11_near_safety_engine;
+static std::unique_ptr<rk3588_blind::MultiCameraEventFusion> phase11_event_fusion;
 #endif
+#endif
+// 单摄目标保持空指针；Phase11 才启用双路时间戳诊断。
+static std::unique_ptr<rk3588_blind::FramePairSynchronizer> phase11_frame_sync;
 
 #ifdef RK3588_BLIND_PHASE8_MEDIA
 // Phase8 默认关闭非关键媒体旁路，必须通过 --record/--stream 显式启用。
@@ -394,6 +405,18 @@ struct RuntimeConfig {
     bool display = true;
     int32_t duration_seconds = 0;
     std::string camera_device = "/dev/video11";
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+    bool near_camera_enabled = true;
+    std::string near_camera_device =
+        "/dev/v4l/by-id/usb-DL-210722_Integrated_Camera-video-index0";
+    bool dual_display = false;
+    int32_t pair_window_ms = 33;
+    int32_t pair_queue_size = 4;
+    int32_t event_fusion_window_ms = 150;
+    int32_t infer_fps_front = 30;
+    int32_t infer_fps_near = 30;
+    bool near_inference_enabled = true;
+#endif
     std::string snapshot_path;
     float confidence_threshold = 0.25F;
     float nms_threshold = 0.45F;
@@ -412,6 +435,7 @@ struct RuntimeConfig {
     std::string tts_backend = "espeak";
     std::string tts_voice = "cmn";
     int32_t tts_volume = 150;
+    uint32_t half_duplex_guard_ms = 250U;
 #endif
 };
 
@@ -422,6 +446,13 @@ static std::atomic<uint64_t> submitted_frames{0U};
 static std::atomic<uint64_t> processed_frames{0U};
 static std::atomic<int64_t> capture_runtime_us{0};
 static std::atomic<bool> snapshot_written{false};
+static rk3588_blind::CameraAtomicCounters phase11_captured_by_camera;
+static rk3588_blind::CameraAtomicCounters phase11_capture_failures;
+static std::atomic<bool> phase11_near_available{false};
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+static std::mutex phase11_display_mutex;
+static std::array<cv::Mat, rk3588_blind::kCameraRoleCount> phase11_display_frames;
+#endif
 // 旧业务回调包含距离滤波、播报去重和 HighGUI，这些对象不是线程安全的；
 // 推理仍在三核并行，仅串行化短暂的后处理/展示阶段来消除数据竞争。
 static std::mutex callback_mutex;
@@ -589,7 +620,8 @@ float calculate_real_time_fps() {
     return real_time_fps;
 }
 
-void draw_detection_results(Mat& img, const detect_result_group_t& detect_result_group) {
+void draw_detection_results(Mat& img, const detect_result_group_t& detect_result_group,
+                            rk3588_blind::CameraRole camera_role) {
     char text[256];
     for (int i = 0; i < detect_result_group.count; i++) {
         const detect_result_t* det_result = &detect_result_group.results[i];
@@ -599,8 +631,13 @@ void draw_detection_results(Mat& img, const detect_result_group_t& detect_result
         int y2 = det_result->box.bottom;
         
         // 计算距离并应用滤波
-        float raw_distance = calculate_distance(det_result, camera_params);
-        float filtered_distance = distance_filter.get_filtered_distance(det_result->name, raw_distance);
+        // NEAR 尚未独立标定，禁止复用 OV13855 焦距输出伪精确距离。
+        float filtered_distance = -1.0F;
+        if (camera_role == rk3588_blind::CameraRole::kFront) {
+            const float raw_distance = calculate_distance(det_result, camera_params);
+            filtered_distance = distance_filter.get_filtered_distance(det_result->name,
+                                                                       raw_distance);
+        }
         
         // 绘制检测框
         rectangle(img, Point(x1, y1), Point(x2, y2), Scalar(255, 0, 0), 2);
@@ -795,7 +832,7 @@ void inference_callback(const InferenceTiming& timing,
 
     // 3. 画框
     if (needs_annotated_frame()) {
-        draw_detection_results(origin_img, detect_result_group);
+        draw_detection_results(origin_img, detect_result_group, timing.camera_role);
     }
 
     // 4. FPS统计和显示
@@ -818,8 +855,11 @@ void inference_callback(const InferenceTiming& timing,
                     cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 255, 255), 2);
         
         // 显示焦距信息用于调试
-        cv::putText(origin_img, cv::format("Focal: %.0fpx", camera_params.focal_length_px), 
-                    cv::Point(10, 120), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(255, 0, 255), 2);
+        if (timing.camera_role == rk3588_blind::CameraRole::kFront) {
+            cv::putText(origin_img, cv::format("Focal: %.0fpx", camera_params.focal_length_px),
+                        cv::Point(10, 120), cv::FONT_HERSHEY_SIMPLEX, 0.5,
+                        cv::Scalar(255, 0, 255), 2);
+        }
     }
 
     // 5. 显示
@@ -844,13 +884,59 @@ void inference_callback(const InferenceTiming& timing,
 
     int key = -1;
     if (runtime_config.display) {
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+        if (runtime_config.dual_display) {
+            std::lock_guard<std::mutex> display_lock(phase11_display_mutex);
+            const size_t role = rk3588_blind::CameraRoleIndex(timing.camera_role);
+            phase11_display_frames[role] = origin_img.clone();
+            if (!phase11_display_frames[0].empty() && !phase11_display_frames[1].empty()) {
+                // 为 1024x600 VNC 留出窗口边框，双路各 480x360，保证完整可见。
+                constexpr int32_t kDualViewWidth = 480;
+                constexpr int32_t kDualViewHeight = 360;
+                cv::Mat front_view;
+                cv::Mat near_view;
+                cv::resize(phase11_display_frames[0], front_view,
+                           cv::Size(kDualViewWidth, kDualViewHeight));
+                cv::resize(phase11_display_frames[1], near_view,
+                           cv::Size(kDualViewWidth, kDualViewHeight));
+                cv::putText(front_view, "FRONT / OV13855", cv::Point(10, 336),
+                            cv::FONT_HERSHEY_SIMPLEX, 0.7, cv::Scalar(0, 255, 0), 2);
+                cv::putText(near_view, "NEAR / USB UVC", cv::Point(10, 336),
+                            cv::FONT_HERSHEY_SIMPLEX, 0.7, cv::Scalar(0, 255, 0), 2);
+                cv::Mat composite;
+                cv::hconcat(front_view, near_view, composite);
+                if (phase11_frame_sync) {
+                    const rk3588_blind::FramePairStats sync_stats =
+                        phase11_frame_sync->GetStats();
+                    const std::string sync_text = cv::format(
+                        "sync: delta=%.1f ms state=%s", sync_stats.last_delta_ms,
+                        rk3588_blind::PairStateName(sync_stats.last_state));
+                    cv::putText(composite, sync_text, cv::Point(300, 30),
+                                cv::FONT_HERSHEY_SIMPLEX, 0.65,
+                                cv::Scalar(0, 255, 255), 2);
+                }
+                cv::imshow("Phase11 Dual Camera", composite);
+                static bool window_positioned = false;
+                if (!window_positioned) {
+                    cv::moveWindow("Phase11 Dual Camera", 20, 60);
+                    window_positioned = true;
+                }
+                key = cv::waitKey(1);
+            }
+        } else if (timing.camera_role == rk3588_blind::CameraRole::kFront) {
+            cv::imshow("YOLOv5 Object Detection", origin_img);
+            key = cv::waitKey(1);
+        }
+#else
         cv::imshow("YOLOv5 Object Detection", origin_img);
         key = cv::waitKey(1);
+#endif
         if (key == 27) end_reading = true;
     }
     
     // 摄像头标定功能
-    if (key == 'c' || key == 'C') {
+    if ((key == 'c' || key == 'C') &&
+        timing.camera_role == rk3588_blind::CameraRole::kFront) {
         if (detect_result_group.count > 0) {
             const detect_result_t* det_result = &detect_result_group.results[0];
             float object_pixels = std::max(det_result->box.right - det_result->box.left,
@@ -880,7 +966,8 @@ void inference_callback(const InferenceTiming& timing,
     }
     
     // 快速焦距调整功能
-    if (key == 'f' || key == 'F') {
+    if ((key == 'f' || key == 'F') &&
+        timing.camera_role == rk3588_blind::CameraRole::kFront) {
         std::cout << "\n=== Quick Focal Length Adjustment ===" << std::endl;
         std::cout << "Current focal length: " << camera_params.focal_length_px << "px" << std::endl;
         std::cout << "Enter new focal length (pixels): ";
@@ -908,46 +995,82 @@ void inference_callback(const InferenceTiming& timing,
 #ifdef RK3588_BLIND_PHASE7_SAFETY
     {
         const auto safety_started = PipelineClock::now();
+        rk3588_blind::SceneState *scene_state = &phase7_scene_state;
+        rk3588_blind::SafetyEventEngine *safety_engine = phase7_safety_engine.get();
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+        if (timing.camera_role == rk3588_blind::CameraRole::kNear) {
+            scene_state = &phase11_near_scene_state;
+            safety_engine = phase11_near_safety_engine.get();
+        }
+#endif
         rk3588_blind::SafetyEvaluation evaluation;
         std::string safety_error;
         const std::vector<rk3588_blind::SafetyDetection> safety_detections =
             BuildSafetyDetections(detect_result_group, letterbox, origin_img);
-        if (!phase7_safety_engine ||
-            !phase7_safety_engine->Evaluate(safety_detections, safety_started,
-                                            &evaluation, &safety_error)) {
+        if (safety_engine == nullptr ||
+            !safety_engine->Evaluate(safety_detections, safety_started,
+                                     &evaluation, &safety_error)) {
             phase7_safety_failures.fetch_add(1U, std::memory_order_relaxed);
             std::cerr << "[ERROR] SAFETY_EVALUATION frame_id=" << timing.frame_id
-                      << " detail=" << (phase7_safety_engine ? safety_error
-                                                              : "engine is not initialized")
+                      << " camera_role=" << rk3588_blind::CameraRoleName(timing.camera_role)
+                      << " detail=" << (safety_engine != nullptr ? safety_error
+                                                                  : "engine is not initialized")
                       << std::endl;
         } else {
-            detection_info = phase7_scene_state.Snapshot().latest_summary;
+            detection_info = scene_state->Snapshot().latest_summary;
             if (evaluation.event_emitted) {
+                rk3588_blind::SafetyEvent event_to_speak = evaluation.event;
+                bool event_ready = true;
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+                if (phase11_event_fusion) {
+                    rk3588_blind::MultiCameraFusionResult fusion_result;
+                    std::string fusion_error;
+                    if (!phase11_event_fusion->Submit(evaluation.event, &fusion_result,
+                                                      &fusion_error)) {
+                        phase7_safety_failures.fetch_add(1U, std::memory_order_relaxed);
+                        std::cerr << "[ERROR] EVENT_FUSION camera_role="
+                                  << rk3588_blind::CameraRoleName(timing.camera_role)
+                                  << " detail=" << fusion_error << std::endl;
+                        event_ready = false;
+                    } else if (!fusion_result.emitted) {
+                        event_ready = false;
+                    } else {
+                        event_to_speak = std::move(fusion_result.event);
+                    }
+                }
+#endif
                 const double event_latency_ms = std::chrono::duration<double, std::milli>(
                     safety_started - timing.capture_timestamp).count();
                 bool accepted = false;
                 rk3588_blind::AudioService *service =
                     phase6_audio_service.load(std::memory_order_acquire);
-                if (enable_audio_output && enable_detection_audio_output && service != nullptr) {
+                if (event_ready && enable_audio_output && enable_detection_audio_output &&
+                    service != nullptr) {
                     const int32_t priority =
-                        evaluation.event.level == rk3588_blind::SafetyLevel::kDanger
+                        event_to_speak.level == rk3588_blind::SafetyLevel::kDanger
                             ? rk3588_blind::kAudioPriorityDanger
                             : rk3588_blind::kAudioPriorityNormal;
-                    accepted = service->Speak(evaluation.event.announcement, priority,
-                                              evaluation.event.detected_at);
+                    accepted = service->Speak(event_to_speak.announcement, priority,
+                                              event_to_speak.detected_at);
                     if (accepted) {
-                        phase7_scene_state.RecordAnnouncement(evaluation.event.announcement);
+                        scene_state->RecordAnnouncement(event_to_speak.announcement);
                     }
                 }
                 std::cout << std::fixed << std::setprecision(3)
-                          << "SAFETY_EVENT sequence=" << evaluation.event.sequence
-                          << " level=" << rk3588_blind::SafetyLevelName(evaluation.event.level)
-                          << " label=" << evaluation.event.label
+                          << "SAFETY_EVENT sequence=" << event_to_speak.sequence
+                          << " camera_role=" << rk3588_blind::CameraRoleName(timing.camera_role)
+                          << " source_camera="
+                          << rk3588_blind::CameraRoleName(event_to_speak.source_camera)
+                          << " fused=" << (event_to_speak.fused ? 1 : 0)
+                          << " level=" << rk3588_blind::SafetyLevelName(event_to_speak.level)
+                          << " label=" << event_to_speak.label
                           << " event_latency_ms=" << event_latency_ms
+                          << " suppressed=" << (event_ready ? 0 : 1)
                           << " tts_accepted=" << (accepted ? 1 : 0) << std::endl;
-                if (enable_audio_output && enable_detection_audio_output && !accepted) {
+                if (event_ready && enable_audio_output && enable_detection_audio_output &&
+                    !accepted) {
                     std::cerr << "[WARN] Phase7 安全事件 TTS 消息未接受: sequence="
-                              << evaluation.event.sequence << std::endl;
+                              << event_to_speak.sequence << std::endl;
                 }
             }
         }
@@ -1086,6 +1209,10 @@ void inference_callback(const InferenceTiming& timing,
     processed_frames.fetch_add(1U, std::memory_order_relaxed);
     std::cout << std::fixed << std::setprecision(3)
               << "METRIC frame_id=" << timing.frame_id
+              << " camera_id=" << timing.camera_id
+              << " camera_role=" << rk3588_blind::CameraRoleName(timing.camera_role)
+              << " host_pts_ns=" << timing.host_pts_ns
+              << " driver_pts_ns=" << timing.driver_pts_ns
               << " worker_id=" << timing.worker_id
               << " core_id=" << timing.core_id
               << " cpu_id=" << timing.cpu_id
@@ -1147,56 +1274,77 @@ void inference_callback(const InferenceTiming& timing,
     }
 }
 
-// 读取视频帧线程
-void read_thread(const char* video_path, int model_in_h, int model_in_w, float conf_thresh, float nms_thresh,
-                 std::vector<int32_t> qnt_zps, std::vector<float> qnt_scales) 
+// 每路独立采集；optional NEAR 失败只退出本线程，不能反向停止 FRONT 安全链路。
+void read_thread(rk3588_blind::CameraConfig camera, bool required,
+                 int model_in_h, int model_in_w, float conf_thresh, float nms_thresh,
+                 std::vector<int32_t> qnt_zps, std::vector<float> qnt_scales)
 {
-    cv::VideoCapture capture;  // 必须在函数体内声明
-    bool is_camera = true;     // 默认用摄像头
-    const int max_retry = 5;
+    cv::VideoCapture capture;
+    constexpr int kMaxRetry = 5;
     int retry_count = 0;
     int preprocess_failures = 0;
+    uint64_t last_infer_pts_ns = 0U;
     const auto run_started = PipelineClock::now();
+    const size_t camera_index = rk3588_blind::CameraRoleIndex(camera.role);
+    std::string config_error;
+    if (!rk3588_blind::ValidateCameraConfig(camera, &config_error)) {
+        std::cerr << "[ERROR] CAMERA_CONFIG role="
+                  << rk3588_blind::CameraRoleName(camera.role)
+                  << " detail=" << config_error << std::endl;
+        if (required) end_reading = true;
+        return;
+    }
 
-    while (!end_reading && retry_count < max_retry) {
-        if (is_camera) {
-            std::string pipeline;
-            if (runtime_config.preprocess == rk3588_blind::PreprocessBackend::kRga) {
-                // RGA 主路径直接取得 NV12；appsink 单槽丢旧帧，避免采集层先形成历史积压。
-                pipeline = "v4l2src device=" + runtime_config.camera_device + " ! "
-                           "video/x-raw,format=NV12,width=640,height=480,framerate=30/1 ! "
-                           "appsink drop=true max-buffers=1 sync=false";
-            } else {
-                // A/B 基线保留原来的 videoconvert+BGR 行为。
-                pipeline = "v4l2src device=" + runtime_config.camera_device + " ! "
-                           "video/x-raw,format=NV12,width=640,height=480,framerate=30/1 ! "
-                           "videoconvert ! video/x-raw,format=BGR ! appsink";
-            }
-            if (!capture.open(pipeline, cv::CAP_GSTREAMER)) {
-                std::cerr << "Camera open attempt " << retry_count + 1 << " failed" << std::endl;
-                retry_count++;
-                std::this_thread::sleep_for(std::chrono::seconds(1));
-                continue;
-            }
-            retry_count = 0;
-            std::cout << "Camera opened with GStreamer" << std::endl;
+    while (!end_reading && retry_count < kMaxRetry) {
+        std::string pipeline;
+        if (camera.role == rk3588_blind::CameraRole::kNear) {
+            // 已在 ELF2 验证的 UVC MJPEG 解码链路；appsink 单槽保证采集层不积压。
+            pipeline = "v4l2src device=" + camera.device + " ! "
+                       "image/jpeg,width=1280,height=720,framerate=30/1 ! "
+                       "jpegdec ! videoconvert ! video/x-raw,format=NV12 ! "
+                       "appsink drop=true max-buffers=1 sync=false";
+        } else if (runtime_config.preprocess == rk3588_blind::PreprocessBackend::kRga) {
+            pipeline = "v4l2src device=" + camera.device + " ! "
+                       "video/x-raw,format=NV12,width=640,height=480,framerate=30/1 ! "
+                       "appsink drop=true max-buffers=1 sync=false";
         } else {
-            if (!capture.open(video_path)) {
-                std::cerr << "Failed to open video file" << std::endl;
-                end_reading = true;
-                return;
-            }
+            pipeline = "v4l2src device=" + camera.device + " ! "
+                       "video/x-raw,format=NV12,width=640,height=480,framerate=30/1 ! "
+                       "videoconvert ! video/x-raw,format=BGR ! "
+                       "appsink drop=true max-buffers=1 sync=false";
         }
-
-        frame_size = cv::Size(capture.get(cv::CAP_PROP_FRAME_WIDTH), capture.get(cv::CAP_PROP_FRAME_HEIGHT));
-        set_fps = capture.get(cv::CAP_PROP_FPS);
-        std::cout << "Resolution: " << frame_size << " @ " << set_fps << " FPS" << std::endl;
+        if (!capture.open(pipeline, cv::CAP_GSTREAMER)) {
+            ++retry_count;
+            phase11_capture_failures[camera_index].fetch_add(1U,
+                                                              std::memory_order_relaxed);
+            std::cerr << "[WARN] CAMERA_OPEN role="
+                      << rk3588_blind::CameraRoleName(camera.role)
+                      << " attempt=" << retry_count << " device=" << camera.device
+                      << " required=" << (required ? 1 : 0) << std::endl;
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+            continue;
+        }
+        retry_count = 0;
+        if (camera.role == rk3588_blind::CameraRole::kNear) {
+            phase11_near_available.store(true, std::memory_order_release);
+        }
+        const cv::Size actual_size(
+            static_cast<int>(capture.get(cv::CAP_PROP_FRAME_WIDTH)),
+            static_cast<int>(capture.get(cv::CAP_PROP_FRAME_HEIGHT)));
+        const double actual_fps = capture.get(cv::CAP_PROP_FPS);
+        if (camera.role == rk3588_blind::CameraRole::kFront) {
+            frame_size = actual_size;
+            set_fps = actual_fps;
+        }
+        std::cout << "[INFO] CAMERA_OPEN role="
+                  << rk3588_blind::CameraRoleName(camera.role)
+                  << " device=" << camera.device << " resolution=" << actual_size
+                  << " fps=" << actual_fps << std::endl;
 
         cv::Mat img;
         while (!end_reading) {
-            if (thread_pool != nullptr &&
-                thread_pool->GetPreprocessFailureCount() >=
-                    static_cast<uint64_t>(max_retry)) {
+            if (thread_pool != nullptr && thread_pool->GetPreprocessFailureCount() >=
+                                              static_cast<uint64_t>(kMaxRetry)) {
                 std::cerr << "[ERROR] worker 预处理失败达到上限，停止采集以避免错误风暴"
                           << std::endl;
                 end_reading = true;
@@ -1210,50 +1358,111 @@ void read_thread(const char* video_path, int model_in_h, int model_in_w, float c
             if (runtime_config.duration_seconds > 0 &&
                 PipelineClock::now() - run_started >=
                     std::chrono::seconds(runtime_config.duration_seconds)) {
-                std::cout << "[INFO] 达到运行时长，停止采集: duration_s="
-                          << runtime_config.duration_seconds << std::endl;
                 end_reading = true;
                 break;
             }
-            // 采集前
-            auto t_start = PipelineClock::now();//采集开始时间
 
+            const auto capture_started = PipelineClock::now();
             if (!capture.read(img)) {
-                std::cerr << "Frame read failed, reconnecting..." << std::endl;
+                phase11_capture_failures[camera_index].fetch_add(1U,
+                                                                  std::memory_order_relaxed);
+                std::cerr << "[WARN] CAMERA_READ role="
+                          << rk3588_blind::CameraRoleName(camera.role)
+                          << " device=" << camera.device << " reconnect=1" << std::endl;
                 capture.release();
+                if (camera.role == rk3588_blind::CameraRole::kNear) {
+                    phase11_near_available.store(false, std::memory_order_release);
+                }
                 break;
             }
-            auto t_after_capture = PipelineClock::now();
-            const uint64_t frame_id = captured_frames.fetch_add(1U, std::memory_order_relaxed);
-            const bool is_nv12 = img.type() == CV_8UC1 && img.rows == 720 && img.cols == 640;
-            const bool is_bgr = img.type() == CV_8UC3 && img.rows == 480 && img.cols == 640;
-            if ((runtime_config.preprocess == rk3588_blind::PreprocessBackend::kRga && !is_nv12) ||
-                (runtime_config.preprocess == rk3588_blind::PreprocessBackend::kOpenCv && !is_bgr)) {
-                std::cerr << "[ERROR] 摄像头输出格式与预处理后端不匹配: frame_id="
-                          << frame_id << ", type=" << img.type()
-                          << ", cols=" << img.cols << ", rows=" << img.rows << std::endl;
-                end_reading = true;
+            const auto capture_done = PipelineClock::now();
+            uint64_t host_pts_ns = 0U;
+            std::string timestamp_error;
+            if (!rk3588_blind::MonotonicNowNs(&host_pts_ns, &timestamp_error)) {
+                std::cerr << "[ERROR] CAMERA_TIMESTAMP role="
+                          << rk3588_blind::CameraRoleName(camera.role)
+                          << " detail=" << timestamp_error << std::endl;
+                if (required) end_reading = true;
                 break;
             }
-            if (!img.isContinuous()) {
-                std::cerr << "[ERROR] 摄像头帧不是连续内存: frame_id="
-                          << frame_id << std::endl;
-                end_reading = true;
+            const uint64_t frame_id =
+                phase11_captured_by_camera[camera_index].fetch_add(
+                    1U, std::memory_order_relaxed);
+            captured_frames.fetch_add(1U, std::memory_order_relaxed);
+            const bool is_nv12 = img.type() == CV_8UC1 && img.cols == camera.width &&
+                                 img.rows == camera.height * 3 / 2;
+            const bool is_bgr = img.type() == CV_8UC3 && img.cols == camera.width &&
+                                img.rows == camera.height;
+            const bool expects_nv12 = runtime_config.preprocess ==
+                                           rk3588_blind::PreprocessBackend::kRga ||
+                                       camera.role == rk3588_blind::CameraRole::kNear;
+            if ((expects_nv12 && !is_nv12) || (!expects_nv12 && !is_bgr) ||
+                !img.isContinuous()) {
+                phase11_capture_failures[camera_index].fetch_add(1U,
+                                                                  std::memory_order_relaxed);
+                std::cerr << "[ERROR] CAMERA_FORMAT role="
+                          << rk3588_blind::CameraRoleName(camera.role)
+                          << " frame_id=" << frame_id << " type=" << img.type()
+                          << " cols=" << img.cols << " rows=" << img.rows
+                          << " continuous=" << (img.isContinuous() ? 1 : 0) << std::endl;
+                if (required) end_reading = true;
                 break;
             }
+
+            rk3588_blind::FrameMetadata metadata;
+            metadata.camera_id = camera.camera_id;
+            metadata.camera_role = camera.role;
+            metadata.frame_id = frame_id;
+            metadata.host_pts_ns = host_pts_ns;
+            metadata.capture_done_ns = host_pts_ns;
+            if (phase11_frame_sync) {
+                std::string sync_error;
+                if (!phase11_frame_sync->Push(metadata, &sync_error)) {
+                    std::cerr << "[WARN] SYNC_PUSH role="
+                              << rk3588_blind::CameraRoleName(camera.role)
+                              << " frame_id=" << frame_id << " detail=" << sync_error
+                              << std::endl;
+                } else {
+                    rk3588_blind::FramePair pair;
+                    if (phase11_frame_sync->TryPopPair(&pair)) {
+                        // 推理 callback 持有同一互斥锁输出 METRIC，避免多线程拼接坏行。
+                        std::lock_guard<std::mutex> log_lock(callback_mutex);
+                        std::cout << std::fixed << std::setprecision(3)
+                                  << "SYNC_PAIR front_frame=" << pair.front.frame_id
+                                  << " near_frame=" << pair.near.frame_id
+                                  << " pair_delta_ms="
+                                  << static_cast<double>(pair.delta_ns) / 1000000.0
+                                  << " pair_state=MATCH" << std::endl;
+                    }
+                }
+            }
+
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+            if (camera.role == rk3588_blind::CameraRole::kNear &&
+                !runtime_config.near_inference_enabled) {
+                continue;
+            }
+#endif
+
+            const uint64_t minimum_interval_ns = camera.infer_fps >= camera.fps
+                ? 0U : 1000000000ULL / static_cast<uint64_t>(camera.infer_fps);
+            if (minimum_interval_ns != 0U && last_infer_pts_ns != 0U &&
+                host_pts_ns > last_infer_pts_ns &&
+                host_pts_ns - last_infer_pts_ns < minimum_interval_ns) {
+                continue;
+            }
+            last_infer_pts_ns = host_pts_ns;
 
 #ifdef RK3588_BLIND_PHASE8_MEDIA
             rk3588_blind::MediaService *media_service =
                 phase8_media_service.load(std::memory_order_acquire);
-            if (media_service != nullptr) {
+            if (camera.role == rk3588_blind::CameraRole::kFront && media_service != nullptr) {
                 try {
                     rk3588_blind::Nv12Frame media_frame;
                     media_frame.frame_id = frame_id;
                     const size_t media_bytes = img.total() * img.elemSize();
                     media_frame.bytes.assign(img.data, img.data + media_bytes);
-                    if (!media_service->Submit(std::move(media_frame))) {
-                        // 队列满是预期降级，由 MediaService 的 dropped 指标统一记录。
-                    }
+                    static_cast<void>(media_service->Submit(std::move(media_frame)));
                 } catch (const std::bad_alloc &error) {
                     phase8_media_copy_failures.fetch_add(1U, std::memory_order_relaxed);
                     std::cerr << "[ERROR] MEDIA NV12 旁路复制内存不足: frame_id="
@@ -1262,13 +1471,11 @@ void read_thread(const char* video_path, int model_in_h, int model_in_w, float c
             }
 #endif
 
-            // 预处理
             cv::Mat resized_img;
             rk3588_blind::LetterboxTransform letterbox;
             std::string preprocess_error;
             bool preprocess_ok = false;
             if (runtime_config.io_mode == rk3588_blind::RknnIoMode::kZeroCopy) {
-                // zero-copy 的实际 RGA 操作延后到 worker；这里仅计算无状态的几何参数。
                 preprocess_ok = rk3588_blind::CalculateLetterbox(
                     img.cols, img.rows * 2 / 3, model_in_w, model_in_h,
                     &letterbox, &preprocess_error);
@@ -1279,35 +1486,36 @@ void read_thread(const char* video_path, int model_in_h, int model_in_w, float c
             }
             if (!preprocess_ok) {
                 ++preprocess_failures;
-                std::cerr << "[ERROR] 预处理失败: frame_id=" << frame_id
-                          << ", backend="
-                          << rk3588_blind::PreprocessBackendName(runtime_config.preprocess)
-                          << ", consecutive_failures=" << preprocess_failures
-                          << ", detail=" << preprocess_error << std::endl;
-                if (preprocess_failures >= max_retry) {
-                    std::cerr << "[ERROR] 预处理连续失败达到上限，停止以避免错误风暴" << std::endl;
-                    end_reading = true;
+                std::cerr << "[ERROR] PREPROCESS role="
+                          << rk3588_blind::CameraRoleName(camera.role)
+                          << " frame_id=" << frame_id
+                          << " consecutive_failures=" << preprocess_failures
+                          << " detail=" << preprocess_error << std::endl;
+                if (preprocess_failures >= kMaxRetry) {
+                    if (required) end_reading = true;
+                    break;
                 }
                 continue;
             }
             preprocess_failures = 0;
-            auto t_after_preprocess = PipelineClock::now();
+            const auto preprocess_done = PipelineClock::now();
             const double capture_ms = std::chrono::duration<double, std::milli>(
-                t_after_capture - t_start).count();
+                capture_done - capture_started).count();
             const double preprocess_ms = std::chrono::duration<double, std::milli>(
-                t_after_preprocess - t_after_capture).count();
-
-            // copy 模式复制模型 RGB 输入；zero-copy 只保留异步 worker 所需的 NV12 源。
+                preprocess_done - capture_done).count();
             const size_t input_bytes =
                 runtime_config.io_mode == rk3588_blind::RknnIoMode::kZeroCopy
                     ? img.total() * img.elemSize()
                     : resized_img.total() * resized_img.elemSize();
             if (input_bytes == 0U || input_bytes > static_cast<size_t>(INT_MAX)) {
-                std::cerr << "[ERROR] 模型输入大小非法: frame_id=" << frame_id
-                          << ", bytes=" << input_bytes << std::endl;
-                end_reading = true;
+                std::cerr << "[ERROR] 模型输入大小非法: role="
+                          << rk3588_blind::CameraRoleName(camera.role)
+                          << " frame_id=" << frame_id << " bytes=" << input_bytes
+                          << std::endl;
+                if (required) end_reading = true;
                 break;
             }
+
             std::vector<unsigned char> input_data;
             cv::Mat origin_clone;
             double input_copy_ms = 0.0;
@@ -1320,76 +1528,82 @@ void read_thread(const char* video_path, int model_in_h, int model_in_w, float c
                 input_copy_ms = std::chrono::duration<double, std::milli>(
                     PipelineClock::now() - copy_started).count();
                 if (needs_annotated_frame()) {
-                    if (is_nv12) {
-                        // Debug/辅助功能才生成 BGR，headless 实时主链路不会承担这次转换。
-                        cv::cvtColor(img, origin_clone, cv::COLOR_YUV2BGR_NV12);
-                    } else {
-                        origin_clone = img.clone();
-                    }
+                    if (is_nv12) cv::cvtColor(img, origin_clone, cv::COLOR_YUV2BGR_NV12);
+                    else origin_clone = img.clone();
                 }
             } catch (const cv::Exception &error) {
-                std::cerr << "[ERROR] 原图转换/clone 失败: frame_id=" << frame_id
-                          << ", detail=" << error.what() << std::endl;
+                std::cerr << "[ERROR] 原图转换失败: role="
+                          << rk3588_blind::CameraRoleName(camera.role)
+                          << " frame_id=" << frame_id << " detail=" << error.what()
+                          << std::endl;
                 continue;
             } catch (const std::bad_alloc &error) {
-                std::cerr << "[ERROR] 帧缓冲分配失败: frame_id=" << frame_id
-                          << ", bytes=" << input_bytes
-                          << ", detail=" << error.what() << std::endl;
-                end_reading = true;
+                std::cerr << "[ERROR] 帧缓冲分配失败: role="
+                          << rk3588_blind::CameraRoleName(camera.role)
+                          << " frame_id=" << frame_id << " bytes=" << input_bytes
+                          << " detail=" << error.what() << std::endl;
+                if (required) end_reading = true;
                 break;
             }
-            if (needs_annotated_frame()) {
-                if (origin_clone.empty()) {
-                    std::cerr << "[ERROR] 原图转换结果为空: frame_id=" << frame_id << std::endl;
-                    continue;
-                }
-            }
 
-            // 回调只持有本帧必要状态；headless 下 img_clone 为空，不复制显示图像。
             InferenceCallback inference_done =
                 [img_clone = std::move(origin_clone), model_in_h, model_in_w,
                  conf_thresh, nms_thresh, qnt_zps, qnt_scales, letterbox,
                  capture_ms, preprocess_ms]
                 (const InferenceTiming& timing,
                  std::vector<std::vector<int8_t>>& outputs) mutable {
-                    if (outputs.size() < 3) {
-                        std::cerr << "[ERROR] 推理输出少于 3 个 tensor: frame_id="
-                                  << timing.frame_id << std::endl;
+                    if (outputs.size() < 3U) {
+                        std::cerr << "[ERROR] 推理输出少于 3 个 tensor: camera_role="
+                                  << rk3588_blind::CameraRoleName(timing.camera_role)
+                                  << " frame_id=" << timing.frame_id << std::endl;
                         return;
                     }
                     inference_callback(timing, outputs, img_clone, model_in_h,
-                                      model_in_w, conf_thresh, nms_thresh,
-                                      qnt_zps, qnt_scales, letterbox,
-                                      capture_ms, preprocess_ms);
+                                       model_in_w, conf_thresh, nms_thresh,
+                                       qnt_zps, qnt_scales, letterbox,
+                                       capture_ms, preprocess_ms);
                 };
             bool submitted = false;
             if (runtime_config.io_mode == rk3588_blind::RknnIoMode::kZeroCopy) {
                 submitted = thread_pool->SubmitZeroCopyTask(
                     std::move(input_data), img.cols, img.rows * 2 / 3,
-                    letterbox, frame_id, t_after_capture, input_copy_ms,
-                    std::move(inference_done));
+                    letterbox, frame_id, capture_done, input_copy_ms,
+                    std::move(inference_done), camera.role, host_pts_ns, 0U);
             } else {
                 submitted = thread_pool->SubmitTask(
                     std::move(input_data), static_cast<int32_t>(input_bytes),
-                    frame_id, t_after_capture, preprocess_ms, input_copy_ms,
-                    std::move(inference_done));
+                    frame_id, capture_done, preprocess_ms, input_copy_ms,
+                    std::move(inference_done), camera.role, host_pts_ns, 0U);
             }
-            if (submitted) {
-                submitted_frames.fetch_add(1U, std::memory_order_relaxed);
-            } else {
-                std::cerr << "[WARN] 推理任务未接受: frame_id=" << frame_id << std::endl;
+            if (submitted) submitted_frames.fetch_add(1U, std::memory_order_relaxed);
+            else {
+                std::cerr << "[WARN] 推理任务未接受: camera_role="
+                          << rk3588_blind::CameraRoleName(camera.role)
+                          << " frame_id=" << frame_id << std::endl;
             }
         }
     }
 
-    if (retry_count >= max_retry) {
-        std::cerr << "Camera unavailable after " << max_retry << " attempts" << std::endl;
+    capture.release();
+    if (camera.role == rk3588_blind::CameraRole::kNear) {
+        phase11_near_available.store(false, std::memory_order_release);
     }
-    capture_runtime_us.store(
-        std::chrono::duration_cast<std::chrono::microseconds>(PipelineClock::now() - run_started).count(),
-        std::memory_order_relaxed);
-    end_reading = true;
-    std::cout << "Read thread exited" << std::endl;
+    if (retry_count >= kMaxRetry) {
+        std::cerr << (required ? "[ERROR]" : "[WARN]")
+                  << " CAMERA_UNAVAILABLE role="
+                  << rk3588_blind::CameraRoleName(camera.role)
+                  << " attempts=" << kMaxRetry
+                  << " fallback_front=" << (required ? 0 : 1) << std::endl;
+        if (required) end_reading = true;
+    }
+    if (camera.role == rk3588_blind::CameraRole::kFront) {
+        capture_runtime_us.store(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                PipelineClock::now() - run_started).count(),
+            std::memory_order_relaxed);
+    }
+    std::cout << "[INFO] CAMERA_THREAD_EXIT role="
+              << rk3588_blind::CameraRoleName(camera.role) << std::endl;
 }
 
 
@@ -1418,6 +1632,17 @@ void PrintUsage(const char *program)
         << "  --headless | --display   关闭/启用窗口（benchmark 使用 headless）\n"
         << "  --duration SECONDS       到时后正常退出，0 表示持续运行\n"
         << "  --camera /dev/videoN     指定摄像头设备\n"
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+        << "  --near-camera PATH       USB UVC 稳定 by-id 路径\n"
+        << "  --no-near-camera         退化为 Phase10 FRONT 单摄模式\n"
+        << "  --dual-display           Debug 双画面；benchmark 禁止启用\n"
+        << "  --pair-window-ms N       帧诊断配对窗口 1..1000（默认 33）\n"
+        << "  --pair-queue-size N      每路同步元数据容量 1..64（默认 4）\n"
+        << "  --event-fusion-window-ms N 事件融合窗口 1..1000（默认 150）\n"
+        << "  --infer-fps-front N      FRONT 推理上限 1..30（默认 30）\n"
+        << "  --infer-fps-near N       NEAR 推理上限 1..30（默认 30）\n"
+        << "  --near-capture-only      保留 USB 采集/同步但不提交 NEAR 推理\n"
+#endif
         << "  --conf FLOAT             检测置信度阈值 0..1（默认 0.25）\n"
         << "  --nms FLOAT              NMS IoU 阈值 0..1（默认 0.45）\n"
         << "  --snapshot PATH          保存首帧带框图，用于 headless 正确性检查\n"
@@ -1435,6 +1660,7 @@ void PrintUsage(const char *program)
         << "  --tts-backend espeak     TTS 后端（Phase9 当前只允许已验证的 espeak）\n"
         << "  --tts-voice VOICE        eSpeak voice（默认 cmn）\n"
         << "  --tts-volume N           eSpeak 音量 0..200（默认 150）\n"
+        << "  --half-duplex-guard-ms N 播放后 ASR 抑制 0..2000 ms（默认 250）\n"
         << "  --tts-test TEXT          启动后投递测试文本；可重复传入验证连续播放\n"
 #endif
 #ifdef RK3588_BLIND_PHASE7_SAFETY
@@ -1478,6 +1704,25 @@ bool IsSafeVideoDevice(const std::string &device)
                            return character >= '0' && character <= '9';
                        });
 }
+
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+bool IsSafeNearCameraDevice(const std::string &device)
+{
+    rk3588_blind::CameraConfig config;
+    config.camera_id = 1U;
+    config.role = rk3588_blind::CameraRole::kNear;
+    config.name = "microdia_uvc";
+    config.device = device;
+    config.backend = rk3588_blind::CameraBackend::kGstreamer;
+    config.width = 1280;
+    config.height = 720;
+    config.fps = 30;
+    config.infer_fps = runtime_config.infer_fps_near;
+    config.pixel_format = "MJPEG";
+    std::string error;
+    return rk3588_blind::ValidateCameraConfig(config, &error);
+}
+#endif
 
 bool IsSafeOutputPath(const std::string &path)
 {
@@ -1574,6 +1819,60 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
                 return false;
             }
             runtime_config.camera_device = value;
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+        } else if (argument == "--near-camera") {
+            const char *value = require_value("--near-camera");
+            if (value == nullptr || !IsSafeNearCameraDevice(value)) {
+                std::cerr << "[ERROR] --near-camera 必须是安全的 /dev/ by-id 路径"
+                          << std::endl;
+                return false;
+            }
+            runtime_config.near_camera_device = value;
+            runtime_config.near_camera_enabled = true;
+        } else if (argument == "--no-near-camera") {
+            runtime_config.near_camera_enabled = false;
+        } else if (argument == "--dual-display") {
+            runtime_config.dual_display = true;
+            runtime_config.display = true;
+        } else if (argument == "--pair-window-ms") {
+            const char *value = require_value("--pair-window-ms");
+            if (value == nullptr || !ParseInt32(value, 1, 1000,
+                                                &runtime_config.pair_window_ms)) {
+                std::cerr << "[ERROR] --pair-window-ms 必须是 1..1000" << std::endl;
+                return false;
+            }
+        } else if (argument == "--pair-queue-size") {
+            const char *value = require_value("--pair-queue-size");
+            if (value == nullptr || !ParseInt32(value, 1, 64,
+                                                &runtime_config.pair_queue_size)) {
+                std::cerr << "[ERROR] --pair-queue-size 必须是 1..64" << std::endl;
+                return false;
+            }
+        } else if (argument == "--event-fusion-window-ms") {
+            const char *value = require_value("--event-fusion-window-ms");
+            if (value == nullptr || !ParseInt32(value, 1, 1000,
+                                                &runtime_config.event_fusion_window_ms)) {
+                std::cerr << "[ERROR] --event-fusion-window-ms 必须是 1..1000" << std::endl;
+                return false;
+            }
+        } else if (argument == "--infer-fps-front") {
+            const char *value = require_value("--infer-fps-front");
+            if (value == nullptr || !ParseInt32(value, 1, 30,
+                                                &runtime_config.infer_fps_front)) {
+                std::cerr << "[ERROR] --infer-fps-front 必须是 1..30" << std::endl;
+                return false;
+            }
+        } else if (argument == "--infer-fps-near") {
+            const char *value = require_value("--infer-fps-near");
+            if (value == nullptr || !ParseInt32(value, 1, 30,
+                                                &runtime_config.infer_fps_near)) {
+                std::cerr << "[ERROR] --infer-fps-near 必须是 1..30" << std::endl;
+                return false;
+            }
+            runtime_config.near_inference_enabled = true;
+        } else if (argument == "--near-capture-only") {
+            runtime_config.near_inference_enabled = false;
+#endif
         } else if (argument == "--conf") {
             const char *value = require_value("--conf");
             std::string error;
@@ -1682,6 +1981,14 @@ bool ParseArguments(int argc, char **argv, ProgramOptions *options)
                 std::cerr << "[ERROR] --tts-volume 必须是 0..200 的整数" << std::endl;
                 return false;
             }
+        } else if (argument == "--half-duplex-guard-ms") {
+            const char *value = require_value("--half-duplex-guard-ms");
+            int32_t guard_ms = 0;
+            if (value == nullptr || !ParseInt32(value, 0, 2000, &guard_ms)) {
+                std::cerr << "[ERROR] --half-duplex-guard-ms 必须是 0..2000" << std::endl;
+                return false;
+            }
+            runtime_config.half_duplex_guard_ms = static_cast<uint32_t>(guard_ms);
         } else if (argument == "--tts-test") {
             const char *value = require_value("--tts-test");
             if (value == nullptr || !IsSafeTtsText(value)) {
@@ -1828,6 +2135,28 @@ int main(int argc, char* argv[])
         std::cerr << "[ERROR] SafetyEventEngine 内存分配失败" << std::endl;
         return EXIT_FAILURE;
     }
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+    rk3588_blind::SafetyEngineConfig near_safety = runtime_config.safety;
+    near_safety.camera_role = rk3588_blind::CameraRole::kNear;
+    phase11_near_safety_engine.reset(new (std::nothrow)
+        rk3588_blind::SafetyEventEngine(&phase11_near_scene_state,
+                                        std::move(near_safety)));
+    rk3588_blind::MultiCameraFusionConfig fusion_config;
+    fusion_config.fusion_window =
+        std::chrono::milliseconds(runtime_config.event_fusion_window_ms);
+    phase11_event_fusion.reset(new (std::nothrow)
+        rk3588_blind::MultiCameraEventFusion(fusion_config));
+    if (runtime_config.near_camera_enabled) {
+        phase11_frame_sync.reset(new (std::nothrow) rk3588_blind::FramePairSynchronizer(
+            static_cast<size_t>(runtime_config.pair_queue_size),
+            static_cast<uint64_t>(runtime_config.pair_window_ms) * 1000000ULL));
+    }
+    if (!phase11_near_safety_engine || !phase11_event_fusion ||
+        (runtime_config.near_camera_enabled && !phase11_frame_sync)) {
+        std::cerr << "[ERROR] Phase11 多摄核心对象内存分配失败" << std::endl;
+        return EXIT_FAILURE;
+    }
+#endif
 #endif
 
     std::signal(SIGINT, handle_termination_signal);
@@ -1844,6 +2173,18 @@ int main(int argc, char* argv[])
               << " conf=" << runtime_config.confidence_threshold
               << " nms=" << runtime_config.nms_threshold
               << " audio=" << enable_audio_output.load()
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+              << " front_camera=" << runtime_config.camera_device
+              << " near_enabled=" << runtime_config.near_camera_enabled
+              << " near_camera=" << runtime_config.near_camera_device
+              << " dual_display=" << runtime_config.dual_display
+              << " pair_window_ms=" << runtime_config.pair_window_ms
+              << " pair_queue_size=" << runtime_config.pair_queue_size
+              << " event_fusion_window_ms=" << runtime_config.event_fusion_window_ms
+              << " infer_fps_front=" << runtime_config.infer_fps_front
+              << " infer_fps_near=" << runtime_config.infer_fps_near
+              << " near_inference=" << runtime_config.near_inference_enabled
+#endif
 #ifdef RK3588_BLIND_PHASE6_AUDIO
               << " audio_capture=" << runtime_config.audio_capture
               << " detection_audio=" << enable_detection_audio_output.load()
@@ -1854,6 +2195,7 @@ int main(int argc, char* argv[])
               << " tts_backend=" << runtime_config.tts_backend
               << " tts_voice=" << runtime_config.tts_voice
               << " tts_volume=" << runtime_config.tts_volume
+              << " half_duplex_guard_ms=" << runtime_config.half_duplex_guard_ms
 #endif
 #ifdef RK3588_BLIND_PHASE7_SAFETY
               << " safety_roi=" << runtime_config.safety.roi_left << ","
@@ -1909,7 +2251,11 @@ int main(int argc, char* argv[])
 
     if (runtime_config.display) {
         try {
-            namedWindow("YOLOv5 Object Detection", WINDOW_AUTOSIZE);
+            namedWindow(
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+                runtime_config.dual_display ? "Phase11 Dual Camera" :
+#endif
+                "YOLOv5 Object Detection", WINDOW_AUTOSIZE);
         } catch (const cv::Exception &error) {
             std::cerr << "[ERROR] 创建显示窗口失败，请使用 --headless: "
                       << error.what() << std::endl;
@@ -1961,6 +2307,7 @@ int main(int argc, char* argv[])
         audio_config.vad_asr.asr_model = runtime_config.asr_model_path;
         audio_config.vad_asr.tokens = runtime_config.asr_tokens_path;
         audio_config.vad_asr.num_threads = runtime_config.asr_threads;
+        audio_config.half_duplex_guard_ms = runtime_config.half_duplex_guard_ms;
         audio_service.reset(new (std::nothrow) rk3588_blind::AudioService(std::move(audio_config)));
         std::string audio_error;
         rk3588_blind::AudioService::ResultCallback asr_callback;
@@ -1968,7 +2315,13 @@ int main(int argc, char* argv[])
         if (audio_service) {
             asr_callback = [service = audio_service.get()](const rk3588_blind::AsrResult &result) {
                 const rk3588_blind::SafetyCommandResponse response =
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+                    rk3588_blind::RouteMultiCameraSafetyCommand(
+                        result.command, phase7_scene_state, phase11_near_scene_state,
+                        *phase11_event_fusion);
+#else
                     rk3588_blind::RouteSafetyCommand(result.command, phase7_scene_state);
+#endif
                 if (!response.handled) {
                     std::cout << "SAFETY_COMMAND command="
                               << rk3588_blind::VoiceCommandName(result.command)
@@ -2035,11 +2388,40 @@ int main(int argc, char* argv[])
 #endif
     if (enable_video_output) video_thread = std::thread(video_writer_thread);
 
-    std::thread capture_thread(read_thread, nullptr, model->GetInputHeight(),
-                               model->GetInputWidth(), runtime_config.confidence_threshold,
-                               runtime_config.nms_threshold,
-                               qnt_zps, qnt_scales);
-    capture_thread.join();
+    rk3588_blind::CameraConfig front_camera;
+    front_camera.device = runtime_config.camera_device;
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+    front_camera.infer_fps = runtime_config.infer_fps_front;
+#endif
+    std::thread front_capture_thread(read_thread, front_camera, true,
+                                     model->GetInputHeight(), model->GetInputWidth(),
+                                     runtime_config.confidence_threshold,
+                                     runtime_config.nms_threshold, qnt_zps, qnt_scales);
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+    std::thread near_capture_thread;
+    if (runtime_config.near_camera_enabled) {
+        rk3588_blind::CameraConfig near_camera;
+        near_camera.camera_id = 1U;
+        near_camera.role = rk3588_blind::CameraRole::kNear;
+        near_camera.name = "microdia_uvc";
+        near_camera.device = runtime_config.near_camera_device;
+        near_camera.backend = rk3588_blind::CameraBackend::kGstreamer;
+        near_camera.width = 1280;
+        near_camera.height = 720;
+        near_camera.fps = 30;
+        near_camera.pixel_format = "MJPEG";
+        near_camera.infer_fps = runtime_config.infer_fps_near;
+        near_capture_thread = std::thread(read_thread, near_camera, false,
+                                          model->GetInputHeight(), model->GetInputWidth(),
+                                          runtime_config.confidence_threshold,
+                                          runtime_config.nms_threshold, qnt_zps, qnt_scales);
+    }
+#endif
+    front_capture_thread.join();
+    end_reading = true;
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+    if (near_capture_thread.joinable()) near_capture_thread.join();
+#endif
 
 #ifdef RK3588_BLIND_PHASE8_MEDIA
     phase8_media_service.store(nullptr, std::memory_order_release);
@@ -2106,6 +2488,44 @@ int main(int argc, char* argv[])
               << " capture_runtime_ms="
               << static_cast<double>(capture_runtime_us.load()) / 1000.0
               << std::endl;
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+    const rk3588_blind::FramePairStats sync_stats = phase11_frame_sync
+        ? phase11_frame_sync->GetStats() : rk3588_blind::FramePairStats{};
+    const rk3588_blind::MultiCameraFusionStats fusion_stats = phase11_event_fusion
+        ? phase11_event_fusion->GetStats() : rk3588_blind::MultiCameraFusionStats{};
+    std::cout << std::fixed << std::setprecision(3)
+              << "CAMERA_SUMMARY front_captured=" << phase11_captured_by_camera[0].load()
+              << " near_captured=" << phase11_captured_by_camera[1].load()
+              << " front_submitted=" << stats.submitted_by_camera[0]
+              << " near_submitted=" << stats.submitted_by_camera[1]
+              << " front_processed=" << stats.completed_by_camera[0]
+              << " near_processed=" << stats.completed_by_camera[1]
+              << " front_overwritten=" << stats.overwritten_by_camera[0]
+              << " near_overwritten=" << stats.overwritten_by_camera[1]
+              << " front_capture_failures=" << phase11_capture_failures[0].load()
+              << " near_capture_failures=" << phase11_capture_failures[1].load()
+              << " near_available_at_exit=" << phase11_near_available.load()
+              << " scheduler_front_tasks=" << stats.camera_scheduler.selected[0]
+              << " scheduler_near_tasks=" << stats.camera_scheduler.selected[1]
+              << " scheduler_front_starvation="
+              << stats.camera_scheduler.starvation_count[0]
+              << " scheduler_near_starvation="
+              << stats.camera_scheduler.starvation_count[1] << std::endl;
+    std::cout << "SYNC_SUMMARY matched=" << sync_stats.matched
+              << " pair_match_rate=" << sync_stats.match_rate
+              << " pair_delta_p50_ms=" << sync_stats.delta_p50_ms
+              << " pair_delta_p95_ms=" << sync_stats.delta_p95_ms
+              << " pair_delta_p99_ms=" << sync_stats.delta_p99_ms
+              << " pair_delta_max_ms=" << sync_stats.max_delta_ms
+              << " pair_drop_front=" << sync_stats.drop_front
+              << " pair_drop_near=" << sync_stats.drop_near << std::endl;
+    std::cout << "FUSION_SUMMARY candidates=" << fusion_stats.candidates
+              << " emitted=" << fusion_stats.emitted
+              << " fused=" << fusion_stats.fused
+              << " duplicate_suppressed=" << fusion_stats.duplicate_suppressed
+              << " last_fusion_latency_ms=" << fusion_stats.last_fusion_latency_ms
+              << std::endl;
+#endif
 #ifdef RK3588_BLIND_PHASE7_SAFETY
     const rk3588_blind::SafetyEngineStats safety_stats = phase7_safety_engine
         ? phase7_safety_engine->GetStats() : rk3588_blind::SafetyEngineStats{};
@@ -2120,6 +2540,20 @@ int main(int argc, char* argv[])
               << " safety_engine_ms=" << safety_stats.last_evaluation_ms
               << " final_level=" << rk3588_blind::SafetyLevelName(final_scene.safety_level)
               << " scene_generation=" << final_scene.generation << std::endl;
+#ifdef RK3588_BLIND_PHASE11_MULTI_CAMERA
+    const rk3588_blind::SafetyEngineStats near_safety_stats =
+        phase11_near_safety_engine ? phase11_near_safety_engine->GetStats()
+                                   : rk3588_blind::SafetyEngineStats{};
+    const rk3588_blind::SceneSnapshot near_final_scene = phase11_near_scene_state.Snapshot();
+    std::cout << "NEAR_SAFETY_SUMMARY frames=" << near_safety_stats.frames
+              << " invalid_detections=" << near_safety_stats.invalid_detections
+              << " event_candidates=" << near_safety_stats.event_candidates
+              << " events_emitted=" << near_safety_stats.events_emitted
+              << " events_suppressed=" << near_safety_stats.events_suppressed
+              << " final_level="
+              << rk3588_blind::SafetyLevelName(near_final_scene.safety_level)
+              << " scene_generation=" << near_final_scene.generation << std::endl;
+#endif
 #endif
 #ifdef RK3588_BLIND_PHASE8_MEDIA
     rk3588_blind::MediaStats media_stats;

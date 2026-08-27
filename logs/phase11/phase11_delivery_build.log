@@ -1,0 +1,92 @@
+[  6%] Built target phase6_audio_core
+[  7%] Building CXX object CMakeFiles/phase11_multi_camera_core.dir/src/video/frame_pair_synchronizer.cpp.o
+[  9%] Built target phase5_cpu_affinity
+[ 11%] Built target phase2_io_mode
+[ 13%] Built target phase1_letterbox
+[ 15%] Built target phase8_media_core
+[ 17%] Built target phase9_runtime_config
+[ 19%] Built target nn_process
+[ 21%] Built target phase2_rknn_io
+[ 23%] Built target phase1_preprocess
+[ 28%] Built target phase8_media_runtime
+Consolidate compiler generated dependencies of target rga_preprocess_smoke
+[ 30%] Built target rga_preprocess_smoke
+Consolidate compiler generated dependencies of target phase1_unit_tests
+[ 32%] Built target phase1_unit_tests
+Consolidate compiler generated dependencies of target phase2_unit_tests
+[ 35%] Built target phase2_unit_tests
+Consolidate compiler generated dependencies of target phase5_unit_tests
+[ 37%] Built target phase5_unit_tests
+Consolidate compiler generated dependencies of target phase6_unit_tests
+[ 39%] Built target phase6_unit_tests
+Consolidate compiler generated dependencies of target phase8_unit_tests
+[ 41%] Built target phase8_unit_tests
+Consolidate compiler generated dependencies of target phase9_unit_tests
+[ 43%] Built target phase9_unit_tests
+[ 48%] Built target phase6_audio_runtime
+[ 49%] Linking CXX static library libphase11_multi_camera_core.a
+[ 51%] Built target model_engine
+Consolidate compiler generated dependencies of target zero_copy_parity_smoke
+[ 53%] Built target phase11_multi_camera_core
+[ 55%] Built target zero_copy_parity_smoke
+Consolidate compiler generated dependencies of target phase4_model_probe
+[ 57%] Built target phase4_model_probe
+[ 58%] Building CXX object CMakeFiles/phase7_safety_core.dir/src/safety/command_router.cpp.o
+[ 60%] Built target phase3_worker_scheduler
+Consolidate compiler generated dependencies of target yolov5_phase2
+[ 61%] Building CXX object CMakeFiles/yolov5_phase2.dir/src/main_thread_camera.cpp.o
+[ 62%] Building CXX object CMakeFiles/phase7_safety_core.dir/src/safety/multi_camera_event_fusion.cpp.o
+[ 63%] Linking CXX static library libphase7_safety_core.a
+[ 65%] Built target phase7_safety_core
+Consolidate compiler generated dependencies of target yolov5_phase3
+[ 67%] Building CXX object CMakeFiles/yolov5_phase3.dir/src/main_thread_camera.cpp.o
+[ 68%] Building CXX object CMakeFiles/yolov5_phase2.dir/src/yolov5threadpool.cpp.o
+[ 69%] Building CXX object CMakeFiles/yolov5_phase3.dir/src/yolov5threadpool.cpp.o
+[ 70%] Linking CXX executable yolov5_phase2
+[ 70%] Built target yolov5_phase2
+Consolidate compiler generated dependencies of target yolov5_phase5
+[ 71%] Building CXX object CMakeFiles/yolov5_phase5.dir/src/main_thread_camera.cpp.o
+[ 72%] Linking CXX executable yolov5_phase3
+[ 72%] Built target yolov5_phase3
+[ 73%] Building CXX object CMakeFiles/yolov5_phase5.dir/src/yolov5threadpool.cpp.o
+Consolidate compiler generated dependencies of target yolov5_phase8
+[ 74%] Building CXX object CMakeFiles/yolov5_phase8.dir/src/main_thread_camera.cpp.o
+[ 75%] Linking CXX executable yolov5_phase5
+[ 75%] Built target yolov5_phase5
+Consolidate compiler generated dependencies of target yolov5_phase6
+[ 76%] Building CXX object CMakeFiles/yolov5_phase6.dir/src/main_thread_camera.cpp.o
+[ 77%] Building CXX object CMakeFiles/yolov5_phase8.dir/src/yolov5threadpool.cpp.o
+[ 78%] Linking CXX executable yolov5_phase8
+[ 78%] Built target yolov5_phase8
+Consolidate compiler generated dependencies of target yolov5_phase7
+[ 79%] Building CXX object CMakeFiles/yolov5_phase7.dir/src/main_thread_camera.cpp.o
+[ 80%] Building CXX object CMakeFiles/yolov5_phase6.dir/src/yolov5threadpool.cpp.o
+[ 81%] Linking CXX executable yolov5_phase6
+[ 81%] Built target yolov5_phase6
+[ 82%] Building CXX object CMakeFiles/yolov5_phase7.dir/src/yolov5threadpool.cpp.o
+Consolidate compiler generated dependencies of target yolov5_phase9
+[ 83%] Building CXX object CMakeFiles/yolov5_phase9.dir/src/main_thread_camera.cpp.o
+[ 84%] Linking CXX executable yolov5_phase7
+[ 84%] Built target yolov5_phase7
+Consolidate compiler generated dependencies of target yolov5_phase11
+[ 85%] Building CXX object CMakeFiles/yolov5_phase11.dir/src/main_thread_camera.cpp.o
+[ 86%] Building CXX object CMakeFiles/yolov5_phase9.dir/src/yolov5threadpool.cpp.o
+[ 87%] Linking CXX executable yolov5_phase9
+[ 87%] Built target yolov5_phase9
+Consolidate compiler generated dependencies of target phase3_unit_tests
+[ 88%] Linking CXX executable phase3_unit_tests
+[ 89%] Built target phase3_unit_tests
+Consolidate compiler generated dependencies of target phase7_unit_tests
+[ 90%] Linking CXX executable phase7_unit_tests
+[ 91%] Built target phase7_unit_tests
+[ 92%] Building CXX object CMakeFiles/phase11_unit_tests.dir/tests/phase11_unit_tests.cpp.o
+[ 93%] Linking CXX executable yolov5_phase11
+[ 94%] Linking CXX executable phase11_unit_tests
+[ 94%] Built target phase11_unit_tests
+[ 95%] Built target yolov5_phase11
+Consolidate compiler generated dependencies of target phase6_audio_file_smoke
+Consolidate compiler generated dependencies of target phase7_scenario_smoke
+[ 96%] Linking CXX executable phase7_scenario_smoke
+[ 97%] Linking CXX executable phase6_audio_file_smoke
+[ 98%] Built target phase6_audio_file_smoke
+[100%] Built target phase7_scenario_smoke

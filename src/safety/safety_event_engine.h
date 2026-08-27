@@ -12,6 +12,7 @@
 namespace rk3588_blind {
 
 struct SafetyEngineConfig {
+    CameraRole camera_role = CameraRole::kFront;
     float roi_left = 0.25F;
     float roi_right = 0.75F;
     float roi_top = 0.45F;
@@ -71,7 +72,7 @@ private:
     SafetyLevel CandidateLevel(float area, float growth, SafetyLevel current) const;
     SafetyLevel UpdateTrack(TrackState *state, SafetyLevel candidate, float area);
     static TrafficLightState DetectTrafficLight(const std::vector<SafetyDetection> &detections);
-    static std::string BuildAnnouncement(const std::string &label, SafetyLevel level);
+    std::string BuildAnnouncement(const std::string &label, SafetyLevel level) const;
 
     SceneState *scene_state_ = nullptr;
     SafetyEngineConfig config_;

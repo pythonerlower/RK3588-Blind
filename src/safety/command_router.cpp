@@ -24,6 +24,10 @@ SafetyCommandResponse RouteSafetyCommand(VoiceCommand command, const SceneState 
         response.text = snapshot.latest_summary.empty() ? "道路状态尚未就绪"
                                                         : snapshot.latest_summary;
         break;
+    case VoiceCommand::kDescribeNear:
+    case VoiceCommand::kCheckSurroundings:
+        // 单摄 Phase7 不伪造近场状态；Phase11 使用多摄重载处理。
+        break;
     case VoiceCommand::kCheckVehicle: {
         response.handled = true;
         response.action = SafetyCommandAction::kSpeak;
@@ -55,6 +59,34 @@ SafetyCommandResponse RouteSafetyCommand(VoiceCommand command, const SceneState 
     case VoiceCommand::kUnknown:
     default:
         break;
+    }
+    return response;
+}
+
+SafetyCommandResponse RouteMultiCameraSafetyCommand(
+    VoiceCommand command, const SceneState &front_scene, const SceneState &near_scene,
+    const MultiCameraEventFusion &fusion)
+{
+    if (command != VoiceCommand::kDescribeNear &&
+        command != VoiceCommand::kCheckSurroundings) {
+        return RouteSafetyCommand(command, front_scene);
+    }
+
+    SafetyCommandResponse response;
+    response.handled = true;
+    response.action = SafetyCommandAction::kSpeak;
+    const SceneSnapshot front = front_scene.Snapshot();
+    const SceneSnapshot near = near_scene.Snapshot();
+    if (command == VoiceCommand::kDescribeNear) {
+        const auto now = std::chrono::steady_clock::now();
+        constexpr auto kNearStateFreshness = std::chrono::seconds(2);
+        const bool fresh = near.generation > 0U &&
+                           near.timestamp != std::chrono::steady_clock::time_point{} &&
+                           near.timestamp <= now && now - near.timestamp <= kNearStateFreshness;
+        response.text = !fresh || near.latest_summary.empty()
+                            ? "近场摄像头状态尚未就绪" : near.latest_summary;
+    } else {
+        response.text = fusion.LatestSummary(front, near);
     }
     return response;
 }

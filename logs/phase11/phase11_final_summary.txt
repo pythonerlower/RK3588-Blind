@@ -1,0 +1,24 @@
+Phase 11 Multi-Camera Summary
+
+SINGLE_FINAL/FRONT: samples=140 processed_fps=27.887 preprocess_p50/p95_ms=0.871/1.039 inference_p50/p95_ms=25.287/26.109 e2e_p50/p95_ms=59.763/60.682 frame_age_p50/p95_ms=26.474/27.433
+SINGLE_FINAL/NEAR: samples=0 processed_fps=0.000 preprocess_p50/p95_ms=nan/nan inference_p50/p95_ms=nan/nan e2e_p50/p95_ms=nan/nan frame_age_p50/p95_ms=nan/nan
+SINGLE_FINAL/SYSTEM: cpu_mean_pct=3.740 npu_load_mean_pct=nan rss_max_kb=96908 temperature_max_c=56.384
+DUAL_CAPTURE/FRONT: samples=141 processed_fps=28.038 preprocess_p50/p95_ms=0.928/1.172 inference_p50/p95_ms=25.665/26.094 e2e_p50/p95_ms=60.125/60.689 frame_age_p50/p95_ms=26.900/27.499
+DUAL_CAPTURE/NEAR: samples=0 processed_fps=0.000 preprocess_p50/p95_ms=nan/nan inference_p50/p95_ms=nan/nan e2e_p50/p95_ms=nan/nan frame_age_p50/p95_ms=nan/nan
+DUAL_CAPTURE/SYSTEM: cpu_mean_pct=6.712 npu_load_mean_pct=nan rss_max_kb=103568 temperature_max_c=58.230
+DUAL_AI_FUSION/FRONT: samples=141 processed_fps=27.997 preprocess_p50/p95_ms=0.870/1.007 inference_p50/p95_ms=26.402/27.229 e2e_p50/p95_ms=60.923/61.790 frame_age_p50/p95_ms=27.724/28.617
+DUAL_AI_FUSION/NEAR: samples=142 processed_fps=28.196 preprocess_p50/p95_ms=2.032/2.152 inference_p50/p95_ms=26.396/27.171 e2e_p50/p95_ms=60.656/74.411 frame_age_p50/p95_ms=28.887/29.752
+DUAL_AI_FUSION/SYSTEM: cpu_mean_pct=8.548 npu_load_mean_pct=nan rss_max_kb=171896 temperature_max_c=60.076
+FALLBACK/FRONT: samples=141 processed_fps=28.022 preprocess_p50/p95_ms=0.959/1.063 inference_p50/p95_ms=25.421/26.146 e2e_p50/p95_ms=59.984/60.588 frame_age_p50/p95_ms=26.697/27.423
+FALLBACK/NEAR: samples=0 processed_fps=0.000 preprocess_p50/p95_ms=nan/nan inference_p50/p95_ms=nan/nan e2e_p50/p95_ms=nan/nan frame_age_p50/p95_ms=nan/nan
+FALLBACK/SYSTEM: cpu_mean_pct=3.674 npu_load_mean_pct=nan rss_max_kb=97140 temperature_max_c=59.153
+
+front_e2e_p95_regression_pct=1.825
+DUAL_CAPTURE_PASS=1
+DUAL_AI_PASS=1
+SYNC_OBSERVABLE_PASS=1
+EVENT_FUSION_PASS=1
+MULTIMODAL_QUERY_PASS=1
+FALLBACK_PASS=1
+PERF_PASS=1
+PHASE11_PASS=1
