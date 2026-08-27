@@ -1,63 +1,192 @@
-# RK3588 Blind — Phase 12 最终系统与NPU负载矩阵
+# RK3588 Blind — 面向视障人士的道路安全端侧多模态感知系统
 
-本仓库在 RK3588 / ELF2 上以多阶段方式实现一个面向盲人道路安全的端上多模态系统。
-Phase 1–8 已经分别在宿主机和 ELF2 板上完成验收；Phase 9 把它们组合成可执行链路，
-Phase 10 完成工程收口后，Phase 11 增加 OV13855 FRONT + Microdia USB UVC NEAR，
-通过共享 NPU pool、分路 SceneState 与事件级软同步补充近场视野；Phase 12进一步用
-FPS×核心数矩阵验证三核配置的适用边界。
+基于 Rockchip RK3588 / ELF 2 开发板实现的端侧多模态道路安全感知系统，为视障人士提供实时的障碍物检测、环境语音播报和远程监控能力。
 
-```text
-OV13855 NV12 → Latest Frame → 最先空闲的 worker
-                                  ↓
-                      worker 专属 RGA + RKNN DMA
-                                  ↓
-                     context0/1/2 → NPU Core0/1/2
-                                  ↓
-                  YOLOv5 detect → SafetyEventEngine
-                          ├→ Phase 6 MIC / VAD / ASR / TTS
-                          ├→ Phase 7 SceneState + Priority TTS
-                          └→ Phase 8 MPP H.264 + PC RTP Stream
-```
+## 主要特性
 
-Phase 11 在该基线上增加：
+- **端侧推理**：利用 RKNN SDK 在 RK3588 NPU 上运行 YOLOv5s 目标检测
+- **多模态融合**：集成摄像头检测、语音交互（VAD + ASR + TTS）和视频流媒体
+- **多核并行**：支持 1/2/3 worker 的 NPU 负载均衡，可根据场景自动选择最优配置
+- **双摄像头支持**：远场（OV13855 FRONT）+ 近场（Microdia USB UVC NEAR）视场覆盖
+- **安全事件引擎**：场景状态管理与优先级语音播报，支持 P0 紧急事件抢占
+- **媒体输出**：本地 H.264 录像录制与 RTP 网络流媒体传输
+- **零拷贝架构**：RGA 硬件预处理 + RKNN DMA 直接输入，最小化数据拷贝开销
+
+## 系统架构
 
 ```text
-OV13855 / FRONT ─→ Latest[FRONT] ─┐
-                                  ├→ shared 3-worker RKNN pool
-USB MJPEG / NEAR ─→ Latest[NEAR] ─┘
-        └→ CLOCK_MONOTONIC + 33 ms FramePairSynchronizer（仅诊断）
-
-SceneState[FRONT/NEAR] → 150 ms Event Fusion → Priority TTS
+摄像头输入（NV12/YUV）
+       │
+       ▼
+  RGA 硬件预处理 ──────► NPU Core Pool（1/2/3 核）
+       │                   │
+       ▼                   ▼
+  YOLOv5s 目标检测    SafetyEventEngine
+                            │
+           ┌────────────────┼────────────────┐
+           ▼                ▼                ▼
+      语音播报(TTS)    场景状态融合      媒体输出
+         │                                   │
+         ▼                                   ▼
+      ASR/VAD/TTS                       H.264/RTP
 ```
 
-它不是双目系统，不做视差、深度、像素融合或曝光同步。USB 不可用时自动保留 FRONT
-单摄链路；最终默认 cadence 是 FRONT 30、NEAR 30，三颗 NPU Core 均衡承担任务。
+## 快速开始
 
-## Phase 11 快速入口
+### 环境要求
+
+- Rockchip RK3588 / ELF 2 开发板
+- Ubuntu 22.04 aarch64
+- OpenCV 4.5.4+
+- librga 2.1.0+
+- RKNN Runtime SDK
+
+### 构建
 
 ```bash
-cmake -S . -B build-phase11 -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-  -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON -DBUILD_AUDIO_RUNTIME=ON \
-  -DSHERPA_ONNX_ROOT=/home/elf/rk3588_blind_deps/phase6/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu
-cmake --build build-phase11 -j4
-ctest --test-dir build-phase11 --output-on-failure
-
-./tools/bench.sh --phase 11 --duration 15 \
-  --binary ./build-phase11/yolov5_phase11
+cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON
+cmake --build build -j4
+ctest --test-dir build --output-on-failure
 ```
 
-最终 ELF2：`PHASE11_PASS=1`；FRONT E2E P95 60.682→61.790 ms（+1.825%）；
-同步 delta P95 30.265 ms；两路零 starvation/零覆盖。详见
-`docs/multi_camera_phase11.md` 与 `logs/phase11/phase11_verification.md`。
+### 运行
 
-## Phase 12 NPU矩阵结论
+```bash
+sudo -v && ./scripts/start.sh
 
-Phase12 完成 5 组 FRONT/NEAR FPS 与 1/2/3 worker 的 15-case 矩阵，并补测 6 个边界 case。
-最终规律是：单路/低负载用 1 核，双路突发通常需要 2 核，双路接近 30+30 FPS 且关注 P95
-新鲜度时使用 3 核。最终默认保持 3 worker、双路 30 FPS；三核均衡是结果，Frame Age P95
-改善才是保留理由。
+./build/yolov5_main \
+  /path/to/yolov5s.rknn 1 \
+  --preprocess rga --io zero-copy --queue latest \
+  --headless --no-video-output --duration 15
+```
 
-**代码已收口并清理冗余文件，准备提交云端。**
+## 命令行参数
+
+| 参数 | 说明 | 默认值 |
+|------|------|--------|
+| `--preprocess opencv\|rga` | 预处理后端 | `rga` |
+| `--io copy\|zero-copy` | 数据传输模式 | `zero-copy` |
+| `--queue fifo\|latest` | 帧调度策略 | `latest` |
+| `--workers 1\|2\|3` | NPU worker 数量 | `3` |
+| `--worker-cpus CPU_IDS` | Worker CPU 亲和性 | - |
+| `--headless` | 无显示模式 | - |
+| `--duration SECONDS` | 运行时长 | - |
+| `--mic-gain keep\|max` | 麦克风增益 | `keep` |
+| `--tts-volume 0-200` | TTS 音量 | `150` |
+
+## 完整参数说明
+
+### 核心推理参数
+
+- `--preprocess opencv|rga`：选择 OpenCV 或 RGA 硬件进行图像预处理。RGA 路径直接接收 NV12 格式，效率更高。
+- `--io copy|zero-copy`：copy 模式为基线实现；zero-copy 模式通过 RKNN DMA 直接传输数据。
+- `--queue fifo|latest`：FIFO 模式按顺序处理帧；Latest Frame 模式始终处理最新帧。
+
+### 多核调度
+
+- `--workers 1|2|3`：NPU worker 数量。单路/低负载场景用 1 核即可；双路突发建议 2 核；双路接近 30+30 FPS 且关注 P95 新鲜度时使用 3 核。
+- `--worker-cpus CPU_IDS`：显式指定 worker 绑定的 CPU ID，格式如 `2,3,4`。
+
+### 音频参数
+
+- `--audio-capture`：启用音频采集
+- `--audio-input DEVICE`：音频输入设备，如 `plughw:CARD=rockchipnau8822,DEV=0`
+- `--audio-output TYPE`：音频输出类型，支持 `pulse`、`alsa`
+- `--vad-model PATH`：Silero VAD 模型路径
+- `--asr-model PATH`：SenseVoice ASR 模型路径
+- `--mic-gain keep|max`：麦克风增益模式，`keep` 保持当前配置，`max` 设为最大
+- `--tts-volume 0-200`：TTS 音量，建议 150 避免削波
+
+### 媒体参数
+
+- `--record`：启用 H.264 本地录像
+- `--stream`：启用 RTP 网络流媒体
+- `--stream-addr IP:PORT`：RTP 流目标地址
+
+## 项目结构
+
+```
+RK3588_blind/
+├── CMakeLists.txt                 # 构建入口
+├── config/
+│   └── default.yaml               # 默认配置
+├── src/
+│   ├── main_thread_camera.cpp     # 主程序与摄像头编排
+│   ├── yolov5model.*              # RKNN 模型封装
+│   ├── yolov5threadpool.*         # NPU worker 线程池
+│   ├── audio/                     # ALSA、VAD、ASR、TTS 模块
+│   ├── media/                     # H.264 录像与 RTP 流媒体
+│   ├── runtime/                   # CPU 亲和性、IO 模式、worker 调度
+│   ├── safety/                    # 场景状态与安全事件引擎
+│   └── video/                     # 摄像头、letterbox、RGA 预处理
+├── tests/                         # 单元测试与集成测试
+├── tools/
+│   ├── bench.sh                   # 性能基准测试
+│   ├── telemetry.py               # 系统遥测采集
+│   └── summarize_phase*.py        # 测试结果汇总
+├── scripts/
+│   ├── start.sh                   # 启动脚本
+│   ├── perf_profile.sh            # 性能调优脚本
+│   └── phase12_npu_matrix.sh      # NPU 负载矩阵测试
+├── docs/
+│   ├── architecture.md            # 系统架构文档
+│   ├── benchmark.md              # 性能基准文档
+│   └── multi_camera_phase11.md    # 双摄系统说明
+└── logs/                          # 开发日志与验证记录
+```
+
+## 音频功能（Phase 6）
+
+构建支持音频的版本需要额外配置：
+
+```bash
+cmake -S . -B build-phase6 -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON -DBUILD_AUDIO_RUNTIME=ON \
+  -DSHERPA_ONNX_ROOT=/path/to/sherpa-onnx
+cmake --build build-phase6 -j4
+
+./build-phase6/yolov5_phase6 \
+  /path/to/yolov5s.rknn 1 \
+  --preprocess rga --io zero-copy --queue latest \
+  --headless --no-video-output \
+  --audio-capture --audio-input plughw:CARD=rockchipnau8822,DEV=0 \
+  --audio-output pulse \
+  --vad-model /path/to/silero_vad.onnx \
+  --asr-model /path/to/sensevoice/model.int8.onnx \
+  --asr-tokens /path/to/sensevoice/tokens.txt
+```
+
+### 音频依赖
+
+- libasound2-dev
+- libespeak-ng-dev
+- sherpa-onnx v1.12.23 (ARM64 CPU runtime)
+- Silero VAD 模型
+- SenseVoice INT8 模型
+
+## 双摄像头支持（Phase 11）
+
+Phase 11 引入了双摄像头配置：
+
+- **FRONT**：OV13855 摄像头，负责远场视野
+- **NEAR**：Microdia USB UVC 摄像头，负责近场视野
+
+两路共享 NPU worker pool，通过 SceneState 进行事件融合，生成优先级语音播报。
+
+> 注：这不是双目系统，不做视差、深度或像素融合。USB 摄像头不可用时自动回退到 FRONT 单摄模式。
+
+## NPU 负载矩阵（Phase 12）
+
+Phase 12 完成了不同 FPS 与 worker 数量的性能矩阵测试：
+
+| 配置 | 适用场景 |
+|------|----------|
+| 1 worker | 单路、低负载场景 |
+| 2 workers | 双路突发检测 |
+| 3 workers | 双路 30+30 FPS，关注 P95 新鲜度 |
+
+运行 NPU 矩阵测试：
 
 ```bash
 sudo -v
@@ -69,256 +198,34 @@ python3 tools/summarize_phase12.py \
   --markdown logs/phase12/matrix_results.md
 ```
 
-详见 `logs/phase12/phase12_analysis.md`。
+## 性能基准
 
-主要行为：
+### 单摄模式（Phase 9）
 
-- `--preprocess opencv|rga`：保留 A/B 双后端；RGA 路径直接接收 NV12。
-- `--io copy|zero-copy`：保留 Phase1 copy 基线；Phase2 默认 zero-copy。
-- `--queue fifo|latest`：FIFO 用于基线比较；Latest Frame 始终覆盖未处理旧帧。
-- `--headless|--display`：benchmark 默认完全移除 GUI 关键路径。
-- 固定核绑定失败即终止初始化；不允许降级 AUTO 后生成伪三核 benchmark。
-- FIFO 使用最短 pending worker 优先；Latest 为 FRONT/NEAR 各一槽，由空闲 worker领取。
-- Phase11 双摄实测默认选择 3 worker；Phase10 单摄回退仍为 1，CLI 支持 1/2/3。
-- `--worker-cpus` 只接受显式、无重复的 CPU ID，并回读确认。
-- `--mic-gain keep|max`（默认 keep）与 `--tts-volume 0..200`（默认 150），
-  避免现场误触发最大硬件增益或制造 eSpeak 削波。
-- DANGER 使用 P0 抢占普通语音；同事件通过 persistence/hysteresis/cooldown 去重。
-- 播放期间和 250 ms guard 内屏蔽 ASR，避免喇叭回采形成自激循环。
-- Phase 9 强制启用 `--record`/`--stream` 时使用固定容量媒体队列，不反压摄像头或 AI。
+| 指标 | 结果 |
+|------|------|
+| Vision E2E P95 | ~60 ms |
+| Inference P95 | ~26 ms |
+| Frame Age P95 | ~27 ms |
+| Audio 样本 | 241,152（0 错误） |
+| Media H.264 | 30.017 fps @ 1.984 Mbps |
 
-## Phase 9 最终验收
+### 双摄模式（Phase 11）
 
-```bash
-./tools/bench.sh --phase 9 --duration 15 \
-  --binary ./build-phase9/yolov5_phase9
-```
+| 指标 | FRONT | NEAR |
+|------|-------|------|
+| E2E P95 | 61.790 ms | - |
+| 同步 delta P95 | 30.265 ms | - |
+| Starvation | 0 | 0 |
+| 覆盖 | 0 | 0 |
 
-最终 ELF2：15/15 测试通过；Vision/Inference/Frame Age P95 稳定在 ~60 ms；
-Audio 241,152 样本 0 错误；half-duplex 抑制 233–353 帧；自激 ASR 0；
-Media 441 段 H.264、30.017 fps、1.984 Mbps；PROFILE_RESTORE PASS。详见
-`logs/phase9/phase9_verification.md`、`docs/PHASE9_NOTES.md`。
+## 文档
 
-## 项目程序文件结构
+- [系统架构](docs/architecture.md)：模块拓扑、数据流、依赖关系
+- [性能基准](docs/benchmark.md)：完整测试结果与分析
+- [双摄系统说明](docs/multi_camera_phase11.md)：双摄时序与融合机制
+- [开源采用说明](docs/open_source_adoption.md)：上游项目采用与许可信息
 
-```text
-RK3588_blind/
-├── CMakeLists.txt                 # 宿主机纯逻辑测试与 ELF2 板端程序的统一构建入口
-├── config/
-│   └── default.yaml               # Phase 12 最终三核/双摄启动契约
-├── src/
-│   ├── main_thread_camera.cpp     # CLI、摄像头、推理回调、显示/音频/录像编排
-│   ├── yolov5model.*              # 本地 RKNN context、copy/zero-copy 输入与安全 output 生命周期
-│   ├── yolov5threadpool.*         # RKNN 三 worker 与 FIFO/Latest 双调度策略
-│   ├── audio/                     # ALSA、PCM queue、Silero/SenseVoice 与 persistent TTS
-│   ├── media/                     # MPP H.264 FileSink 与 UDP/RTP StreamSink（固定容量）
-│   ├── runtime/
-│   │   ├── cpu_affinity.*         # 显式 CPU 列表契约；默认不猜测核类型
-│   │   ├── io_mode.*              # copy/zero-copy CLI 稳定枚举
-│   │   ├── phase9_config.*        # --safety-roi / --key-classes / --mic-gain / --tts-volume 解析
-│   │   ├── rknn_io_buffer.*       # RKNN DMA + RGA handle 的 RAII 与缓存所有权边界
-│   │   ├── worker_scheduler.*     # 队列策略与最短 pending worker 选择
-│   │   └── camera_scheduler.*     # 双路 ready-camera round-robin
-│   ├── safety/                    # SceneState + SafetyEvent + MultiCameraEventFusion
-│   └── video/
-│       ├── letterbox.*            # 与硬件无关的 letterbox 参数和 bbox 逆映射
-│       ├── camera_types.*         # 摄像头角色、配置与统一软件时间戳
-│       ├── frame_pair_synchronizer.* # 固定窗口配对诊断
-│       ├── latest_frame.h         # 容量 1、覆盖旧帧、可停止唤醒的 mailbox
-│       └── rga_preprocess.*       # OpenCV/RGA 双后端；NV12→RGB ROI 写入
-├── tests/
-│   ├── phase*_unit_tests.cpp      # 每阶段纯逻辑测试
-│   ├── phase6_audio_file_smoke.cpp# MIC→VAD→ASR→TTS 文件级烟测
-│   ├── phase7_scenario_smoke.cpp  # 风险/抢占确定性 scenario 烟测
-│   └── test_summarize_phase*.py   # Phase 3–11 汇总器回归测试
-├── tools/
-│   ├── bench.sh                   # Phase1~11功能benchmark与Phase5自动回滚
-│   ├── telemetry.py               # CPU/NPU/频率/RSS/温度只读采集
-│   ├── summarize_phase*.py        # Phase 3–12 汇总器
-│   └── summarize_phase12.py       # FPS×NPU核心矩阵汇总
-├── scripts/
-│   ├── start.sh                   # Phase12验证的最终启动入口；含stock恢复trap
-│   ├── perf_profile.sh            # stock/balanced/benchmark 与单变量 sysfs profile
-│   ├── setup_mic_gain.sh          # NAU8822 ADC/PGA 加固脚本
-│   ├── phase5_probe.sh            # 只读 topology/BSP 节点探测
-│   ├── phase12_npu_matrix.sh      # 15-case NPU负载矩阵
-│   └── rk3588-blind-perf.service  # 可选 systemd oneshot 模板（默认不安装）
-├── reports/                       # benchmark 生成物（不纳入 Git）
-├── logs/                          # Phase1–12开发、调试和板端验证记录
-├── docs/
-│   ├── architecture.md            # Phase1–12最终架构总结
-│   ├── benchmark.md               # Phase1–12 benchmark总结
-│   ├── multi_camera_phase11.md    # 双摄时序、融合、性能与局限
-│   ├── open_source_adoption.md    # 上游项目采用说明
-│   ├── PHASE9_NOTES.md            # Phase 9 收口摘要与下一步
-│   ├── PROJECT_STATE.md           # 项目当前目标、状态、下一步
-│   └── OPEN_SOURCE.md             # 历史阶段的上游采用说明（Phase 1-6）
-├── plan/                          # 分 Phase 目标与验收标准
-├── rules/                         # 开发、测试、审查、验证和交付规则
-├── reference/                     # Phase 0 可恢复基线与参考资料（保持只读）
-└── test_scripts/                  # 既有 VNC/摄像头辅助验证步骤
-```
+## 许可
 
-职责边界：`video/` 不访问 RKNN；`runtime/` 只拥有 DMA/RGA 资源，不访问摄像头；
-`audio/` 与 `media/` 各自封装实时队列，不直接共享摄像头或 RKNN 上下文；每个
-RKNN worker 独占一个 context 和输入 buffer；主程序只做编排。后处理继续链接
-`reference/` 的基线实现，Phase 2 本地模型层替换了其不安全的逐帧输入提交逻辑。
-
-## 启动入口（Phase 12最终配置）
-
-```bash
-sudo -v && ./scripts/start.sh
-
-./tools/bench.sh --phase 11 --duration 15 \
-  --binary ./build-phase11/yolov5_phase11
-```
-
-## ELF2 依赖
-
-已探测的目标环境：Ubuntu 22.04 aarch64、OpenCV 4.5.4、librga 2.1.0、
-RKNN Runtime（项目基线自带），摄像头 `/dev/video11`。
-
-Phase6 额外依赖：`libasound2-dev`、`libespeak-ng-dev`、sherpa-onnx v1.12.23 ARM64
-CPU runtime、Silero VAD 与 SenseVoice INT8。模型和运行库部署在仓库外部：
-`/home/elf/rk3588_blind_deps/phase6`。
-
-```bash
-curl -fL -O https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.23/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu.tar.bz2
-curl -fL -O https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
-curl -fL -O https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
-tar -xjf sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu.tar.bz2
-tar -xjf sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
-
-mkdir -p sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu/include/sherpa-onnx/c-api
-curl -fL -o sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu/include/sherpa-onnx/c-api/c-api.h \
-  https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v1.12.23/sherpa-onnx/c-api/c-api.h
-```
-
-已验证 SHA-256 见 `logs/phase6/phase6_development_log.md`；ELF2 无外网时先在宿主机
-校验，再通过 SCP 传入并解压，避免在板端盲目重试。
-
-```bash
-cmake -S . -B build -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON
-cmake --build build -j4
-ctest --test-dir build --output-on-failure
-```
-
-Phase6 ELF2 构建需显式启用音频 runtime：
-
-```bash
-cmake -S . -B build-phase6 -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-  -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON -DBUILD_AUDIO_RUNTIME=ON \
-  -DSHERPA_ONNX_ROOT=/home/elf/rk3588_blind_deps/phase6/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu
-cmake --build build-phase6 -j4
-ctest --test-dir build-phase6 --output-on-failure
-```
-
-## 运行
-
-```bash
-sudo -v && ./scripts/start.sh
-
-./build-phase9/yolov5_phase9 \
-  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn 1 \
-  --preprocess rga --io zero-copy --queue latest \
-  --headless --no-video-output --duration 15
-```
-
-## 最终文档
-
-- `docs/architecture.md`：模块拓扑、数据流、模块依赖表、关键状态机、资源分配。
-- `docs/benchmark.md`：Phase1–12关键结果、Phase11验收和Phase12矩阵。
-- `docs/open_source_adoption.md`：上游项目采用表、ELF2 适配要点、License 与分发说明。
-- `config/default.yaml`：Phase12最终启动契约；与`scripts/start.sh`、架构文档同步。
-- `scripts/start.sh`：Phase12验证的最终启动入口，含stock恢复trap。
-- `logs/phase12/phase12_analysis.md`：核心数收益边界、日志验证和外部资料。
-
-## Phase 6 运行与验收
-
-```bash
-deps=/home/elf/rk3588_blind_deps/phase6
-sensevoice="$deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
-./build-phase6/yolov5_phase6 \
-  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn 1 \
-  --preprocess rga --io zero-copy --queue latest --headless --no-video-output \
-  --audio-capture --audio-input plughw:CARD=rockchipnau8822,DEV=0 \
-  --audio-output pulse --vad-model "$deps/silero_vad.onnx" \
-  --asr-model "$sensevoice/model.int8.onnx" --asr-tokens "$sensevoice/tokens.txt"
-
-./tools/bench.sh --phase 6 --duration 15
-```
-
-最终 fresh run：Inference/E2E/Frame Age P95 为 26.107/60.729/27.418 ms；MIC
-241,152 样本，overrun/PCM drop/playback underrun 均为 0；预置 WAV ASR RTF P95
-为 0.091，固定命令 3/5。相对同环境无音频视觉基线，E2E P95 回退约 0.24%。详见
-`logs/phase6/phase6_verification.md`。
-
-## Phase 4 Benchmark
-
-```bash
-sudo ./tools/bench.sh --phase 4 --duration 15 \
-  --binary ./build-phase4/phase4_model_probe --telemetry-sudo
-```
-
-最终 ELF2 三轮结果：ReLU inference P50 改善 31.57%~31.76%，但固定样例
-class multiset Jaccard 仅 0.508，故决策为 `KEEP_RELU_AS_EXPERIMENT`。不能据此声称
-精度无损。完整证据见 `logs/phase4/phase4_verification.md`。
-
-## Phase 5 Benchmark 与 balanced 运行
-
-```bash
-sudo ./tools/bench.sh --phase 5 --duration 45 \
-  --binary ./build-phase5/yolov5_phase5 \
-  --phase5-cases stock,balanced,benchmark
-
-sudo ./scripts/perf_profile.sh balanced
-performance_cpus="$(./scripts/perf_profile.sh print-performance-cpus)"
-./build-phase5/yolov5_phase5 \
-  /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn 1 \
-  --preprocess rga --io zero-copy --queue latest \
-  --worker-cpus "$performance_cpus" --headless --no-audio --no-video-output
-
-sudo ./scripts/perf_profile.sh stock
-```
-
-最终 ELF2 数据：balanced 相比 stock 的 Inference P95 改善 14.670%，E2E P95 改善
-7.752%，Frame Age P95 改善 17.106%，最大温升 1.846 ℃。benchmark 仅额外改善约
-0.04 个百分点，因此全 CPU/NPU/DDR 锁频不进入默认配置。完整证据见
-`logs/phase5/phase5_verification.md`。
-
-## Phase 3 Benchmark（保留回归入口）
-
-```bash
-sudo -v
-
-./tools/bench.sh --phase 3 --duration 15 \
-  --binary ./build/yolov5_phase3 --telemetry-sudo
-```
-
-输出：
-
-```text
-reports/phase3_summary.txt
-reports/phase3_metrics.csv
-reports/phase3_raw.log
-reports/phase3_telemetry.csv
-```
-
-`PASS` 要求固定 worker/core 映射、每个启用核心观测到真实 NPU 负载、无预处理/推理
-失败、worker 全部执行且退出时 pending 为 0、Latest Frame 水位不超过 1。负载权限不足
-时明确为 `WARN/UNVERIFIED`，不能仅凭 core-mask API success 宣称三核生效。
-
-当前 ELF2 三轮重复结果综合判定为 **PERF_PASS**，三轮均选择
-`best_worker_count=1`：1/2/3 worker 聚合 FPS 中位值分别为 27.978/28.048/28.045，
-吞吐等价；1 worker inference P95 为 25.768 ms，比 2 worker 低约 9.4%，E2E P95
-低约 4.5%。三核模式仍保留，W3 的三个核心均有真实非零负载。完整证据见
-`logs/phase3/phase3_verification.md`。
-
-宿主机没有 OpenCV/RGA 时仍可执行纯逻辑测试：
-
-```bash
-# 中文说明：只验证 letterbox 数学和 Latest Frame 并发契约。
-cmake -S . -B build-host -DBUILD_RUNTIME=OFF -DBUILD_TESTING=ON
-cmake --build build-host -j4
-ctest --test-dir build-host --output-on-failure
-```
+本项目基于 Apache 2.0 许可证开源。
