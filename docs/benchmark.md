@@ -1,16 +1,11 @@
 # Benchmark — RK3588 Blind Multimodal System
 
-> Phase 12 收口后的最终benchmark总览。所有数据均来自ELF2板上
-> 实测，禁止把宿主机结果或上游项目数字混入本表。
->
-> **Phase 12 已完成收口，代码提交云端中。**
-
 ## 1. 测试环境
 
 - 板卡：ELF 2 / RK3588（4×A76 + 4×A55，Mali-G610，NPU 3 核）
 - 系统：Ubuntu 22.04 aarch64、Linux 5.10.209
 - BSP：Rockchip BSP（dpf、对齐 `armbian` / `rk3588-debos` 验证）
-- 摄像头：OV13855 `/dev/video11` + Microdia UVC稳定by-id
+- 摄像头：OV13855 `/dev/video11` + Microdia UVC 稳定 by-id
 - 声卡：NAU8822 MIC（card 1），PulseAudio sink `pulse`
 - ASR / VAD：`sherpa-onnx v1.12.23` ARM64 CPU runtime，Silero VAD，SenseVoice INT8
 - 媒体：Rockchip MPP 1.3.9 + GStreamer app 1.20.1
@@ -19,14 +14,14 @@
 
 ## 2. 验收方法
 
-- 单元测试/纯逻辑测试在宿主机与ELF2执行，最终17/17通过。
+- 单元测试/纯逻辑测试在宿主机与 ELF2 执行，最终 17/17 通过。
 - 视觉 smoke（3s）：固定 `preprocess=rga queue=latest io=zero-copy headless`，
   验证 81 帧 0 失败、E2E P95 ≈ 60 ms。
 - 多模态（15s）：在视觉 smoke 基础上开启 ALSA capture + VAD + ASR + persistent
   TTS，验证 441 帧 0 失败、half-duplex 抑制、self-ASR = 0。
 - 最终集成（15s）：在多模态基础上叠加 `--record /tmp/*.h264 --stream <PC>:<PORT>`，
   验证 H.264 ffprobe 解析、UDP RTP 序列完整、`PROFILE_RESTORE_PASS=1`。
-- 任何阶段数据必须能由对应`logs/phaseN`原始记录或`reports/phaseN`重新生成。
+- 任何阶段数据必须能由对应 `logs/phaseN` 原始记录或 `reports/phaseN` 重新生成。
   没有原始日志的二次解读只能作为备注，不能作为 `FINAL_PASS` 证据。
 
 ## 3. 各阶段关键结果
@@ -64,10 +59,10 @@
 | 5/5 | 1或2 | 1核吞吐足够；2核消除成对到帧的P95等待 |
 | 15/15 | 2 | 1核queue P95约20–25 ms，2核约0.1 ms |
 | 30/5 | 2 | 1核尾延迟明显，第三核无实质收益 |
-| 30/15 | 2 | 1核覆盖23–37帧，2核零覆盖 |
+| 30/15 | 2 | 1核覆盖23帧，复测覆盖37帧 |
 | 30/30 | 3 | 2核吞吐足够；3核稳定降低高负载Frame Age P95 |
 
-详见`logs/phase12/matrix_results.md`和`logs/phase12/phase12_analysis.md`。
+详见 `logs/phase12/matrix_results.md` 和 `logs/phase12/phase12_analysis.md`。
 
 ## 6. Phase 9 三轮ELF2关键指标
 
@@ -91,12 +86,12 @@
 ## 7. 复现命令
 
 ```bash
-# 中文说明：宿主机纯逻辑测试。
+# 宿主机纯逻辑测试
 cmake -S . -B build-host -DBUILD_RUNTIME=OFF -DBUILD_TESTING=ON
 cmake --build build-host -j4
 ctest --test-dir build-host --output-on-failure
 
-# 中文说明：ELF2 板端 Phase 9 最终集成 15 s benchmark。
+# ELF2 板端 Phase 9 最终集成 15s benchmark
 cmake -S . -B build-phase9 -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON -DBUILD_AUDIO_RUNTIME=ON \
   -DSHERPA_ONNX_ROOT=/home/elf/rk3588_blind_deps/phase6/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu
@@ -107,18 +102,18 @@ sudo ./tools/bench.sh --phase 9 --duration 15 \
   --binary ./build-phase9/yolov5_phase9 \
   --stream-target 192.168.137.100:5004
 
-# 中文说明：解析最终报告。
+# 解析最终报告
 python3 tools/summarize_phase9.py \
   --raw reports/phase9_raw.log \
   --telemetry reports/phase9_telemetry.csv \
   --csv reports/phase9_metrics.csv \
   --summary reports/phase9_summary.txt
 
-# 中文说明：Phase11 三组性能 case 与 USB 缺失降级 smoke。
+# Phase11 三组性能 case 与 USB 缺失降级 smoke
 ./tools/bench.sh --phase 11 --duration 15 \
   --binary ./build-phase11/yolov5_phase11
 
-# 中文说明：Phase12 15-case FPS×核心数矩阵。
+# Phase12 15-case FPS×核心数矩阵
 sudo -v
 PHASE12_DURATION=6 ./scripts/phase12_npu_matrix.sh
 ```
@@ -130,7 +125,7 @@ PHASE12_DURATION=6 ./scripts/phase12_npu_matrix.sh
 - `worker_drained=0` 或 `inference_failures>0` 的轮次不计入 FINAL_PASS。
 - 没有 `reports/phaseN_*` 三件套（raw/telemetry/metrics）的单一数字不予采纳。
 
-## 9. 后续可改进项（非交付门）
+## 9. 后续可改进项
 
 - 30 分钟以上媒体稳定性和掉电文件尾部。
 - ONNX Runtime 内部线程与 A76 的 affinity 单变量 A/B。

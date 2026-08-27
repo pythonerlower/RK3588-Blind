@@ -1,9 +1,5 @@
 # Architecture — RK3588 Blind Multimodal System
 
-> Phase 12 收口后的最终架构说明。所有结论必须对应到 `logs/phaseN/` 的实测证据。
->
-> **Phase 12 已完成，FPS×NPU核心矩阵已验证，空目录和冗余文件已清理。**
-
 ## 1. 设计目标
 
 - 在 RK3588 / ELF2 板上以单进程形式完成视觉检测 + 语音交互 + 风险播报 + 媒体输出的多模态系统。
@@ -15,14 +11,14 @@
 
 ```text
 +------------------------------------------------------------+
-|                       main_thread_camera                   |
-|  (CLI 解析、摄像头捕获、worker 调度、音频/媒体编排)         |
+|                       main_thread_camera                    |
+|  (CLI 解析、摄像头捕获、worker 调度、音频/媒体编排)          |
 +------+----------------+----------------+------------------+
        |                |                |
        v                v                v
 +-----------------+ +----------------+ +------------------+
-|   video 模块    | |  runtime 模块  | |   外部子进程      |
-| letterbox       | | cpu_affinity   | | (无；统一单进程)  |
+|   video 模块     | |  runtime 模块   | |   外部子进程       |
+| letterbox       | | cpu_affinity    | | (无；统一单进程)  |
 | rga_preprocess  | | io_mode        | |                  |
 | latest_frame    | | rknn_io_buffer | |                  |
 |                 | | worker_sched.  | |                  |
@@ -31,16 +27,16 @@
         |                  |                 |
         v                  v                 v
 +------------------------------------------------------------+
-|                     yolov5model / model_engine             |
-|           (RKNN context + zero-copy 输入 + postprocess)    |
+|                     yolov5model / model_engine              |
+|           (RKNN context + zero-copy 输入 + postprocess)     |
 +------------------------------------------------------------+
         |
         v
 +------------------------------------------------------------+
-|                       安全 / 音频 / 媒体                    |
-| safety:   scene_state + safety_event_engine + command_router|
+|                       安全 / 音频 / 媒体                     |
+| safety:   scene_state + safety_event_engine + command_router |
 | audio:    phase6_audio_runtime / phase6_audio_core          |
-| media:    phase8_media_runtime / phase8_media_core          |
+| media:    phase8_media_runtime / phase8_media_core           |
 +------------------------------------------------------------+
 ```
 
@@ -49,7 +45,7 @@
 ```text
 OV13855 / FRONT ─→ CaptureThread ─→ LatestTask[FRONT] ─┐
                                                        ├→ CameraAwareScheduler
-USB UVC / NEAR ─→ CaptureThread ─→ LatestTask[NEAR] ──┘      │
+USB UVC / NEAR ─→ CaptureThread ─→ LatestTask[NEAR] ──┘
                                                              v
                                             worker0/1/2 → NPU Core0/1/2
    │
@@ -112,7 +108,7 @@ NORMAL
 - cooldown：同一事件的最短抑制时间。
 - DANGER → priority_audio_queue 中以 P0 抢占普通播报；同事件可重播最后消息。
 
-### 5.2 Phase 5/Phase 6/Phase 8/Phase 9 编译宏
+### 5.2 编译宏
 
 | 宏 | 作用 | 依赖 |
 |----|------|------|
@@ -126,13 +122,13 @@ NORMAL
 ### 5.3 Phase 11 双摄时序
 
 两路 CaptureThread 从不互等。`FramePairSynchronizer` 只复制元数据并使用固定容量 4；
-SafetyEvent 不等待 MATCH。共享 NPU pool 含三个context，每路只有一个可覆盖槽；最终cadence
+SafetyEvent 不等待 MATCH。共享 NPU pool 含三个 context，每路只有一个可覆盖槽；最终 cadence
 为 FRONT 30 / NEAR 30，三个 worker 分别绑定 NPU Core0/1/2。详见
 `docs/multi_camera_phase11.md`。
 
 ### 5.4 Phase 12 NPU核心选择
 
-每个worker独占一个RKNN context和Core mask。Phase12证明核心数由到达率和瞬时并发决定：
+每个 worker 独占一个 RKNN context 和 Core mask。Phase12 证明核心数由到达率和瞬时并发决定：
 
 ```text
 低负载/单路 → 1 worker
@@ -140,7 +136,7 @@ SafetyEvent 不等待 MATCH。共享 NPU pool 含三个context，每路只有一
 双路接近30+30 FPS且关注P95 → 3 workers
 ```
 
-增加context不会缩短单帧26–28 ms推理，只提高帧间并行；超过所需并行度后只增加RSS。
+增加 context 不会缩短单帧 26–28 ms 推理，只提高帧间并行；超过所需并行度后只增加 RSS。
 
 ## 6. 资源分配
 
@@ -167,7 +163,7 @@ SafetyEvent 不等待 MATCH。共享 NPU pool 含三个context，每路只有一
   `/run/rk3588_blind/perf_profile.state`。
 - `scripts/start.sh` 通过 `trap restore_profile EXIT INT TERM` 无条件恢复。
 - `tools/bench.sh --phase 9` 在跑完任意子用例后恢复 stock，再继续下一用例。
-- Phase 1–12纯逻辑/汇总测试不访问硬件；真实采集与NPU矩阵必须在ELF2验证。
+- Phase 1–12 纯逻辑/汇总测试不访问硬件；真实采集与 NPU 矩阵必须在 ELF2 验证。
 
 ## 9. 与上游参考工程的关系
 

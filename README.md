@@ -36,14 +36,12 @@ SceneState[FRONT/NEAR] → 150 ms Event Fusion → Priority TTS
 ## Phase 11 快速入口
 
 ```bash
-# 中文说明：ELF2 构建 Phase11 与全部纯逻辑测试。
 cmake -S . -B build-phase11 -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON -DBUILD_AUDIO_RUNTIME=ON \
   -DSHERPA_ONNX_ROOT=/home/elf/rk3588_blind_deps/phase6/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu
 cmake --build build-phase11 -j4
 ctest --test-dir build-phase11 --output-on-failure
 
-# 中文说明：三组 A/B 与 USB 缺失降级 smoke。
 ./tools/bench.sh --phase 11 --duration 15 \
   --binary ./build-phase11/yolov5_phase11
 ```
@@ -54,15 +52,14 @@ ctest --test-dir build-phase11 --output-on-failure
 
 ## Phase 12 NPU矩阵结论
 
-Phase12完成5组FRONT/NEAR FPS与1/2/3 worker的15-case矩阵，并补测6个边界case。
-最终规律是：单路/低负载用1核，双路突发通常需要2核，双路接近30+30 FPS且关注P95
-新鲜度时使用3核。最终默认保持3 worker、双路30 FPS；三核均衡是结果，Frame Age P95
+Phase12 完成 5 组 FRONT/NEAR FPS 与 1/2/3 worker 的 15-case 矩阵，并补测 6 个边界 case。
+最终规律是：单路/低负载用 1 核，双路突发通常需要 2 核，双路接近 30+30 FPS 且关注 P95
+新鲜度时使用 3 核。最终默认保持 3 worker、双路 30 FPS；三核均衡是结果，Frame Age P95
 改善才是保留理由。
 
 **代码已收口并清理冗余文件，准备提交云端。**
 
 ```bash
-# 中文说明：约90秒执行完整矩阵；debugfs负载采样需要同一终端的sudo凭据。
 sudo -v
 PHASE12_DURATION=6 ./scripts/phase12_npu_matrix.sh
 
@@ -93,7 +90,6 @@ python3 tools/summarize_phase12.py \
 ## Phase 9 最终验收
 
 ```bash
-# 中文说明：Phase 9 在 ELF2 上完成 15 秒最终集成验收（视觉 + 音频 + 安全 + MPP）。
 ./tools/bench.sh --phase 9 --duration 15 \
   --binary ./build-phase9/yolov5_phase9
 ```
@@ -171,11 +167,8 @@ RKNN worker 独占一个 context 和输入 buffer；主程序只做编排。后�
 ## 启动入口（Phase 12最终配置）
 
 ```bash
-# 中文说明：以Phase12验证的3-worker、双路30FPS配置启动；退出时恢复stock。
-# 中文说明：主程序保持桌面用户权限以访问 PulseAudio；只预热 sysfs 所需 sudo。
 sudo -v && ./scripts/start.sh
 
-# 中文说明：功能/降级回归仍走Phase11统一入口。
 ./tools/bench.sh --phase 11 --duration 15 \
   --binary ./build-phase11/yolov5_phase11
 ```
@@ -190,14 +183,12 @@ CPU runtime、Silero VAD 与 SenseVoice INT8。模型和运行库部署在仓库
 `/home/elf/rk3588_blind_deps/phase6`。
 
 ```bash
-# 中文说明：在可访问 GitHub 的宿主机下载固定版本；SenseVoice 压缩包约 155 MiB。
 curl -fL -O https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.23/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu.tar.bz2
 curl -fL -O https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
 curl -fL -O https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
 tar -xjf sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu.tar.bz2
 tar -xjf sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
 
-# 中文说明：官方 runtime 未附 C API 头；必须使用同一 v1.12.23 标签，禁止混用 master。
 mkdir -p sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu/include/sherpa-onnx/c-api
 curl -fL -o sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu/include/sherpa-onnx/c-api/c-api.h \
   https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v1.12.23/sherpa-onnx/c-api/c-api.h
@@ -207,7 +198,6 @@ curl -fL -o sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu/include/sherpa-onnx/c-
 校验，再通过 SCP 传入并解压，避免在板端盲目重试。
 
 ```bash
-# 中文说明：在项目根目录配置、编译并执行纯逻辑测试。
 cmake -S . -B build -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON
 cmake --build build -j4
 ctest --test-dir build --output-on-failure
@@ -216,7 +206,6 @@ ctest --test-dir build --output-on-failure
 Phase6 ELF2 构建需显式启用音频 runtime：
 
 ```bash
-# 中文说明：使用固定 ARM64 sherpa 前缀构建独立 Phase6 可执行文件。
 cmake -S . -B build-phase6 -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON -DBUILD_AUDIO_RUNTIME=ON \
   -DSHERPA_ONNX_ROOT=/home/elf/rk3588_blind_deps/phase6/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu
@@ -227,10 +216,8 @@ ctest --test-dir build-phase6 --output-on-failure
 ## 运行
 
 ```bash
-# 中文说明：Phase12最终入口，自动应用balanced profile与退出时恢复stock。
 sudo -v && ./scripts/start.sh
 
-# 中文说明：开发期手动启动，使用 headless 与最近一帧策略。
 ./build-phase9/yolov5_phase9 \
   /home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn 1 \
   --preprocess rga --io zero-copy --queue latest \
@@ -249,7 +236,6 @@ sudo -v && ./scripts/start.sh
 ## Phase 6 运行与验收
 
 ```bash
-# 中文说明：同时运行视觉、板载 MIC、Silero VAD、SenseVoice 与 persistent TTS。
 deps=/home/elf/rk3588_blind_deps/phase6
 sensevoice="$deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
 ./build-phase6/yolov5_phase6 \
@@ -259,7 +245,6 @@ sensevoice="$deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
   --audio-output pulse --vad-model "$deps/silero_vad.onnx" \
   --asr-model "$sensevoice/model.int8.onnx" --asr-tokens "$sensevoice/tokens.txt"
 
-# 中文说明：生成 5 条预置 WAV，并执行 15 秒 MIC/ASR/TTS/视觉统一验收。
 ./tools/bench.sh --phase 6 --duration 15
 ```
 
@@ -271,7 +256,6 @@ sensevoice="$deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
 ## Phase 4 Benchmark
 
 ```bash
-# 中文说明：固定同一视频的前 20 帧，正常计时和 operator profile 分开运行。
 sudo ./tools/bench.sh --phase 4 --duration 15 \
   --binary ./build-phase4/phase4_model_probe --telemetry-sudo
 ```
@@ -283,12 +267,10 @@ class multiset Jaccard 仅 0.508，故决策为 `KEEP_RELU_AS_EXPERIMENT`。不�
 ## Phase 5 Benchmark 与 balanced 运行
 
 ```bash
-# 中文说明：最终对比 stock、balanced、benchmark；退出时无条件恢复本轮 stock 快照。
 sudo ./tools/bench.sh --phase 5 --duration 45 \
   --binary ./build-phase5/yolov5_phase5 \
   --phase5-cases stock,balanced,benchmark
 
-# 中文说明：产品运行前应用已验证的 balanced sysfs 部分，并动态取得性能核列表。
 sudo ./scripts/perf_profile.sh balanced
 performance_cpus="$(./scripts/perf_profile.sh print-performance-cpus)"
 ./build-phase5/yolov5_phase5 \
@@ -296,7 +278,6 @@ performance_cpus="$(./scripts/perf_profile.sh print-performance-cpus)"
   --preprocess rga --io zero-copy --queue latest \
   --worker-cpus "$performance_cpus" --headless --no-audio --no-video-output
 
-# 中文说明：程序停止后恢复启动前实际状态，不写死其他板卡的 governor/频率。
 sudo ./scripts/perf_profile.sh stock
 ```
 
@@ -308,10 +289,8 @@ sudo ./scripts/perf_profile.sh stock
 ## Phase 3 Benchmark（保留回归入口）
 
 ```bash
-# 中文说明：debugfs 负载需要 root；交互终端先缓存 sudo 凭据。
 sudo -v
 
-# 中文说明：约 15 秒内固定其他变量，依次执行 1/2/3 worker。
 ./tools/bench.sh --phase 3 --duration 15 \
   --binary ./build/yolov5_phase3 --telemetry-sudo
 ```
