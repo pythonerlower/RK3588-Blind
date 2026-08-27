@@ -1,0 +1,246 @@
+[INFO] RK3588 视觉链路启动 model=/home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn workers=1 preprocess=rga io_mode=zero-copy queue=latest worker_cpus=none display=0 conf=0.25 nms=0.45 audio=0 front_camera=/dev/video11 near_enabled=1 near_camera=/dev/v4l/by-id/usb-DL-210722_Integrated_Camera-video-index0 dual_display=0 pair_window_ms=33 pair_queue_size=4 event_fusion_window_ms=150 infer_fps_front=5 infer_fps_near=5 near_inference=1 audio_capture=0 detection_audio=1 audio_input=plughw:CARD=rockchipnau8822,DEV=0 audio_output=pulse asr_threads=2 mic_gain=keep tts_backend=espeak tts_voice=cmn tts_volume=150 half_duplex_guard_ms=250 safety_roi=0.25,0.45,0.75 key_classes=6 video_output=0 record=off stream=off bitrate=2000000 gop=30 encode_queue=4 duration_s=6
+[INFO] 初始化推理线程池: workers=1, queue_policy=latest, io_mode=zero-copy, explicit_cpu_affinity=0
+[INFO] RKNN worker 初始化: core_id=0, core_mask=RKNN_NPU_CORE_0, core_mask_bound=1, io_mode=zero-copy, collect_perf=0, api=1.5.1b22 (63464136b@2023-08-10T21:10:51), driver=0.9.6
+rga_api version 1.10.0_[8]
+[INFO] RKNN 持久输入内存就绪: core_id=0, capacity=1228800, width_stride=640
+[ WARN:0] global ./modules/videoio/src/cap_gstreamer.cpp (1100) open OpenCV | GStreamer warning: Cannot query video position: status=0, value=-1, duration=-1
+[INFO] CAMERA_OPEN role=FRONT device=/dev/video11 resolution=[640 x 480] fps=30
+METRIC frame_id=0 camera_id=0 camera_role=FRONT host_pts_ns=72933812391548 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=0.236 preprocess_ms=0.831 input_copy_ms=0.180 preprocess_submit_ms=1.011 copied_bytes=460800 queue_wait_ms=0.094 inference_ms=27.980 postprocess_ms=0.094 end_to_end_ms=29.444 frame_age_ms=29.208 detections=0 overwritten=0 queued=0
+[ WARN:1] global ./modules/videoio/src/cap_gstreamer.cpp (1100) open OpenCV | GStreamer warning: Cannot query video position: status=1, value=2, duration=-1
+[INFO] CAMERA_OPEN role=NEAR device=/dev/v4l/by-id/usb-DL-210722_Integrated_Camera-video-index0 resolution=[1280 x 720] fps=30.000
+SYNC_PAIR front_frame=2 near_frame=0 pair_delta_ms=26.777 pair_state=MATCH
+METRIC frame_id=0 camera_id=1 camera_role=NEAR host_pts_ns=72933905037724 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=0.571 preprocess_ms=1.800 input_copy_ms=0.539 preprocess_submit_ms=2.339 copied_bytes=1382400 queue_wait_ms=0.065 inference_ms=25.937 postprocess_ms=0.084 end_to_end_ms=29.039 frame_age_ms=28.468 detections=0 overwritten=0 queued=0
+SYNC_PAIR front_frame=3 near_frame=1 pair_delta_ms=22.921 pair_state=MATCH
+SYNC_PAIR front_frame=4 near_frame=2 pair_delta_ms=21.375 pair_state=MATCH
+SYNC_PAIR front_frame=5 near_frame=3 pair_delta_ms=20.107 pair_state=MATCH
+SYNC_PAIR front_frame=6 near_frame=4 pair_delta_ms=18.802 pair_state=MATCH
+SYNC_PAIR front_frame=7 near_frame=5 pair_delta_ms=17.452 pair_state=MATCH
+METRIC frame_id=7 camera_id=0 camera_role=FRONT host_pts_ns=72934044599071 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.406 preprocess_ms=1.005 input_copy_ms=0.045 preprocess_submit_ms=1.050 copied_bytes=460800 queue_wait_ms=0.063 inference_ms=26.989 postprocess_ms=0.088 end_to_end_ms=61.632 frame_age_ms=28.226 detections=0 overwritten=0 queued=0
+SYNC_PAIR front_frame=8 near_frame=6 pair_delta_ms=16.042 pair_state=MATCH
+SYNC_PAIR front_frame=9 near_frame=7 pair_delta_ms=18.709 pair_state=MATCH
+METRIC frame_id=7 camera_id=1 camera_role=NEAR host_pts_ns=72934129967580 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=35.974 preprocess_ms=1.938 input_copy_ms=0.139 preprocess_submit_ms=2.078 copied_bytes=1382400 queue_wait_ms=0.067 inference_ms=26.025 postprocess_ms=0.164 end_to_end_ms=64.394 frame_age_ms=28.419 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=10 near_frame=8 pair_delta_ms=17.340 pair_state=MATCH
+SYNC_PAIR front_frame=11 near_frame=9 pair_delta_ms=15.692 pair_state=MATCH
+SYNC_PAIR front_frame=12 near_frame=10 pair_delta_ms=14.505 pair_state=MATCH
+SYNC_PAIR front_frame=13 near_frame=11 pair_delta_ms=13.241 pair_state=MATCH
+METRIC frame_id=13 camera_id=0 camera_role=FRONT host_pts_ns=72934244942008 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.385 preprocess_ms=0.768 input_copy_ms=0.050 preprocess_submit_ms=0.818 copied_bytes=460800 queue_wait_ms=0.060 inference_ms=26.865 postprocess_ms=0.104 end_to_end_ms=61.255 frame_age_ms=27.870 detections=0 overwritten=0 queued=0
+SYNC_PAIR front_frame=14 near_frame=12 pair_delta_ms=11.728 pair_state=MATCH
+SYNC_PAIR front_frame=15 near_frame=13 pair_delta_ms=10.325 pair_state=MATCH
+SYNC_PAIR front_frame=16 near_frame=14 pair_delta_ms=8.919 pair_state=MATCH
+METRIC frame_id=14 camera_id=1 camera_role=NEAR host_pts_ns=72934354043727 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=31.921 preprocess_ms=1.558 input_copy_ms=0.141 preprocess_submit_ms=1.699 copied_bytes=1382400 queue_wait_ms=0.015 inference_ms=26.002 postprocess_ms=0.107 end_to_end_ms=59.819 frame_age_ms=27.898 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=17 near_frame=15 pair_delta_ms=7.591 pair_state=MATCH
+SYNC_PAIR front_frame=18 near_frame=16 pair_delta_ms=6.175 pair_state=MATCH
+SYNC_PAIR front_frame=19 near_frame=17 pair_delta_ms=4.784 pair_state=MATCH
+METRIC frame_id=19 camera_id=0 camera_role=FRONT host_pts_ns=72934445311486 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.414 preprocess_ms=0.949 input_copy_ms=0.045 preprocess_submit_ms=0.993 copied_bytes=460800 queue_wait_ms=0.067 inference_ms=25.681 postprocess_ms=0.087 end_to_end_ms=60.267 frame_age_ms=26.853 detections=0 overwritten=0 queued=0
+SYNC_PAIR front_frame=20 near_frame=18 pair_delta_ms=3.413 pair_state=MATCH
+SYNC_PAIR front_frame=21 near_frame=19 pair_delta_ms=5.983 pair_state=MATCH
+SYNC_PAIR front_frame=22 near_frame=20 pair_delta_ms=4.521 pair_state=MATCH
+SYNC_PAIR front_frame=23 near_frame=21 pair_delta_ms=3.001 pair_state=MATCH
+METRIC frame_id=21 camera_id=1 camera_role=NEAR host_pts_ns=72934582008667 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=31.972 preprocess_ms=1.880 input_copy_ms=0.120 preprocess_submit_ms=2.000 copied_bytes=1382400 queue_wait_ms=0.067 inference_ms=26.139 postprocess_ms=0.112 end_to_end_ms=60.344 frame_age_ms=28.372 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=24 near_frame=22 pair_delta_ms=1.841 pair_state=MATCH
+SYNC_PAIR front_frame=25 near_frame=23 pair_delta_ms=0.419 pair_state=MATCH
+METRIC frame_id=25 camera_id=0 camera_role=FRONT host_pts_ns=72934645613590 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.360 preprocess_ms=0.899 input_copy_ms=0.047 preprocess_submit_ms=0.946 copied_bytes=460800 queue_wait_ms=0.064 inference_ms=26.517 postprocess_ms=0.097 end_to_end_ms=61.030 frame_age_ms=27.670 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=26 near_frame=24 pair_delta_ms=0.761 pair_state=MATCH
+SYNC_PAIR front_frame=27 near_frame=25 pair_delta_ms=1.914 pair_state=MATCH
+SYNC_PAIR front_frame=28 near_frame=26 pair_delta_ms=3.433 pair_state=MATCH
+SYNC_PAIR front_frame=29 near_frame=27 pair_delta_ms=4.889 pair_state=MATCH
+SYNC_PAIR front_frame=30 near_frame=28 pair_delta_ms=6.143 pair_state=MATCH
+METRIC frame_id=28 camera_id=1 camera_role=NEAR host_pts_ns=72934806476231 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.152 preprocess_ms=1.850 input_copy_ms=0.291 preprocess_submit_ms=2.141 copied_bytes=1382400 queue_wait_ms=0.073 inference_ms=25.880 postprocess_ms=0.117 end_to_end_ms=60.415 frame_age_ms=28.263 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=31 near_frame=29 pair_delta_ms=7.626 pair_state=MATCH
+METRIC frame_id=31 camera_id=0 camera_role=FRONT host_pts_ns=72934845994735 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.362 preprocess_ms=0.848 input_copy_ms=0.051 preprocess_submit_ms=0.899 copied_bytes=460800 queue_wait_ms=0.067 inference_ms=25.817 postprocess_ms=0.086 end_to_end_ms=60.276 frame_age_ms=26.914 detections=0 overwritten=0 queued=0
+SYNC_PAIR front_frame=32 near_frame=30 pair_delta_ms=4.917 pair_state=MATCH
+SYNC_PAIR front_frame=33 near_frame=31 pair_delta_ms=6.419 pair_state=MATCH
+SYNC_PAIR front_frame=34 near_frame=32 pair_delta_ms=7.757 pair_state=MATCH
+SYNC_PAIR front_frame=35 near_frame=33 pair_delta_ms=9.289 pair_state=MATCH
+SYNC_PAIR front_frame=36 near_frame=34 pair_delta_ms=10.647 pair_state=MATCH
+SYNC_PAIR front_frame=37 near_frame=35 pair_delta_ms=12.033 pair_state=MATCH
+METRIC frame_id=35 camera_id=1 camera_role=NEAR host_pts_ns=72935034194712 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=31.975 preprocess_ms=1.737 input_copy_ms=0.240 preprocess_submit_ms=1.977 copied_bytes=1382400 queue_wait_ms=0.072 inference_ms=25.412 postprocess_ms=0.114 end_to_end_ms=59.599 frame_age_ms=27.624 detections=1 overwritten=0 queued=1
+SYNC_PAIR front_frame=38 near_frame=36 pair_delta_ms=13.275 pair_state=MATCH
+METRIC frame_id=37 camera_id=0 camera_role=FRONT host_pts_ns=72935046227422 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.345 preprocess_ms=0.897 input_copy_ms=0.051 preprocess_submit_ms=0.948 copied_bytes=460800 queue_wait_ms=15.597 inference_ms=25.590 postprocess_ms=0.137 end_to_end_ms=75.671 frame_age_ms=42.326 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=39 near_frame=37 pair_delta_ms=14.760 pair_state=MATCH
+SYNC_PAIR front_frame=40 near_frame=38 pair_delta_ms=16.160 pair_state=MATCH
+SYNC_PAIR front_frame=41 near_frame=39 pair_delta_ms=17.403 pair_state=MATCH
+SYNC_PAIR front_frame=42 near_frame=40 pair_delta_ms=18.660 pair_state=MATCH
+SYNC_PAIR front_frame=43 near_frame=41 pair_delta_ms=16.032 pair_state=MATCH
+METRIC frame_id=43 camera_id=0 camera_role=FRONT host_pts_ns=72935246405858 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.364 preprocess_ms=0.886 input_copy_ms=0.046 preprocess_submit_ms=0.932 copied_bytes=460800 queue_wait_ms=0.065 inference_ms=26.116 postprocess_ms=0.110 end_to_end_ms=60.651 frame_age_ms=27.287 detections=1 overwritten=0 queued=1
+SYNC_PAIR front_frame=44 near_frame=42 pair_delta_ms=17.378 pair_state=MATCH
+METRIC frame_id=42 camera_id=1 camera_role=NEAR host_pts_ns=72935262418068 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.040 preprocess_ms=1.758 input_copy_ms=0.414 preprocess_submit_ms=2.172 copied_bytes=1382400 queue_wait_ms=10.927 inference_ms=25.677 postprocess_ms=0.113 end_to_end_ms=70.977 frame_age_ms=38.937 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=45 near_frame=43 pair_delta_ms=18.829 pair_state=MATCH
+SYNC_PAIR front_frame=46 near_frame=44 pair_delta_ms=20.300 pair_state=MATCH
+SYNC_PAIR front_frame=47 near_frame=45 pair_delta_ms=21.762 pair_state=MATCH
+SYNC_PAIR front_frame=48 near_frame=46 pair_delta_ms=23.108 pair_state=MATCH
+SYNC_PAIR front_frame=49 near_frame=47 pair_delta_ms=24.688 pair_state=MATCH
+METRIC frame_id=49 camera_id=0 camera_role=FRONT host_pts_ns=72935446927295 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.574 preprocess_ms=0.948 input_copy_ms=0.042 preprocess_submit_ms=0.990 copied_bytes=460800 queue_wait_ms=0.061 inference_ms=26.365 postprocess_ms=0.103 end_to_end_ms=61.164 frame_age_ms=27.589 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=50 near_frame=48 pair_delta_ms=26.018 pair_state=MATCH
+SYNC_PAIR front_frame=51 near_frame=49 pair_delta_ms=27.553 pair_state=MATCH
+METRIC frame_id=49 camera_id=1 camera_role=NEAR host_pts_ns=72935486235799 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=31.932 preprocess_ms=1.848 input_copy_ms=0.236 preprocess_submit_ms=2.084 copied_bytes=1382400 queue_wait_ms=0.064 inference_ms=26.769 postprocess_ms=0.103 end_to_end_ms=60.997 frame_age_ms=29.065 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=52 near_frame=50 pair_delta_ms=28.816 pair_state=MATCH
+SYNC_PAIR front_frame=53 near_frame=51 pair_delta_ms=30.303 pair_state=MATCH
+SYNC_PAIR front_frame=54 near_frame=52 pair_delta_ms=31.579 pair_state=MATCH
+SYNC_PAIR front_frame=55 near_frame=53 pair_delta_ms=28.934 pair_state=MATCH
+METRIC frame_id=55 camera_id=0 camera_role=FRONT host_pts_ns=72935647196732 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.306 preprocess_ms=1.003 input_copy_ms=0.048 preprocess_submit_ms=1.052 copied_bytes=460800 queue_wait_ms=0.066 inference_ms=26.208 postprocess_ms=0.103 end_to_end_ms=60.796 frame_age_ms=27.490 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=56 near_frame=54 pair_delta_ms=30.567 pair_state=MATCH
+SYNC_PAIR front_frame=57 near_frame=55 pair_delta_ms=32.021 pair_state=MATCH
+METRIC frame_id=56 camera_id=1 camera_role=NEAR host_pts_ns=72935714117030 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.035 preprocess_ms=1.778 input_copy_ms=0.133 preprocess_submit_ms=1.911 copied_bytes=1382400 queue_wait_ms=0.058 inference_ms=25.708 postprocess_ms=0.111 end_to_end_ms=59.870 frame_age_ms=27.836 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=58 near_frame=57 pair_delta_ms=1.261 pair_state=MATCH
+SYNC_PAIR front_frame=59 near_frame=58 pair_delta_ms=2.656 pair_state=MATCH
+SYNC_PAIR front_frame=60 near_frame=59 pair_delta_ms=4.100 pair_state=MATCH
+SYNC_PAIR front_frame=61 near_frame=60 pair_delta_ms=5.418 pair_state=MATCH
+METRIC frame_id=61 camera_id=0 camera_role=FRONT host_pts_ns=72935847509335 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.331 preprocess_ms=0.923 input_copy_ms=0.075 preprocess_submit_ms=0.998 copied_bytes=460800 queue_wait_ms=0.062 inference_ms=27.029 postprocess_ms=0.099 end_to_end_ms=61.626 frame_age_ms=28.296 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=62 near_frame=61 pair_delta_ms=6.751 pair_state=MATCH
+SYNC_PAIR front_frame=63 near_frame=62 pair_delta_ms=8.345 pair_state=MATCH
+SYNC_PAIR front_frame=64 near_frame=63 pair_delta_ms=9.600 pair_state=MATCH
+METRIC frame_id=63 camera_id=1 camera_role=NEAR host_pts_ns=72935938136595 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.121 preprocess_ms=1.595 input_copy_ms=0.141 preprocess_submit_ms=1.736 copied_bytes=1382400 queue_wait_ms=0.016 inference_ms=26.487 postprocess_ms=0.106 end_to_end_ms=60.505 frame_age_ms=28.384 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=65 near_frame=64 pair_delta_ms=7.011 pair_state=MATCH
+SYNC_PAIR front_frame=66 near_frame=65 pair_delta_ms=8.462 pair_state=MATCH
+SYNC_PAIR front_frame=67 near_frame=66 pair_delta_ms=9.796 pair_state=MATCH
+METRIC frame_id=67 camera_id=0 camera_role=FRONT host_pts_ns=72936047869772 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.326 preprocess_ms=0.944 input_copy_ms=0.079 preprocess_submit_ms=1.023 copied_bytes=460800 queue_wait_ms=0.065 inference_ms=27.232 postprocess_ms=0.101 end_to_end_ms=61.872 frame_age_ms=28.546 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=68 near_frame=67 pair_delta_ms=11.155 pair_state=MATCH
+SYNC_PAIR front_frame=69 near_frame=68 pair_delta_ms=12.599 pair_state=MATCH
+SYNC_PAIR front_frame=70 near_frame=69 pair_delta_ms=14.041 pair_state=MATCH
+SYNC_PAIR front_frame=71 near_frame=70 pair_delta_ms=15.380 pair_state=MATCH
+METRIC frame_id=70 camera_id=1 camera_role=NEAR host_pts_ns=72936166149076 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.154 preprocess_ms=1.856 input_copy_ms=0.142 preprocess_submit_ms=1.998 copied_bytes=1382400 queue_wait_ms=0.063 inference_ms=25.847 postprocess_ms=0.123 end_to_end_ms=60.231 frame_age_ms=28.077 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=72 near_frame=71 pair_delta_ms=16.694 pair_state=MATCH
+SYNC_PAIR front_frame=73 near_frame=72 pair_delta_ms=18.113 pair_state=MATCH
+METRIC frame_id=73 camera_id=0 camera_role=FRONT host_pts_ns=72936248196084 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.307 preprocess_ms=0.935 input_copy_ms=0.075 preprocess_submit_ms=1.009 copied_bytes=460800 queue_wait_ms=0.066 inference_ms=26.546 postprocess_ms=0.083 end_to_end_ms=61.113 frame_age_ms=27.806 detections=0 overwritten=0 queued=0
+SYNC_PAIR front_frame=74 near_frame=73 pair_delta_ms=19.537 pair_state=MATCH
+SYNC_PAIR front_frame=75 near_frame=74 pair_delta_ms=20.923 pair_state=MATCH
+SYNC_PAIR front_frame=76 near_frame=75 pair_delta_ms=18.369 pair_state=MATCH
+SYNC_PAIR front_frame=77 near_frame=76 pair_delta_ms=19.818 pair_state=MATCH
+SYNC_PAIR front_frame=78 near_frame=77 pair_delta_ms=21.135 pair_state=MATCH
+METRIC frame_id=77 camera_id=1 camera_role=NEAR host_pts_ns=72936394195390 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.196 preprocess_ms=1.506 input_copy_ms=0.138 preprocess_submit_ms=1.645 copied_bytes=1382400 queue_wait_ms=0.017 inference_ms=26.596 postprocess_ms=0.110 end_to_end_ms=60.614 frame_age_ms=28.419 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=79 near_frame=78 pair_delta_ms=22.495 pair_state=MATCH
+METRIC frame_id=79 camera_id=0 camera_role=FRONT host_pts_ns=72936448632063 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.201 preprocess_ms=0.988 input_copy_ms=0.078 preprocess_submit_ms=1.067 copied_bytes=460800 queue_wait_ms=0.065 inference_ms=26.939 postprocess_ms=0.102 end_to_end_ms=61.499 frame_age_ms=28.298 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=80 near_frame=79 pair_delta_ms=23.822 pair_state=MATCH
+SYNC_PAIR front_frame=81 near_frame=80 pair_delta_ms=25.371 pair_state=MATCH
+SYNC_PAIR front_frame=82 near_frame=81 pair_delta_ms=26.705 pair_state=MATCH
+SYNC_PAIR front_frame=83 near_frame=82 pair_delta_ms=28.130 pair_state=MATCH
+SYNC_PAIR front_frame=84 near_frame=83 pair_delta_ms=29.542 pair_state=MATCH
+METRIC frame_id=84 camera_id=1 camera_role=NEAR host_pts_ns=72936618145538 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.120 preprocess_ms=1.595 input_copy_ms=0.128 preprocess_submit_ms=1.722 copied_bytes=1382400 queue_wait_ms=0.016 inference_ms=25.984 postprocess_ms=0.110 end_to_end_ms=60.000 frame_age_ms=27.880 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=85 near_frame=84 pair_delta_ms=30.801 pair_state=MATCH
+METRIC frame_id=85 camera_id=0 camera_role=FRONT host_pts_ns=72936648946999 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.310 preprocess_ms=1.004 input_copy_ms=0.078 preprocess_submit_ms=1.082 copied_bytes=460800 queue_wait_ms=0.068 inference_ms=25.645 postprocess_ms=0.097 end_to_end_ms=60.307 frame_age_ms=26.997 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=86 near_frame=86 pair_delta_ms=0.187 pair_state=MATCH
+SYNC_PAIR front_frame=87 near_frame=87 pair_delta_ms=2.279 pair_state=MATCH
+SYNC_PAIR front_frame=88 near_frame=88 pair_delta_ms=0.889 pair_state=MATCH
+SYNC_PAIR front_frame=89 near_frame=89 pair_delta_ms=0.414 pair_state=MATCH
+SYNC_PAIR front_frame=90 near_frame=90 pair_delta_ms=1.745 pair_state=MATCH
+SYNC_PAIR front_frame=91 near_frame=91 pair_delta_ms=3.174 pair_state=MATCH
+METRIC frame_id=91 camera_id=1 camera_role=NEAR host_pts_ns=72936846131477 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.088 preprocess_ms=1.885 input_copy_ms=0.152 preprocess_submit_ms=2.037 copied_bytes=1382400 queue_wait_ms=0.064 inference_ms=26.598 postprocess_ms=0.104 end_to_end_ms=60.941 frame_age_ms=28.853 detections=1 overwritten=0 queued=1
+SYNC_PAIR front_frame=92 near_frame=92 pair_delta_ms=4.486 pair_state=MATCH
+METRIC frame_id=91 camera_id=0 camera_role=FRONT host_pts_ns=72936849305394 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.454 preprocess_ms=0.797 input_copy_ms=0.086 preprocess_submit_ms=0.883 copied_bytes=460800 queue_wait_ms=25.583 inference_ms=26.333 postprocess_ms=0.097 end_to_end_ms=86.487 frame_age_ms=53.033 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=93 near_frame=93 pair_delta_ms=5.850 pair_state=MATCH
+SYNC_PAIR front_frame=94 near_frame=94 pair_delta_ms=7.396 pair_state=MATCH
+SYNC_PAIR front_frame=95 near_frame=95 pair_delta_ms=8.749 pair_state=MATCH
+SYNC_PAIR front_frame=96 near_frame=96 pair_delta_ms=10.133 pair_state=MATCH
+SYNC_PAIR front_frame=97 near_frame=97 pair_delta_ms=11.465 pair_state=MATCH
+METRIC frame_id=97 camera_id=0 camera_role=FRONT host_pts_ns=72937049526123 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.259 preprocess_ms=0.951 input_copy_ms=0.075 preprocess_submit_ms=1.026 copied_bytes=460800 queue_wait_ms=0.063 inference_ms=27.006 postprocess_ms=0.096 end_to_end_ms=61.571 frame_age_ms=28.312 detections=1 overwritten=0 queued=1
+SYNC_PAIR front_frame=98 near_frame=98 pair_delta_ms=8.951 pair_state=MATCH
+METRIC frame_id=98 camera_id=1 camera_role=NEAR host_pts_ns=72937074031084 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=35.967 preprocess_ms=1.863 input_copy_ms=0.154 preprocess_submit_ms=2.017 copied_bytes=1382400 queue_wait_ms=3.749 inference_ms=26.799 postprocess_ms=0.108 end_to_end_ms=68.683 frame_age_ms=32.717 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=99 near_frame=99 pair_delta_ms=10.196 pair_state=MATCH
+SYNC_PAIR front_frame=100 near_frame=100 pair_delta_ms=11.720 pair_state=MATCH
+SYNC_PAIR front_frame=101 near_frame=101 pair_delta_ms=13.126 pair_state=MATCH
+SYNC_PAIR front_frame=102 near_frame=102 pair_delta_ms=14.505 pair_state=MATCH
+SYNC_PAIR front_frame=103 near_frame=103 pair_delta_ms=15.912 pair_state=MATCH
+METRIC frame_id=103 camera_id=0 camera_role=FRONT host_pts_ns=72937249927101 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.298 preprocess_ms=0.963 input_copy_ms=0.075 preprocess_submit_ms=1.038 copied_bytes=460800 queue_wait_ms=0.070 inference_ms=26.909 postprocess_ms=0.087 end_to_end_ms=61.501 frame_age_ms=28.204 detections=0 overwritten=0 queued=0
+SYNC_PAIR front_frame=104 near_frame=104 pair_delta_ms=17.293 pair_state=MATCH
+SYNC_PAIR front_frame=105 near_frame=105 pair_delta_ms=18.759 pair_state=MATCH
+METRIC frame_id=105 camera_id=1 camera_role=NEAR host_pts_ns=72937297987648 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=31.904 preprocess_ms=1.855 input_copy_ms=0.142 preprocess_submit_ms=1.997 copied_bytes=1382400 queue_wait_ms=0.063 inference_ms=26.152 postprocess_ms=0.110 end_to_end_ms=60.267 frame_age_ms=28.363 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=106 near_frame=106 pair_delta_ms=19.979 pair_state=MATCH
+SYNC_PAIR front_frame=107 near_frame=107 pair_delta_ms=21.358 pair_state=MATCH
+SYNC_PAIR front_frame=108 near_frame=108 pair_delta_ms=22.778 pair_state=MATCH
+SYNC_PAIR front_frame=109 near_frame=109 pair_delta_ms=20.263 pair_state=MATCH
+METRIC frame_id=109 camera_id=0 camera_role=FRONT host_pts_ns=72937450256038 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.308 preprocess_ms=1.027 input_copy_ms=0.076 preprocess_submit_ms=1.102 copied_bytes=460800 queue_wait_ms=0.067 inference_ms=26.997 postprocess_ms=0.088 end_to_end_ms=61.653 frame_age_ms=28.346 detections=0 overwritten=0 queued=0
+SYNC_PAIR front_frame=110 near_frame=110 pair_delta_ms=21.606 pair_state=MATCH
+SYNC_PAIR front_frame=111 near_frame=111 pair_delta_ms=23.047 pair_state=MATCH
+SYNC_PAIR front_frame=112 near_frame=112 pair_delta_ms=24.457 pair_state=MATCH
+METRIC frame_id=112 camera_id=1 camera_role=NEAR host_pts_ns=72937526017337 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.002 preprocess_ms=1.849 input_copy_ms=0.147 preprocess_submit_ms=1.996 copied_bytes=1382400 queue_wait_ms=0.072 inference_ms=26.253 postprocess_ms=0.124 end_to_end_ms=60.487 frame_age_ms=28.485 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=113 near_frame=113 pair_delta_ms=25.976 pair_state=MATCH
+SYNC_PAIR front_frame=114 near_frame=114 pair_delta_ms=26.994 pair_state=MATCH
+SYNC_PAIR front_frame=115 near_frame=115 pair_delta_ms=28.622 pair_state=MATCH
+METRIC frame_id=115 camera_id=0 camera_role=FRONT host_pts_ns=72937650752392 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.361 preprocess_ms=0.982 input_copy_ms=0.080 preprocess_submit_ms=1.061 copied_bytes=460800 queue_wait_ms=0.072 inference_ms=26.759 postprocess_ms=0.089 end_to_end_ms=61.443 frame_age_ms=28.082 detections=0 overwritten=0 queued=0
+SYNC_PAIR front_frame=116 near_frame=116 pair_delta_ms=29.858 pair_state=MATCH
+SYNC_PAIR front_frame=117 near_frame=117 pair_delta_ms=31.310 pair_state=MATCH
+SYNC_PAIR front_frame=118 near_frame=119 pair_delta_ms=0.789 pair_state=MATCH
+METRIC frame_id=119 camera_id=1 camera_role=NEAR host_pts_ns=72937750042152 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=31.996 preprocess_ms=1.910 input_copy_ms=0.127 preprocess_submit_ms=2.036 copied_bytes=1382400 queue_wait_ms=0.070 inference_ms=27.054 postprocess_ms=0.117 end_to_end_ms=61.317 frame_age_ms=29.321 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=119 near_frame=120 pair_delta_ms=1.956 pair_state=MATCH
+SYNC_PAIR front_frame=120 near_frame=121 pair_delta_ms=0.346 pair_state=MATCH
+SYNC_PAIR front_frame=121 near_frame=122 pair_delta_ms=0.834 pair_state=MATCH
+METRIC frame_id=121 camera_id=0 camera_role=FRONT host_pts_ns=72937850957662 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.220 preprocess_ms=0.973 input_copy_ms=0.074 preprocess_submit_ms=1.048 copied_bytes=460800 queue_wait_ms=0.132 inference_ms=26.483 postprocess_ms=0.095 end_to_end_ms=61.094 frame_age_ms=27.873 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=122 near_frame=123 pair_delta_ms=2.202 pair_state=MATCH
+SYNC_PAIR front_frame=123 near_frame=124 pair_delta_ms=3.633 pair_state=MATCH
+SYNC_PAIR front_frame=124 near_frame=125 pair_delta_ms=5.098 pair_state=MATCH
+SYNC_PAIR front_frame=125 near_frame=126 pair_delta_ms=6.484 pair_state=MATCH
+METRIC frame_id=126 camera_id=1 camera_role=NEAR host_pts_ns=72937978075341 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=31.965 preprocess_ms=1.816 input_copy_ms=0.136 preprocess_submit_ms=1.952 copied_bytes=1382400 queue_wait_ms=0.072 inference_ms=26.846 postprocess_ms=0.113 end_to_end_ms=60.991 frame_age_ms=29.026 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=126 near_frame=127 pair_delta_ms=7.764 pair_state=MATCH
+SYNC_PAIR front_frame=127 near_frame=128 pair_delta_ms=9.227 pair_state=MATCH
+METRIC frame_id=127 camera_id=0 camera_role=FRONT host_pts_ns=72938051401515 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.414 preprocess_ms=0.915 input_copy_ms=0.078 preprocess_submit_ms=0.993 copied_bytes=460800 queue_wait_ms=0.073 inference_ms=23.856 postprocess_ms=0.035 end_to_end_ms=58.471 frame_age_ms=25.057 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=128 near_frame=129 pair_delta_ms=10.259 pair_state=MATCH
+SYNC_PAIR front_frame=129 near_frame=130 pair_delta_ms=12.007 pair_state=MATCH
+SYNC_PAIR front_frame=130 near_frame=131 pair_delta_ms=13.471 pair_state=MATCH
+SYNC_PAIR front_frame=131 near_frame=132 pair_delta_ms=10.866 pair_state=MATCH
+SYNC_PAIR front_frame=132 near_frame=133 pair_delta_ms=12.230 pair_state=MATCH
+METRIC frame_id=133 camera_id=1 camera_role=NEAR host_pts_ns=72938206050489 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=31.996 preprocess_ms=1.360 input_copy_ms=0.139 preprocess_submit_ms=1.499 copied_bytes=1382400 queue_wait_ms=0.013 inference_ms=22.693 postprocess_ms=0.036 end_to_end_ms=56.259 frame_age_ms=24.263 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=133 near_frame=134 pair_delta_ms=13.618 pair_state=MATCH
+METRIC frame_id=133 camera_id=0 camera_role=FRONT host_pts_ns=72938251673869 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.319 preprocess_ms=0.549 input_copy_ms=0.071 preprocess_submit_ms=0.620 copied_bytes=460800 queue_wait_ms=0.014 inference_ms=22.975 postprocess_ms=0.031 end_to_end_ms=57.047 frame_age_ms=23.728 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=134 near_frame=135 pair_delta_ms=14.883 pair_state=MATCH
+SYNC_PAIR front_frame=135 near_frame=136 pair_delta_ms=16.344 pair_state=MATCH
+SYNC_PAIR front_frame=136 near_frame=137 pair_delta_ms=17.727 pair_state=MATCH
+SYNC_PAIR front_frame=137 near_frame=138 pair_delta_ms=19.104 pair_state=MATCH
+SYNC_PAIR front_frame=138 near_frame=139 pair_delta_ms=20.599 pair_state=MATCH
+SYNC_PAIR front_frame=139 near_frame=140 pair_delta_ms=21.936 pair_state=MATCH
+METRIC frame_id=140 camera_id=1 camera_role=NEAR host_pts_ns=72938430111178 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.038 preprocess_ms=1.350 input_copy_ms=0.137 preprocess_submit_ms=1.486 copied_bytes=1382400 queue_wait_ms=0.013 inference_ms=23.470 postprocess_ms=0.036 end_to_end_ms=57.065 frame_age_ms=25.027 detections=1 overwritten=0 queued=1
+
+[5s统计] 实时FPS: 8.991 | 采集: 31.431 ms | 预处理: 1.308 ms | 推理: 26.117 ms | 后处理: 0.098 ms | 显示/写视频: 0.001 ms
+[线程池统计] W0:44(26116.955us) 
+[当前检测] 近处有1个chair
+METRIC frame_id=139 camera_id=0 camera_role=FRONT host_pts_ns=72938452046847 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.313 preprocess_ms=0.547 input_copy_ms=0.073 preprocess_submit_ms=0.619 copied_bytes=460800 queue_wait_ms=2.999 inference_ms=23.595 postprocess_ms=0.043 end_to_end_ms=60.674 frame_age_ms=27.361 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=140 near_frame=141 pair_delta_ms=23.255 pair_state=MATCH
+SYNC_PAIR front_frame=141 near_frame=142 pair_delta_ms=24.562 pair_state=MATCH
+SYNC_PAIR front_frame=142 near_frame=143 pair_delta_ms=22.077 pair_state=MATCH
+SYNC_PAIR front_frame=143 near_frame=144 pair_delta_ms=23.435 pair_state=MATCH
+SYNC_PAIR front_frame=144 near_frame=145 pair_delta_ms=24.915 pair_state=MATCH
+SYNC_PAIR front_frame=145 near_frame=146 pair_delta_ms=26.265 pair_state=MATCH
+METRIC frame_id=145 camera_id=0 camera_role=FRONT host_pts_ns=72938652514909 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.303 preprocess_ms=0.598 input_copy_ms=0.074 preprocess_submit_ms=0.672 copied_bytes=460800 queue_wait_ms=0.017 inference_ms=22.634 postprocess_ms=0.027 end_to_end_ms=56.749 frame_age_ms=23.446 detections=0 overwritten=0 queued=1
+SYNC_PAIR front_frame=146 near_frame=147 pair_delta_ms=27.807 pair_state=MATCH
+METRIC frame_id=147 camera_id=1 camera_role=NEAR host_pts_ns=72938658248201 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=31.992 preprocess_ms=1.307 input_copy_ms=0.252 preprocess_submit_ms=1.560 copied_bytes=1382400 queue_wait_ms=17.496 inference_ms=22.512 postprocess_ms=0.037 end_to_end_ms=73.631 frame_age_ms=41.639 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=147 near_frame=148 pair_delta_ms=28.950 pair_state=MATCH
+SYNC_PAIR front_frame=148 near_frame=149 pair_delta_ms=30.444 pair_state=MATCH
+SYNC_PAIR front_frame=149 near_frame=151 pair_delta_ms=0.000 pair_state=MATCH
+SYNC_PAIR front_frame=150 near_frame=152 pair_delta_ms=1.518 pair_state=MATCH
+SYNC_PAIR front_frame=151 near_frame=153 pair_delta_ms=2.873 pair_state=MATCH
+METRIC frame_id=151 camera_id=0 camera_role=FRONT host_pts_ns=72938852927846 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.309 preprocess_ms=0.595 input_copy_ms=0.073 preprocess_submit_ms=0.668 copied_bytes=460800 queue_wait_ms=0.022 inference_ms=23.389 postprocess_ms=0.029 end_to_end_ms=57.487 frame_age_ms=24.178 detections=0 overwritten=0 queued=0
+SYNC_PAIR front_frame=152 near_frame=154 pair_delta_ms=4.047 pair_state=MATCH
+METRIC frame_id=154 camera_id=1 camera_role=NEAR host_pts_ns=72938882246765 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.190 preprocess_ms=1.346 input_copy_ms=0.150 preprocess_submit_ms=1.497 copied_bytes=1382400 queue_wait_ms=0.011 inference_ms=22.818 postprocess_ms=0.038 end_to_end_ms=56.579 frame_age_ms=24.390 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=153 near_frame=155 pair_delta_ms=1.399 pair_state=MATCH
+SYNC_PAIR front_frame=154 near_frame=156 pair_delta_ms=2.878 pair_state=MATCH
+SYNC_PAIR front_frame=155 near_frame=157 pair_delta_ms=4.299 pair_state=MATCH
+SYNC_PAIR front_frame=156 near_frame=158 pair_delta_ms=5.516 pair_state=MATCH
+SYNC_PAIR front_frame=157 near_frame=159 pair_delta_ms=7.214 pair_state=MATCH
+METRIC frame_id=157 camera_id=0 camera_role=FRONT host_pts_ns=72939053316574 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.557 preprocess_ms=0.591 input_copy_ms=0.073 preprocess_submit_ms=0.664 copied_bytes=460800 queue_wait_ms=0.018 inference_ms=23.757 postprocess_ms=0.036 end_to_end_ms=58.146 frame_age_ms=24.590 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=158 near_frame=160 pair_delta_ms=8.553 pair_state=MATCH
+SYNC_PAIR front_frame=159 near_frame=161 pair_delta_ms=10.035 pair_state=MATCH
+METRIC frame_id=161 camera_id=1 camera_role=NEAR host_pts_ns=72939110019205 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=31.910 preprocess_ms=1.356 input_copy_ms=0.140 preprocess_submit_ms=1.496 copied_bytes=1382400 queue_wait_ms=0.011 inference_ms=23.206 postprocess_ms=0.037 end_to_end_ms=56.689 frame_age_ms=24.778 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=160 near_frame=162 pair_delta_ms=11.267 pair_state=MATCH
+SYNC_PAIR front_frame=161 near_frame=163 pair_delta_ms=12.706 pair_state=MATCH
+SYNC_PAIR front_frame=162 near_frame=164 pair_delta_ms=14.036 pair_state=MATCH
+SYNC_PAIR front_frame=163 near_frame=165 pair_delta_ms=15.480 pair_state=MATCH
+METRIC frame_id=163 camera_id=0 camera_role=FRONT host_pts_ns=72939253593303 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.332 preprocess_ms=0.585 input_copy_ms=0.072 preprocess_submit_ms=0.657 copied_bytes=460800 queue_wait_ms=0.018 inference_ms=23.362 postprocess_ms=0.029 end_to_end_ms=57.473 frame_age_ms=24.141 detections=0 overwritten=0 queued=0
+SYNC_PAIR front_frame=164 near_frame=166 pair_delta_ms=12.789 pair_state=MATCH
+SYNC_PAIR front_frame=165 near_frame=167 pair_delta_ms=14.272 pair_state=MATCH
+SYNC_PAIR front_frame=166 near_frame=168 pair_delta_ms=15.687 pair_state=MATCH
+METRIC frame_id=168 camera_id=1 camera_role=NEAR host_pts_ns=72939338160020 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=32.010 preprocess_ms=1.405 input_copy_ms=0.148 preprocess_submit_ms=1.553 copied_bytes=1382400 queue_wait_ms=0.014 inference_ms=23.675 postprocess_ms=0.037 end_to_end_ms=57.319 frame_age_ms=25.309 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=167 near_frame=169 pair_delta_ms=3.780 pair_state=MATCH
+SYNC_PAIR front_frame=168 near_frame=170 pair_delta_ms=5.569 pair_state=MATCH
+SYNC_PAIR front_frame=169 near_frame=171 pair_delta_ms=6.984 pair_state=MATCH
+METRIC frame_id=169 camera_id=0 camera_role=FRONT host_pts_ns=72939453940615 driver_pts_ns=0 worker_id=0 core_id=0 cpu_id=-1 capture_ms=33.354 preprocess_ms=0.594 input_copy_ms=0.071 preprocess_submit_ms=0.665 copied_bytes=460800 queue_wait_ms=0.012 inference_ms=22.259 postprocess_ms=0.034 end_to_end_ms=56.390 frame_age_ms=23.036 detections=1 overwritten=0 queued=0
+SYNC_PAIR front_frame=170 near_frame=172 pair_delta_ms=7.810 pair_state=MATCH
+[INFO] CAMERA_THREAD_EXIT role=FRONT
+[INFO] CAMERA_THREAD_EXIT role=NEAR
+WORKER_SUMMARY worker_id=0 core_id=0 cpu_id=-1 core_mask_bound=1 tasks=54 pending=0 inference_avg_ms=25.562
+SUMMARY captured=344 submitted=54 processed=54 overwritten=0 fifo_dropped=0 inference_failures=0 preprocess_failures=0 workers_drained=1 capture_runtime_ms=6037.346
+CAMERA_SUMMARY front_captured=171 near_captured=173 front_submitted=29 near_submitted=25 front_processed=29 near_processed=25 front_overwritten=0 near_overwritten=0 front_capture_failures=0 near_capture_failures=0 near_available_at_exit=0 scheduler_front_tasks=29 scheduler_near_tasks=25 scheduler_front_starvation=0 scheduler_near_starvation=0
+SYNC_SUMMARY matched=169 pair_match_rate=0.966 pair_delta_p50_ms=13.241 pair_delta_p95_ms=29.542 pair_delta_p99_ms=31.579 pair_delta_max_ms=32.021 pair_drop_front=2 pair_drop_near=4
+FUSION_SUMMARY candidates=0 emitted=0 fused=0 duplicate_suppressed=0 last_fusion_latency_ms=0.000
+SAFETY_SUMMARY frames=29 invalid_detections=0 event_candidates=0 events_emitted=0 events_suppressed=0 evaluation_failures=0 safety_engine_ms=0.012 final_level=NORMAL scene_generation=29
+NEAR_SAFETY_SUMMARY frames=25 invalid_detections=0 event_candidates=0 events_emitted=0 events_suppressed=0 final_level=NORMAL scene_generation=25
+MEDIA_SUMMARY enabled=0 submitted=0 dropped=0 encoded=0 encoded_bytes=0 encode_failures=0 file_failures=0 stream_failures=0 copy_failures=0 queue_high_watermark=0 encode_fps=0.000 bitrate_bps=0.000
