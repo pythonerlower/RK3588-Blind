@@ -1,6 +1,6 @@
 # Open Source Adoption — RK3588 Blind
 
-> Phase 10 工程收口的最终开源采用说明。所有上游项目仅复用其 API 契约、
+> Phase 12 收口后的最终开源采用说明。所有上游项目仅复用其API契约、
 > 工程原则或模型，本项目不复用任何第三方源码。
 
 ## 1. 总体原则
@@ -31,6 +31,9 @@
 | Phase 4 模型（ReLU） | YOLOv5s（Ultralytics）官方权重 | `yolov5s_relu.rknn` 由 RKNN Toolkit 转换 | GPL-3.0（YOLOv5 主项目） | 推理基线 | 不复制训练脚本；ELF2 直接跑 RKNN 转换后模型 |
 | Phase 6 ASR 模型 | sherpa-onnx SenseVoice INT8 包 | `sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17` | 模型自带 LICENSE（Apache-2.0） | ASR | 不把模型二进制纳入仓库；保留模型 LICENSE |
 | Phase 6 VAD 模型 | Silero VAD | `silero_vad.onnx` | MIT | VAD | 同上 |
+| `src/video/camera_types.*` / UVC adapter | GStreamer `v4l2src/jpegdec/videoconvert/appsink` | ELF2 1.20.1 | LGPL-2.1-or-later | 系统插件 API | Microdia by-id、MJPEG 1280×720、NV12 appsink、失败降级 |
+| `FramePairSynchronizer` | ROS ApproximateTime / livekit window matching 思想 | 调研见 `reference/multi_camera_sync.md` | 思想参考，未复制源码 | 最近时间窗与 DROP/WAIT/MATCH 状态 | C++14 固定容量元数据实现、CLOCK_MONOTONIC、统计分位数 |
+| 双路 Latest / channel role | AlertGateway multi-channel 设计 | `39a08d478231ee4c52680382e534b4590727e783` | MIT | channel_id 与独立状态思想 | Shared RKNN pool、FRONT/NEAR 事件融合；未复制 MQTT/管线源码 |
 
 ## 3. ELF2 适配要点
 
@@ -67,3 +70,12 @@
   RGA 版本、sherpa-onnx 版本、模型版本。
 - 在 `doc/study.md` 与本文件中保留所有“问题 → 调试过程 → 根因”摘要，
   避免在未来的 issue 排查中重复同样的猜测。
+
+## 6. Phase12性能研究参考
+
+- Rockchip RKNPU用户指南：多核适用于大计算量网络，小网络可能因CPU介入的核心切换退化。
+- Rockchip `rknn_api.h` / `rknn_benchmark`：core mask契约与受控benchmark方法。
+- `go-rknnlite` runtime pool：多context利用三核、内存成本和饱和后的收益递减。
+- `rk3588-yolo-demo`：多线程推理池与结果乱序风险。
+
+这些项目只提供机制和实验设计参考；Phase12全部性能数字均在ELF2重新测量，未采用上游数字。

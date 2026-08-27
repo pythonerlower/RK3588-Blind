@@ -6,7 +6,13 @@
 /build-phase7/
 /build-phase9-host/
 /build-phase9/
+/build-phase11-host/
+/build-phase11/
 /reports/
 __pycache__/
 *.pyc
-/logs/
+/logs/*
+!/logs/phase11/
+!/logs/phase11/**
+!/logs/phase12/
+!/logs/phase12/**

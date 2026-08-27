@@ -263,3 +263,66 @@ error，但 P19 扬声器声音仍极小；`pulse` 和 `plughw` 播放普通单�
 
 用户最终确认差分 TTS 清晰可听；60 秒真人交互的视觉、MIC、ASR、路由和 TTS 均正常
 退出，证明该修复不仅对 scenario smoke 生效，也覆盖 Phase9 主程序的共享 AudioService。
+
+# Phase11 单 worker 无积压但 FRONT P95 仍回退
+
+## 问题
+
+双摄 Latest Frame 已经做到零 starvation；NEAR 从 15 FPS 降至 5 FPS 后也不再覆盖任务，
+但 FRONT E2E P95 仍由 60.739 ms 升至 81.265 ms，超过 15% 门。
+
+## 调试过程
+
+先区分吞吐与尾延迟：检查每路 submitted/processed/overwritten 和 worker pending，确认不是
+FIFO 积压。逐帧观察 queue_wait，发现 NEAR 占用单 worker 的约 25 ms 时，随后 FRONT 必须
+等待。保持摄像头、模型和 cadence 不变，只把现有共享池从 1 worker 改为 2 worker；两路
+零覆盖、零 starvation，两个 context 各处理 80 项，FRONT P95 变为 62.048 ms。
+
+## 原因
+
+根因是单服务台串行调度的阻塞尾延迟，不是队列容量或公平性错误。Latest Frame 能限制
+陈旧数据和内存水位，但不能消除正在执行任务的不可抢占时间。该轮先采用共享 2-context
+pool + FRONT 30 / NEAR 5，将 FRONT P95 回退收敛到 2.464%；后续 Phase11 三核实验又
+将最终配置更新为 3-context + 双路30 FPS，并保持 FRONT P95 回退仅 1.825%。
+
+# Phase11 一键启动使用 exec 导致 EXIT 恢复契约失效
+
+## 问题
+
+`scripts/start.sh` 声明通过 `trap restore_profile EXIT` 恢复 stock，但末尾用 `exec` 启动
+主程序；shell 被替换后，原 shell 的 EXIT trap 不再承担正常退出恢复。
+
+## 调试过程
+
+先在无 sudo 时间戳的 SSH 中验证失败路径，`sudo -n` 在写 sysfs 前拒绝且没有残留 state。
+随后删除 `exec`，在同一 PTY 先 `sudo -v` 再运行 3 秒完整入口。主程序双摄、MIC、NPU
+正常退出，脚本随后输出 stock 完整恢复与回读确认，state 文件清除。
+
+## 原因
+
+根因是把“进程替换”误当成普通子进程启动，破坏了 shell 的资源清理所有权。凡依赖
+trap 回滚 sysfs、挂载或临时状态的脚本，不能在清理点之前 `exec`；外层 shell 必须保留
+到子进程退出并传播其退出码。
+
+# Phase11 TTS 数字链路正常但 P19 扬声器接口接触不良
+
+## 问题
+
+ASR 能识别命令且 TTS 消息 `accepted=1`，但扬声器完全无声，容易误判为 eSpeak、Pulse
+或差分声道映射回归。
+
+## 调试过程
+
+1. 停止诊断程序取得最终统计：11 次合成、播放错误 0、首音频约 5.5 ms。
+2. 检查 Pulse：NAU8822 为默认 RUNNING sink，未静音、音量 100%，sink-input 为
+   2 声道 22050 Hz；Speaker/PCM mixer 均为 100%。
+3. 固定 TTS 同时从 Pulse monitor 回录：两声道峰值约 0 dBFS、RMS -25.44 dBFS。
+4. 对回录做声道分析：L+R RMS 约 -140 dBFS，L-R RMS -25.44 dBFS，证明
+   `L=S, R=-S` 差分映射完整通过 Pulse。
+5. 用户实测轻压 P19 扬声器接口即可恢复声音，`speaker-test` 与回录文件均可用于复现。
+
+## 原因
+
+根因是扬声器接口机械接触不良，不是程序、Pulse、NAU8822 mixer 或差分 PCM 算法。
+嵌入式音频验收除数字指标外必须加入连接器轻触/应力检查；当 Pulse monitor 已证明幅值和
+相位正确时，不应继续用软件增益或随机改声道掩盖物理接触故障。

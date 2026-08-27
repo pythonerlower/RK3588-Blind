@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16 FATAL_ERROR)
-project(rk3588_blind_phase8 VERSION 8.0.0 LANGUAGES CXX)
+project(rk3588_blind_phase12 VERSION 12.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,6 +26,7 @@ add_library(phase7_safety_core STATIC
     src/safety/scene_state.cpp
     src/safety/safety_event_engine.cpp
     src/safety/command_router.cpp
+    src/safety/multi_camera_event_fusion.cpp
 )
 target_include_directories(phase7_safety_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_options(phase7_safety_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
@@ -91,6 +92,18 @@ target_compile_options(phase5_cpu_affinity PRIVATE -Wall -Wextra -Wpedantic -Wer
 add_library(phase3_worker_scheduler STATIC src/runtime/worker_scheduler.cpp)
 target_include_directories(phase3_worker_scheduler PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_options(phase3_worker_scheduler PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+add_library(phase11_multi_camera_core STATIC
+    src/video/camera_types.cpp
+    src/video/frame_pair_synchronizer.cpp
+    src/runtime/camera_scheduler.cpp
+)
+target_include_directories(phase11_multi_camera_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_options(phase11_multi_camera_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
+# Safety 事件携带 CameraRole，显式建立链接依赖，避免静态库链接顺序隐式成立。
+target_link_libraries(phase7_safety_core PUBLIC phase11_multi_camera_core)
+# NPU 线程池的 Latest Frame 公平选择复用同一调度核心。
+target_link_libraries(phase3_worker_scheduler PUBLIC phase11_multi_camera_core)
 
 add_library(phase2_io_mode STATIC src/runtime/io_mode.cpp)
 set_target_properties(phase2_io_mode PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -324,6 +337,32 @@ if(BUILD_RUNTIME)
             BUILD_RPATH ${SHERPA_ONNX_ROOT}/lib
             INSTALL_RPATH ${SHERPA_ONNX_ROOT}/lib
         )
+
+        # Phase11 在 Phase9 最终基线上只增加双摄编排；旧目标继续作为单摄回退基线。
+        add_executable(yolov5_phase11
+            src/main_thread_camera.cpp
+            src/yolov5threadpool.cpp
+        )
+        target_compile_definitions(yolov5_phase11 PRIVATE
+            RK3588_BLIND_PHASE6_AUDIO=1 RK3588_BLIND_PHASE7_SAFETY=1
+            RK3588_BLIND_PHASE8_MEDIA=1 RK3588_BLIND_PHASE9_FINAL=1
+            RK3588_BLIND_PHASE11_MULTI_CAMERA=1)
+        target_include_directories(yolov5_phase11 PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src
+            ${REFERENCE_DIR}/src
+            ${RKNN_INCLUDE_DIR}
+            ${OpenCV_INCLUDE_DIRS}
+        )
+        target_link_libraries(yolov5_phase11 PRIVATE
+            phase1_preprocess phase2_io_mode phase3_worker_scheduler phase5_cpu_affinity
+            phase6_audio_runtime phase7_safety_core phase8_media_runtime phase9_runtime_config
+            phase11_multi_camera_core model_engine nn_process Threads::Threads ${OpenCV_LIBS}
+        )
+        target_compile_options(yolov5_phase11 PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        set_target_properties(yolov5_phase11 PROPERTIES
+            BUILD_RPATH ${SHERPA_ONNX_ROOT}/lib
+            INSTALL_RPATH ${SHERPA_ONNX_ROOT}/lib
+        )
     endif()
 
     # 独立 RGA smoke 不初始化摄像头/RKNN，先隔离验证旧 BSP 的 IM2D 路径。
@@ -429,4 +468,13 @@ if(BUILD_TESTING)
     add_test(NAME phase9_unit_tests COMMAND phase9_unit_tests)
     add_test(NAME phase9_summary_tests
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_summarize_phase9.py)
+
+    add_executable(phase11_unit_tests tests/phase11_unit_tests.cpp)
+    target_include_directories(phase11_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(phase11_unit_tests PRIVATE
+        phase11_multi_camera_core phase7_safety_core phase6_audio_core Threads::Threads)
+    target_compile_options(phase11_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME phase11_unit_tests COMMAND phase11_unit_tests)
+    add_test(NAME phase11_summary_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_summarize_phase11.py)
 endif()

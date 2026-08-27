@@ -1,6 +1,8 @@
 # Architecture — RK3588 Blind Multimodal System
 
-> Phase 10 工程收口的最终架构说明。所有结论必须对应到 `logs/phaseN/` 的实测证据。
+> Phase 12 收口后的最终架构说明。所有结论必须对应到 `logs/phaseN/` 的实测证据。
+>
+> **Phase 12 已完成，FPS×NPU核心矩阵已验证，空目录和冗余文件已清理。**
 
 ## 1. 设计目标
 
@@ -45,13 +47,11 @@
 ## 3. 数据流
 
 ```text
-OV13855 /dev/video11 (NV12)
-   │   cap.read() 取最近帧（覆盖式 mailbox，Latest Frame）
-   v
-video::latest_frame::push_latest() → wake_one
-   │
-   v
-worker (最短 pending 优先；FIFO / Latest 策略由 runtime::worker_scheduler 选择)
+OV13855 / FRONT ─→ CaptureThread ─→ LatestTask[FRONT] ─┐
+                                                       ├→ CameraAwareScheduler
+USB UVC / NEAR ─→ CaptureThread ─→ LatestTask[NEAR] ──┘      │
+                                                             v
+                                            worker0/1/2 → NPU Core0/1/2
    │
    ├─ video::letterbox (硬件无关的 letterbox + bbox 逆映射)
    ├─ video::rga_preprocess (NV12 → RGB 写入 RKNN 输入 buffer；RGA 路径不经 CPU)
@@ -60,7 +60,7 @@ worker (最短 pending 优先；FIFO / Latest 策略由 runtime::worker_schedule
    └─ safety::safety_event_engine (ROI + 风险状态机 + persistence/hysteresis/cooldown)
             │
             ├─ audio::priority_audio_queue (P0 DANGER 抢占 P1；重复去重)
-            │      └─ audio::persistent_alas_playback (差分立体声，P19 兼容)
+            │      └─ audio::persistent_alsa_playback (差分立体声，P19 兼容)
             └─ media::media_service (固定容量队列；过载允许丢帧；不反压 AI)
                   ├─ media::file_sink   (本地裸 H.264，写盘 /tmp/*.h264)
                   └─ media::stream_sink (RTP/UDP → 192.168.137.100:5004)
@@ -84,6 +84,8 @@ worker (最短 pending 优先；FIFO / Latest 策略由 runtime::worker_schedule
 | phase9_runtime_config | src/runtime/phase9_config.h | src/runtime/phase9_config.cpp | static | `--safety-roi/--key-classes/--mic-gain/--tts-volume` 解析契约 |
 | model_engine | src/yolov5model.h | src/yolov5model.cpp + reference/threadcamera_end/src/postprocess.cpp | shared | RKNN 多 context、zero-copy、postprocess |
 | yolov5_phase9 | src/main_thread_camera.cpp |  | executable | CLI、编排、退出排空 |
+| phase11_multi_camera_core | src/video/camera_types.* 等 | camera/sync/scheduler | static | 双摄元数据、窗口配对与公平选择 |
+| yolov5_phase11 | src/main_thread_camera.cpp |  | executable | 双采集、分路状态、事件融合与降级编排 |
 
 ## 5. 关键状态机
 
@@ -119,6 +121,26 @@ NORMAL
 | `RK3588_BLIND_PHASE7_SAFETY` | 启用 SceneState + SafetyEventEngine | Phase 7 库 |
 | `RK3588_BLIND_PHASE8_MEDIA` | 启用 MPP H.264 + FileSink + StreamSink | MPP + GStreamer |
 | `RK3588_BLIND_PHASE9_FINAL` | 启用 Phase 9 集成入口（同一进程同时打开以上子模块） | CMake 组合宏 |
+| `RK3588_BLIND_PHASE11_MULTI_CAMERA` | 启用 NEAR UVC、双路 Latest、软同步和事件融合 | Phase11 core |
+
+### 5.3 Phase 11 双摄时序
+
+两路 CaptureThread 从不互等。`FramePairSynchronizer` 只复制元数据并使用固定容量 4；
+SafetyEvent 不等待 MATCH。共享 NPU pool 含三个context，每路只有一个可覆盖槽；最终cadence
+为 FRONT 30 / NEAR 30，三个 worker 分别绑定 NPU Core0/1/2。详见
+`docs/multi_camera_phase11.md`。
+
+### 5.4 Phase 12 NPU核心选择
+
+每个worker独占一个RKNN context和Core mask。Phase12证明核心数由到达率和瞬时并发决定：
+
+```text
+低负载/单路 → 1 worker
+双路突发但未高负载 → 2 workers
+双路接近30+30 FPS且关注P95 → 3 workers
+```
+
+增加context不会缩短单帧26–28 ms推理，只提高帧间并行；超过所需并行度后只增加RSS。
 
 ## 6. 资源分配
 
@@ -145,7 +167,7 @@ NORMAL
   `/run/rk3588_blind/perf_profile.state`。
 - `scripts/start.sh` 通过 `trap restore_profile EXIT INT TERM` 无条件恢复。
 - `tools/bench.sh --phase 9` 在跑完任意子用例后恢复 stock，再继续下一用例。
-- `phase9_unit_tests.cpp` 与 `phase9_runtime_config.cpp` 不访问硬件，可宿主机执行。
+- Phase 1–12纯逻辑/汇总测试不访问硬件；真实采集与NPU矩阵必须在ELF2验证。
 
 ## 9. 与上游参考工程的关系
 

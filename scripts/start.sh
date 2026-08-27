@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# 最终启动入口（Phase 10）。
+# 最终启动入口（Phase 12验证配置）。
 #
 # 职责：
 #   1. 检查摄像头 / 音频 / RKNN / MPP 依赖；
 #   2. 应用 Phase 5 已验证的 balanced sysfs profile；
-#   3. 启动 yolov5_phase9；
+#   3. 启动 yolov5_phase11，共享 3-worker NPU pool；
 #   4. 在退出（无论成功或失败）时无条件恢复 stock 快照。
 #
 # 该脚本不复制任何 per-phase 测试编排；测试场景继续走 tools/bench.sh。
@@ -33,7 +33,7 @@ check_binary "/usr/bin/amixer"
 check_binary "/usr/bin/espeak-ng"
 check_binary "/usr/bin/ffmpeg"
 
-RUNTIME_BINARY="${REPO_ROOT}/build-phase9/yolov5_phase9"
+RUNTIME_BINARY="${REPO_ROOT}/build-phase11/yolov5_phase11"
 check_binary "${RUNTIME_BINARY}"
 
 YOLOV5_MODEL="/home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn"
@@ -41,10 +41,20 @@ YOLOV5_MODEL="/home/elf/threadcamera_end/weight/rk3588/yolov5s.rknn"
 
 CAMERA_NODE="/dev/video11"
 [[ -e "${CAMERA_NODE}" ]] || { echo "[ERROR] 摄像头不可用: ${CAMERA_NODE}" >&2; exit 1; }
+NEAR_CAMERA_NODE="/dev/v4l/by-id/usb-DL-210722_Integrated_Camera-video-index0"
+if [[ ! -e "${NEAR_CAMERA_NODE}" ]]; then
+    echo "[WARN] NEAR 摄像头不可用，将由程序自动退化为 FRONT 单摄: ${NEAR_CAMERA_NODE}" >&2
+fi
 
 DEPS_ROOT="/home/elf/rk3588_blind_deps/phase6"
 SHERPA_ROOT="${DEPS_ROOT}/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu"
-[[ -r "${DEPS_ROOT}/silero_vad.onnx" ]] || { echo "[ERROR] 缺少 Silero VAD 模型: ${DEPS_ROOT}/silero_vad.onnx" >&2; exit 1; }
+VAD_MODEL="${DEPS_ROOT}/silero_vad.onnx"
+ASR_DIR="${DEPS_ROOT}/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
+ASR_MODEL="${ASR_DIR}/model.int8.onnx"
+ASR_TOKENS="${ASR_DIR}/tokens.txt"
+[[ -r "${VAD_MODEL}" ]] || { echo "[ERROR] 缺少 Silero VAD 模型: ${VAD_MODEL}" >&2; exit 1; }
+[[ -r "${ASR_MODEL}" ]] || { echo "[ERROR] 缺少 SenseVoice 模型: ${ASR_MODEL}" >&2; exit 1; }
+[[ -r "${ASR_TOKENS}" ]] || { echo "[ERROR] 缺少 SenseVoice tokens: ${ASR_TOKENS}" >&2; exit 1; }
 [[ -r "${SHERPA_ROOT}/lib/libsherpa-onnx-c-api.so" ]] || { echo "[ERROR] 缺少 sherpa-onnx runtime: ${SHERPA_ROOT}" >&2; exit 1; }
 
 MIC_GAIN_KEEP=1
@@ -83,17 +93,23 @@ DURATION="${DURATION:-15}"
 
 # 中文说明：headless 模式确保 benchmark 路径不被 GUI 污染；duration 默认 15 s。
 set -x
-exec "${RUNTIME_BINARY}" \
-    "${YOLOV5_MODEL}" 1 \
+"${RUNTIME_BINARY}" \
+    "${YOLOV5_MODEL}" 3 \
     --preprocess rga \
     --queue latest \
     --io zero-copy \
     --worker-cpus "${PERFORMANCE_CPUS}" \
     --headless --no-video-output \
     --camera "${CAMERA_NODE}" \
+    --near-camera "${NEAR_CAMERA_NODE}" \
+    --infer-fps-front 30 --infer-fps-near 30 \
+    --pair-window-ms 33 --pair-queue-size 4 \
+    --event-fusion-window-ms 150 \
     --duration "${DURATION}" \
     --audio --audio-capture --audio-input "${AUDIO_INPUT}" \
     --audio-output "${AUDIO_OUTPUT}" \
+    --vad-model "${VAD_MODEL}" --asr-model "${ASR_MODEL}" \
+    --asr-tokens "${ASR_TOKENS}" --asr-threads 2 \
     --mic-gain "${MIC_GAIN_MODE}" \
     --tts-backend espeak --tts-voice cmn --tts-volume "${TTS_VOLUME}" \
     --safety-roi "0.25,0.45,0.75" \

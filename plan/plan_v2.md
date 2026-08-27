@@ -1958,9 +1958,9 @@
 > Phase 1  RGA + Latest Frame                  已完成
 > Phase 2  DMA / Zero-Copy                    已完成
 > Phase 3  NPU worker / multi-context         已完成
-> Phase 4  Operator Profile + SiLU/ReLU       已完成
-> Phase 5  CPU/NPU/DDR/CPUIdle 系统调优       已完成
-> Phase 6  Audio I/O + VAD + SenseVoice ASR   已完成
+> Phase 4  Operator Profile + SiLU/ReLU
+> Phase 5  CPU/NPU/DDR/CPUIdle 系统调优
+> Phase 6  Audio I/O + VAD + SenseVoice ASR
 > Phase 7  SafetyEvent + SceneState + 多模态协同
 > Phase 8  MPP H.264 Record + PC Stream
 > Phase 9  Final Integration
@@ -1990,3 +1990,953 @@
 >                 ↓
 >              Phase 10
 > ```
+>
+> ---
+>
+> # Phase 11：双路异构摄像头协同感知 + 事件级软同步
+>
+> > **前置状态**：Phase 1~10 及本文件此前全部计划内容均已开发完成。Phase 11 以当前最终版本作为不可回退的功能基线，只做“双路摄像头扩展”；前面各 Phase 的架构、模型、性能配置、ASR/TTS、SafetyEvent、MPP、启动脚本和文档体系不重新设计。
+> >
+> > **新增硬件**：在现有 OV13855 前向摄像头之外加入已经在 ELF2 实机验证可用的 Microdia USB UVC 摄像头。USB 摄像头使用稳定 `by-id` 路径：
+> >
+> > ```text
+> > /dev/v4l/by-id/usb-DL-210722_Integrated_Camera-video-index0
+> > ```
+> >
+> > 已验证输入能力为 MJPEG，当前稳定测试配置为 `1280×720 @ 30 FPS`。Phase 11 不再尝试已验证失败的 ffmpeg / mpv / v4l2-ctl 采集路径，优先复用已经跑通的 GStreamer UVC 链路。
+>
+> ## 目标
+>
+> 在**不把项目重写成双目视觉、不新增训练任务、不破坏 Phase 1~10 主链路**的前提下，将当前单摄像头系统扩展为：
+>
+> ```text
+> OV13855 / FRONT
+> → 前向远景、道路语义风险
+>
+> USB UVC / NEAR
+> → 近场、脚下前方视野补充
+>
+> 两路独立采集
+> → 统一时基
+> → Shared NPU Worker Pool
+> → Per-Channel SceneState
+> → Multi-Camera Event Fusion
+> → SafetyEventEngine
+> → Priority TTS / ASR Query
+> ```
+>
+> 项目故事统一定义为：
+>
+> > **面向盲人道路安全的异构双摄像头远近视场协同感知。** 单摄像头固定视场存在近场盲区，因此使用 OV13855 负责前向远景语义感知，USB UVC 负责近场视野补充；针对 MIPI Sensor 与 USB UVC 在时钟、启动相位和采集链路上的天然不同步，系统使用统一单调时钟、帧时间窗统计和事件时间窗完成软件时序管理，并在事件层而不是像素层完成融合。
+>
+> **明确不做：**
+>
+> ```text
+> × 不把两路摄像头包装成 Stereo Camera
+> × 不做视差 / 双目深度 / 三角测距
+> × 不做像素级特征融合 / BEV / Cross-Attention
+> × 不做跨摄像头 ReID / 复杂目标关联
+> × 不新增 YOLO 训练、台阶/坑洞专用模型
+> × 不要求 USB UVC 支持外部 Trigger
+> × 不修改 BSP 做硬件 FSYNC
+> ```
+>
+> 原因：当前 USB UVC 摄像头通常没有外部 Trigger 输入，而且盲人避障的最终融合单位是“安全事件”，不是严格同曝光时刻的像素对。Phase 11 的完成目标为 **L2 事件级软同步**；`FramePairSynchronizer` 用来测量和诊断帧级时间差，不作为 SafetyEventEngine 的强依赖。
+>
+> ## 11.1 设计原则
+>
+> 1. **现有主链路优先**：Phase 1~10 已完成的 RGA、Zero-Copy、NPU worker、SceneState、SafetyEvent、ASR/TTS、MPP 等均继续复用。
+> 2. **Freshness First**：双摄加入后不追求“每路 30 FPS 全部推理”，继续坚持 Latest Frame；NPU 跟不上时丢旧帧，不堆 FIFO。
+> 3. **Shared NPU Pool**：两路摄像头共享现有 RKNN worker pool，不为每个摄像头再复制一套 NPU context / thread pool。
+> 4. **Per-Channel State**：检测结果先按摄像头角色形成独立 SceneState，再进入事件融合；不在检测框层强行把两个不同视角的目标配成同一个对象。
+> 5. **软同步分两层**：
+>
+> ```text
+> Frame Sync / 诊断层
+> → CLOCK_MONOTONIC + 33 ms nearest-frame window
+>
+> Event Fusion / 业务层
+> → 100~200 ms event window，默认从 150 ms 开始实测
+> ```
+>
+> 6. **可降级**：USB 摄像头不可用时，系统必须退化为现有 FRONT 单摄模式，不能让安全主链路启动失败。
+>
+> ## 11.2 Phase 11 最终架构
+>
+> ```text
+>                        RK3588 / ELF2
+>                              │
+>              ┌───────────────┴────────────────┐
+>              │                                │
+>     OV13855 / FRONT                    USB UVC / NEAR
+>      /dev/video11                      stable by-id path
+>              │                                │
+>        V4L2 / RKISP                  GStreamer / UVC MJPEG
+>              │                                │
+>       CaptureThread 0                  CaptureThread 1
+>              │                                │
+>       host_pts_ns /                    host_pts_ns /
+>       driver_pts_ns                    driver_pts_ns
+>              │                                │
+>       LatestFrame[0]                   LatestFrame[1]
+>              └───────────────┬────────────────┘
+>                              │
+>                    Camera-Aware Scheduler
+>                    / freshness + fairness
+>                              │
+>                       Existing RGA Path
+>                              │
+>                    Existing RKNN Zero-Copy
+>                              │
+>                   Shared NPU Worker Pool
+>                              │
+>                    DetectionPacket
+>                 camera_id / role / pts
+>              ┌───────────────┴────────────────┐
+>              │                                │
+>     SceneState[FRONT]                SceneState[NEAR]
+>              └───────────────┬────────────────┘
+>                              │
+>                 MultiCameraEventFusion
+>                              │
+>                    SafetyEventEngine
+>                       ├──────────────→ Priority TTS
+>                       │
+>                       └← CommandRouter ← ASR
+> ```
+>
+> 另保留一条**非阻塞诊断旁路**：
+>
+> ```text
+> LatestFrame[FRONT] ─┐
+>                     ├→ FramePairSynchronizer
+> LatestFrame[NEAR] ──┘      window ≈ 33 ms
+>                              ↓
+>                    pair_delta / match / drop stats
+> ```
+>
+> `FramePairSynchronizer` 的输出主要用于：
+>
+> - 证明两路采集链路存在时间差；
+> - 量化软同步后的 `pair_delta_ms`；
+> - Debug 双画面时显示当前匹配质量；
+> - 为后续真正需要帧级融合的功能保留接口。
+>
+> **SafetyEventEngine 不等待 Pair 才工作。** 任一路检测到高优先级风险，都可以立即产生事件。
+>
+> ## 11.3 双路采集与 Camera Abstraction
+>
+> ### 11.3.1 CameraConfig
+>
+> 将摄像头从“单个硬编码设备”提升为最小配置结构：
+>
+> ```text
+> camera_id
+> role            # FRONT / NEAR
+> name
+> device
+> backend         # v4l2 / gstreamer
+> width
+> height
+> fps
+> pixel_format
+> enabled
+> ```
+>
+> 默认配置：
+>
+> ```text
+> FRONT
+>   device  = /dev/video11
+>   role    = FRONT
+>   backend = existing V4L2 path
+>
+> NEAR
+>   device  = /dev/v4l/by-id/usb-DL-210722_Integrated_Camera-video-index0
+>   role    = NEAR
+>   backend = GStreamer UVC path
+>   input   = MJPEG 1280x720@30
+> ```
+>
+> USB 摄像头程序内**不使用 `/dev/video21` 作为最终配置**，避免重启或换 USB 口后编号变化。
+>
+> ### 11.3.2 USB UVC 接入
+>
+> 以已经实机跑通的链路为基础：
+>
+> ```text
+> v4l2src
+> → image/jpeg 1280x720@30
+> → jpegdec
+> → videoconvert
+> → raw frame
+> → appsink / program capture adapter
+> ```
+>
+> C++ 内优先使用：
+>
+> ```text
+> GStreamer appsink
+> or
+> OpenCV VideoCapture + GStreamer backend
+> ```
+>
+> 哪一种能在当前 ELF2 环境稳定得到 raw frame 就使用哪一种，不再为“统一接口形式”重写一套 UVC 驱动。
+>
+> `appsink` 输出格式以实机稳定协商结果为准，优先让后续 RGA adapter 接受 NV12 / BGR / RGB 中已有支持的格式；不为了 USB 路径重新引入大规模 CPU 图像处理。
+>
+> ### 11.3.3 双 CaptureThread
+>
+> 两路各自拥有独立采集线程和 Latest Frame：
+>
+> ```text
+> CaptureThread(FRONT) → LatestFrame[FRONT]
+> CaptureThread(NEAR)  → LatestFrame[NEAR]
+> ```
+>
+> 禁止：
+>
+> ```text
+> Camera A DQBUF
+> → 等 Camera B
+> → 两路同时提交
+> ```
+>
+> 因为这会让较慢的一路反压另一条安全链路。
+>
+> ## 11.4 FramePacket 与统一时间基
+>
+> 在现有 `FramePacket` / frame metadata 上补充最小字段：
+>
+> ```cpp
+> camera_id
+> camera_role
+> frame_id
+>
+> host_pts_ns
+> driver_pts_ns
+>
+> capture_done_ns
+> inference_start_ns
+> result_ns
+> ```
+>
+> 统一跨路软件时基：
+>
+> ```cpp
+> clock_gettime(CLOCK_MONOTONIC, ...)
+> ```
+>
+> 在每路成功取得一帧后立即记录：
+>
+> ```text
+> host_pts_ns
+> ```
+>
+> `v4l2_buffer.timestamp` / driver timestamp 继续保留为：
+>
+> ```text
+> driver_pts_ns
+> ```
+>
+> 但它只用于诊断，**不把 driver timestamp 直接解释成两颗 Sensor 的真实曝光开始时间**。
+>
+> 必须在代码和文档中明确：
+>
+> ```text
+> frame_id 相同       ≠ 同一曝光时刻
+> DQBUF 到达时间相近 ≠ 同一曝光时刻
+> host soft timestamp = 软件事件对齐依据
+> hardware trigger    = 真正曝光同步方案，但本项目当前不需要
+> ```
+>
+> ## 11.5 FramePairSynchronizer：帧级软同步诊断
+>
+> 复用 `multi_camera_sync.md` 中已经调研的 ApproximateTime / 时间窗口思想，实现轻量：
+>
+> ```text
+> FramePairSynchronizer
+> queue_size = 4
+> pair_window_ms = 33
+> ```
+>
+> 核心规则：
+>
+> ```text
+> 对一侧候选帧 S
+> 在另一侧短 deque 中寻找
+>     argmin |S.host_pts - F.host_pts|
+>
+> 若 |Δt| <= pair_window
+> → MATCH
+>
+> 已确认过旧、未来不可能再匹配
+> → DROP
+>
+> 尚可能等到候选
+> → WAIT
+> ```
+>
+> 记录：
+>
+> ```text
+> matched
+> drop_front
+> drop_near
+> pair_match_rate
+> pair_delta_ms P50/P95/P99
+> max_pair_delta_ms
+> ```
+>
+> **重要：**
+>
+> - `pair_window_ms=33` 是第一版参数，不假设它一定最优；
+> - 可用 16 / 33 / 50 ms 做非常短的 A/B；
+> - Pair 失败不阻塞 Detection / SafetyEvent；
+> - 不为了提高 match rate 无限扩大窗口。
+>
+> ## 11.6 Shared NPU Worker Pool 与双路调度
+>
+> 当前 NPU worker / multi-context 已在 Phase 3 完成，Phase 11 只做 Camera-aware 扩展。
+>
+> 推理任务增加：
+>
+> ```text
+> camera_id
+> camera_role
+> frame_id
+> host_pts_ns
+> ```
+>
+> 主路径：
+>
+> ```text
+> LatestFrame[FRONT] ─┐
+>                     ├→ Shared Scheduler → Existing NPU Workers
+> LatestFrame[NEAR]  ─┘
+> ```
+>
+> 第一版调度策略保持简单：
+>
+> ```text
+> ready-camera round-robin
+> + latest-frame only
+> + idle/shortest-worker-queue first（已有能力则直接复用）
+> ```
+>
+> 要求：
+>
+> - 不复制两套 NPU thread pool；
+> - 不把同一帧重复提交给 3 个 worker；
+> - FRONT / NEAR 都不能长期 starvation；
+> - 推理速度不足时降低“被处理帧率”，而不是让队列积压；
+> - 每路分别统计 `processed_fps / Frame Age / overwritten`。
+>
+> 如果双路输入总吞吐高于 NPU 可持续吞吐，则通过配置限制每路 inference cadence，例如：
+>
+> ```text
+> infer_fps_front
+> infer_fps_near
+> ```
+>
+> 参数由 Phase 11 benchmark 决定，不预设“两路都必须 30 FPS”。
+>
+> ## 11.7 Per-Channel SceneState
+>
+> 当前单路：
+>
+> ```text
+> Detection → SceneState
+> ```
+>
+> 扩展为：
+>
+> ```text
+> DetectionPacket(camera_role=FRONT)
+> → SceneState[FRONT]
+>
+> DetectionPacket(camera_role=NEAR)
+> → SceneState[NEAR]
+> ```
+>
+> 两路职责：
+>
+> ### FRONT / OV13855
+>
+> 继续负责现有道路主语义：
+>
+> ```text
+> person
+> bicycle
+> motorcycle
+> car
+> bus
+> truck
+> traffic light
+> 以及当前 SafetyEventEngine 已支持的其他类别
+> ```
+>
+> 交通灯颜色等现有逻辑默认只作用在 FRONT。
+>
+> ### NEAR / USB UVC
+>
+> 负责补充身体前方近场视野。
+>
+> 第一版仍使用当前检测模型已有类别，重点判断：
+>
+> ```text
+> 近场 ROI 内是否存在可检测障碍
+> 目标是否进入底部 / 中央危险区域
+> 是否需要升级事件优先级
+> ```
+>
+> 不声明当前模型能够识别它没有训练过的：
+>
+> ```text
+> 台阶
+> 坑洞
+> 路沿
+> 可行走区域
+> ```
+>
+> 这些只放后续 Backlog。
+>
+> ### 每路 CameraParams
+>
+> 当前若仍存在单目尺寸估距 / 焦距参数，必须从全局单份参数改成：
+>
+> ```text
+> CameraParams[FRONT]
+> CameraParams[NEAR]
+> ```
+>
+> USB 摄像头没有完成独立标定时：
+>
+> ```text
+> 可以播报“近处有障碍”
+> 不播报未经标定的精确米数
+> ```
+>
+> 避免直接复用 OV13855 焦距参数造成错误距离。
+>
+> ## 11.8 MultiCameraEventFusion：事件级融合
+>
+> **这是 Phase 11 真正的业务融合点。**
+>
+> 输入：
+>
+> ```text
+> SafetyCandidate from FRONT
+> SafetyCandidate from NEAR
+> ```
+>
+> 每个候选至少带：
+>
+> ```text
+> camera_role
+> event_type
+> class
+> risk_level
+> timestamp_ns
+> confidence
+> optional distance / ROI risk
+> ```
+>
+> 第一版事件融合窗口：
+>
+> ```text
+> event_fusion_window_ms = 150
+> ```
+>
+> 允许在：
+>
+> ```text
+> 100 / 150 / 200 ms
+> ```
+>
+> 中用短场景选一个稳定值。
+>
+> 最小融合规则：
+>
+> | FRONT | NEAR | 输出 |
+> |---|---|---|
+> | 有风险 | 无风险 | 沿用 FRONT 事件，例如“前方有车辆” |
+> | 无风险 | 有风险 | 生成 NEAR 事件，例如“近处有障碍” |
+> | 有风险 | 有风险 | 合并为一个更高优先级事件，例如“前方和近处均有障碍，请注意” |
+> | 两路短时间重复同类提示 | - | cooldown / event_id 去重，避免连续重复 TTS |
+>
+> **不要求**判断两个摄像头检测到的 `person/car` 是否为物理世界中的同一个实例。
+>
+> 事件优先级继续复用 Phase 7 已完成的 Priority TTS / SafetyEvent 机制，不再新建一套播报服务。
+>
+> ## 11.9 ASR / TTS 双视角交互
+>
+> 在现有 CommandRouter 上只增加少量明确指令，不做自由对话：
+>
+> ```text
+> “前面有什么”
+> → SceneState[FRONT].latest_summary()
+>
+> “脚下有什么” / “近处有什么”
+> → SceneState[NEAR].latest_summary()
+>
+> “周围安全吗”
+> → MultiCameraEventFusion.latest_summary()
+>
+> “有没有车”
+> → 优先查询 FRONT road state
+> ```
+>
+> 自动危险播报仍然高于普通问询回答。
+>
+> TTS 文案必须体现视角角色：
+>
+> ```text
+> FRONT → “前方……”
+> NEAR  → “近处……” / “脚下前方……”
+> FUSED → “前方和近处……”
+> ```
+>
+> 不让用户误以为系统完成了双目精确三维定位。
+>
+> ## 11.10 Demo / Debug 可视化
+>
+> 为了让双摄效果能够直接观察，增加一个**仅 Debug 模式启用**的双画面视图：
+>
+> ```text
+> ┌────────────────────┬────────────────────┐
+> │ FRONT / OV13855    │ NEAR / USB UVC     │
+> │ bbox / role        │ bbox / role        │
+> │ FPS / Frame Age    │ FPS / Frame Age    │
+> └────────────────────┴────────────────────┘
+>
+> sync:
+> pair_delta = xx ms
+> pair_state = MATCH / WAIT / DROP
+> ```
+>
+> 提供：
+>
+> ```text
+> --dual-display
+> --headless
+> ```
+>
+> Benchmark 默认 `--headless`，避免 VNC / `imshow` 影响性能结果。
+>
+> Debug 画面只用于：
+>
+> - 展示远景 + 近景视场互补；
+> - 观察两路检测；
+> - 观察 pair delta；
+> - 录制演示素材。
+>
+> 不允许 Debug composite 成为 AI 主链路的前置步骤。
+>
+> ## 11.11 配置化
+>
+> 在现有 `config/default.yaml` 或当前配置系统增加最小字段：
+>
+> ```yaml
+> cameras:
+>   - id: 0
+>     role: front
+>     device: /dev/video11
+>     enabled: true
+>   - id: 1
+>     role: near
+>     device: /dev/v4l/by-id/usb-DL-210722_Integrated_Camera-video-index0
+>     enabled: true
+>
+> multi_camera:
+>   pair_window_ms: 33
+>   pair_queue_size: 4
+>   event_fusion_window_ms: 150
+>   dual_display: false
+> ```
+>
+> 如果 benchmark 需要限制每路推理速率，再补：
+>
+> ```text
+> infer_fps_front
+> infer_fps_near
+> ```
+>
+> 单摄兼容模式必须继续存在：
+>
+> ```text
+> cameras[NEAR].enabled = false
+> ```
+>
+> 即可恢复 Phase 10 的现有最终主链路。
+>
+> ## 11.12 日志与可观测性
+>
+> Phase 11 不重新造一套大型监控框架，继续复用现有 benchmark / reports 体系。
+>
+> 新增字段至少包括：
+>
+> ```text
+> camera_id
+> camera_role
+> frame_id
+> host_pts_ns
+> driver_pts_ns
+> capture_latency
+> preprocess_latency
+> inference_latency
+> result_latency
+> frame_age
+> overwritten
+> ```
+>
+> 同步日志：
+>
+> ```text
+> pair_front_frame
+> pair_near_frame
+> pair_delta_ms
+> pair_state
+> ```
+>
+> 事件日志：
+>
+> ```text
+> event_id
+> source_camera
+> event_type
+> risk_level
+> event_timestamp
+> fused / non_fused
+> tts_timestamp
+> ```
+>
+> 输出：
+>
+> ```text
+> reports/
+> ├── phase11_summary.txt
+> ├── phase11_metrics.csv
+> ├── phase11_raw.log
+> ├── phase11_sync.csv
+> └── phase11_events.log
+> ```
+>
+> ## 11.13 Phase 11 开发顺序
+>
+> Phase 11 虽然包含多个领域，但**不拆成 Phase 12/13**。内部按下面顺序一次做完：
+>
+> ```text
+> 1. 冻结 Phase 10 final baseline
+>    ↓
+> 2. USB by-id + GStreamer 程序内稳定取帧
+>    ↓
+> 3. CameraConfig / FramePacket / 双 CaptureThread
+>    ↓
+> 4. 两路 Latest Frame + CLOCK_MONOTONIC 打戳
+>    ↓
+> 5. FramePairSynchronizer + sync metrics
+>    ↓
+> 6. Camera-aware Shared NPU Scheduler
+>    ↓
+> 7. Per-Channel SceneState
+>    ↓
+> 8. MultiCameraEventFusion
+>    ↓
+> 9. ASR query + Priority TTS 接入
+>    ↓
+> 10. Debug dual display
+>    ↓
+> 11. A/B benchmark + fault smoke
+>    ↓
+> 12. 文档、日志、最终 Phase 11 summary 收口
+> ```
+>
+> 每一步先保证功能正确，再进入下一步；如果某一步造成现有 FRONT 主链路明显 regression，优先回退该局部实现，而不是修改 Phase 1~10 已完成架构。
+>
+> ## 11.14 Phase Test
+>
+> 统一入口：
+>
+> ```bash
+> ./tools/bench.sh --phase 11 --duration 15
+> ```
+>
+> Phase 11 的性能 smoke 分成三个短模式，整体仍保持简短：
+>
+> ```text
+> A. SINGLE_FINAL
+>    当前 Phase 10 单 OV13855 最终版本
+>
+> B. DUAL_CAPTURE
+>    OV13855 + USB 同时采集
+>    仅 FRONT 进入 AI
+>
+> C. DUAL_AI_FUSION
+>    OV13855 + USB 同时采集
+>    两路共享 NPU
+>    Per-Channel SceneState
+>    Event Fusion 开启
+> ```
+>
+> 可以每种约 5 秒，或根据现有 bench 框架拆成独立 10~15 秒短测，但统计口径必须一致。
+>
+> 另做一个不计入性能数字的业务 smoke：
+>
+> ```text
+> FRONT 放置道路目标
+> +
+> NEAR 放置近场目标
+> +
+> 触发“前面有什么 / 近处有什么 / 周围安全吗”
+> +
+> 检查 Priority TTS 和融合事件
+> ```
+>
+> ## 11.15 Benchmark
+>
+> ### 每路性能
+>
+> ```text
+> FRONT capture FPS
+> NEAR capture FPS
+>
+> FRONT processed FPS
+> NEAR processed FPS
+>
+> FRONT preprocess P50/P95
+> NEAR preprocess P50/P95
+>
+> FRONT inference P50/P95
+> NEAR inference P50/P95
+>
+> FRONT E2E P50/P95
+> NEAR E2E P50/P95
+>
+> FRONT Frame Age P50/P95
+> NEAR Frame Age P50/P95
+>
+> FRONT overwritten
+> NEAR overwritten
+> ```
+>
+> ### 双路调度 / 系统资源
+>
+> ```text
+> worker task count by camera
+> scheduler starvation count
+> NPU load / frequency
+> CPU per-core utilization
+> CPU frequency
+> RSS
+> temperature
+> USB decode / capture CPU cost（能统计则记录）
+> ```
+>
+> ### 同步
+>
+> ```text
+> pair_match_rate
+> pair_delta_ms P50/P95/P99
+> pair_drop_front
+> pair_drop_near
+> ```
+>
+> Pair 指标是工程诊断指标，不作为像素级同步能力宣传。
+>
+> ### 事件
+>
+> ```text
+> camera event → fusion latency
+> fused event count
+> duplicate suppressed count
+> danger → TTS start latency
+> ASR query → TTS start latency
+> ```
+>
+> ## 11.16 Fault / Degrade Smoke
+>
+> 至少验证：
+>
+> ```text
+> USB 摄像头未插入
+> → FRONT 单摄主链路仍能启动
+>
+> USB capture 失败
+> → 不阻塞 OV13855 / NPU / SafetyEvent
+>
+> NEAR inference 跟不上
+> → Latest Frame 覆盖旧帧，不无限积压
+>
+> Debug/VNC 关闭
+> → headless 仍正常
+>
+> 程序退出
+> → 两路 capture / GStreamer / NPU 资源正确释放
+> ```
+>
+> 自动热插拔重连如果已有通用能力可直接复用；否则不作为 Phase 11 必须项，允许记录为 Backlog。
+>
+> ## 11.17 自动验收建议
+>
+> Phase 11 完成门：
+>
+> ```text
+> DUAL_CAPTURE_PASS
+>   两路摄像头均能持续取帧
+>   + USB 使用稳定 by-id
+>   + 无无限队列 / 无死锁
+>
+> DUAL_AI_PASS
+>   FRONT / NEAR 均有实际 NPU task
+>   + 无长期 starvation
+>   + Latest Frame 生效
+>
+> SYNC_OBSERVABLE_PASS
+>   host monotonic timestamp 已统一
+>   + pair_delta / match / drop 可量化
+>   + 不把 soft timestamp 宣传成 exposure sync
+>
+> EVENT_FUSION_PASS
+>   FRONT-only / NEAR-only / 双路同时风险三类场景均可生成合理事件
+>   + 短时间重复播报能去重
+>   + Priority TTS 继续工作
+>
+> MULTIMODAL_QUERY_PASS
+>   “前面有什么”
+>   “近处有什么”
+>   “周围安全吗”
+>   可以分别读取正确状态
+>
+> FALLBACK_PASS
+>   USB 不可用时可退化为现有单摄系统
+>   + 不影响 Phase 10 已完成功能
+> ```
+>
+> 性能回归判断：
+>
+> ```text
+> 以 SINGLE_FINAL 为 baseline。
+>
+> 若 DUAL_AI_FUSION 下 FRONT E2E P95
+> 相对 SINGLE_FINAL 回退 > 15%：
+>   先降低 NEAR inference cadence
+>   或调整 camera scheduling；
+>
+> 调整后仍 > 15%：
+>   标记 PERF_WARN，
+>   默认配置可采用“FRONT 高频 + NEAR 低频事件补充”，
+>   不允许为了双摄吞吐牺牲主安全链路实时性。
+> ```
+>
+> `pair_match_rate` 不作为 Phase 11 的硬失败条件；事件级 L2 同步是否可用，以最终 SafetyEvent 行为和事件时延为准。
+>
+> 最终：
+>
+> ```text
+> PHASE11_PASS =
+>   DUAL_CAPTURE_PASS
+>   && DUAL_AI_PASS
+>   && SYNC_OBSERVABLE_PASS
+>   && EVENT_FUSION_PASS
+>   && MULTIMODAL_QUERY_PASS
+>   && FALLBACK_PASS
+> ```
+>
+> ## 11.18 文档收口
+>
+> Phase 11 完成后一次性更新：
+>
+> ```text
+> README.md
+> docs/architecture.md
+> docs/benchmark.md
+> docs/open_source_adoption.md
+> multi_camera_sync.md
+> usb_show.md（仅在实际程序调用方式与当前验证记录发生变化时补充）
+> ```
+>
+> 建议新增：
+>
+> ```text
+> docs/multi_camera_phase11.md
+> ```
+>
+> 内容固定包括：
+>
+> ```text
+> 1. 为什么单摄存在近场视野盲区
+> 2. 为什么 OV13855 + UVC 天然不同步
+> 3. exposure sync / timestamp sync / frame matching 的区别
+> 4. 为什么本项目选事件级软同步而不是硬件 trigger
+> 5. FRONT / NEAR 的职责
+> 6. Shared NPU Pool 和 Latest Frame 架构
+> 7. FramePairSynchronizer 的算法与统计结果
+> 8. MultiCameraEventFusion 规则
+> 9. 单摄 vs 双摄 A/B benchmark
+> 10. 当前局限与后续可扩展方向
+> ```
+>
+> `open_source_adoption.md` 继续记录：
+>
+> - GStreamer / V4L2 UVC 接入来源；
+> - `AlertGateway` 的 multi-channel / channel_id / timestamp 思路；
+> - ApproximateTime / window matching 的参考来源；
+> - 哪些代码是现有 Phase 复用；
+> - 哪些是本项目新增的 ELF2 双摄适配与 Event Fusion。
+>
+> ## 11.19 Phase 11 最终可讲主线
+>
+> Phase 1~10 原有项目主线全部保留，Phase 11 在其后增加一个新的系统亮点：
+>
+> ```text
+> 单摄问题
+>   固定视场导致近场盲区
+>        ↓
+> 异构双摄
+>   OV13855 FRONT + USB UVC NEAR
+>        ↓
+> 多相机时序问题
+>   不同 sensor clock / 启动相位 / MIPI 与 UVC 采集路径
+>        ↓
+> 软件时序管理
+>   CLOCK_MONOTONIC
+>   + Latest Frame
+>   + 33ms FramePairSynchronizer
+>        ↓
+> RK3588 资源复用
+>   两路共享 RGA / Zero-Copy / NPU Worker Pool
+>        ↓
+> 业务层融合
+>   Per-Channel SceneState
+>   + 100~200ms Event Fusion
+>        ↓
+> 盲人交互
+>   自动危险播报
+>   + “前面 / 近处 / 周围”语音问询
+>        ↓
+> 数据证明
+>   单摄 / 双摄 A-B
+>   + pair jitter
+>   + Frame Age
+>   + NPU / CPU
+>   + danger→speech latency
+> ```
+>
+> 推荐最终描述：
+>
+> > 在已完成的 RK3588 低时延视觉、ASR/TTS 与 SafetyEvent 系统上进一步扩展 OV13855 + USB UVC 异构双摄，针对多相机天然不同步问题建立统一单调时钟与窗口配对统计，并通过 Shared NPU Worker Pool、Per-Channel SceneState 和事件级时序融合实现前向远景与近场盲区协同感知；在不引入高成本双目像素融合的情况下扩大道路风险覆盖范围，并用单摄/双摄 A-B、Frame Age、同步抖动和事件播报延迟证明系统实时性。
+>
+> ---
+>
+> # Phase 11 完成后的项目状态
+>
+> ```text
+> Phase 1~10：已完成的单摄 RK3588 多模态道路安全系统
+>          +
+> Phase 11：异构双摄远近视场协同感知
+>          ↓
+> Final System
+> ```
+>
+> Phase 11 完成后，本轮计划直接收口；不自动继续增加 Phase 12。后续只有在明确需要像素级双目、第二颗可 Trigger MIPI Sensor、深度 / segmentation / VLM 等新目标时，才另开新的独立计划。

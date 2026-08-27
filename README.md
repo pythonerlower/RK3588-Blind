@@ -1,8 +1,10 @@
-# RK3588 Blind — Phase 9 Final Integration
+# RK3588 Blind — Phase 12 最终系统与NPU负载矩阵
 
 本仓库在 RK3588 / ELF2 上以多阶段方式实现一个面向盲人道路安全的端上多模态系统。
 Phase 1–8 已经分别在宿主机和 ELF2 板上完成验收；Phase 9 把它们组合成可执行链路，
-Phase 10 仅做工程整理与文档收口，不引入新模型或新依赖。
+Phase 10 完成工程收口后，Phase 11 增加 OV13855 FRONT + Microdia USB UVC NEAR，
+通过共享 NPU pool、分路 SceneState 与事件级软同步补充近场视野；Phase 12进一步用
+FPS×核心数矩阵验证三核配置的适用边界。
 
 ```text
 OV13855 NV12 → Latest Frame → 最先空闲的 worker
@@ -17,6 +19,61 @@ OV13855 NV12 → Latest Frame → 最先空闲的 worker
                           └→ Phase 8 MPP H.264 + PC RTP Stream
 ```
 
+Phase 11 在该基线上增加：
+
+```text
+OV13855 / FRONT ─→ Latest[FRONT] ─┐
+                                  ├→ shared 3-worker RKNN pool
+USB MJPEG / NEAR ─→ Latest[NEAR] ─┘
+        └→ CLOCK_MONOTONIC + 33 ms FramePairSynchronizer（仅诊断）
+
+SceneState[FRONT/NEAR] → 150 ms Event Fusion → Priority TTS
+```
+
+它不是双目系统，不做视差、深度、像素融合或曝光同步。USB 不可用时自动保留 FRONT
+单摄链路；最终默认 cadence 是 FRONT 30、NEAR 30，三颗 NPU Core 均衡承担任务。
+
+## Phase 11 快速入口
+
+```bash
+# 中文说明：ELF2 构建 Phase11 与全部纯逻辑测试。
+cmake -S . -B build-phase11 -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DBUILD_RUNTIME=ON -DBUILD_TESTING=ON -DBUILD_AUDIO_RUNTIME=ON \
+  -DSHERPA_ONNX_ROOT=/home/elf/rk3588_blind_deps/phase6/sherpa-onnx-v1.12.23-linux-aarch64-shared-cpu
+cmake --build build-phase11 -j4
+ctest --test-dir build-phase11 --output-on-failure
+
+# 中文说明：三组 A/B 与 USB 缺失降级 smoke。
+./tools/bench.sh --phase 11 --duration 15 \
+  --binary ./build-phase11/yolov5_phase11
+```
+
+最终 ELF2：`PHASE11_PASS=1`；FRONT E2E P95 60.682→61.790 ms（+1.825%）；
+同步 delta P95 30.265 ms；两路零 starvation/零覆盖。详见
+`docs/multi_camera_phase11.md` 与 `logs/phase11/phase11_verification.md`。
+
+## Phase 12 NPU矩阵结论
+
+Phase12完成5组FRONT/NEAR FPS与1/2/3 worker的15-case矩阵，并补测6个边界case。
+最终规律是：单路/低负载用1核，双路突发通常需要2核，双路接近30+30 FPS且关注P95
+新鲜度时使用3核。最终默认保持3 worker、双路30 FPS；三核均衡是结果，Frame Age P95
+改善才是保留理由。
+
+**代码已收口并清理冗余文件，准备提交云端。**
+
+```bash
+# 中文说明：约90秒执行完整矩阵；debugfs负载采样需要同一终端的sudo凭据。
+sudo -v
+PHASE12_DURATION=6 ./scripts/phase12_npu_matrix.sh
+
+python3 tools/summarize_phase12.py \
+  --input-dir logs/phase12/matrix \
+  --csv logs/phase12/matrix_results.csv \
+  --markdown logs/phase12/matrix_results.md
+```
+
+详见 `logs/phase12/phase12_analysis.md`。
+
 主要行为：
 
 - `--preprocess opencv|rga`：保留 A/B 双后端；RGA 路径直接接收 NV12。
@@ -24,8 +81,8 @@ OV13855 NV12 → Latest Frame → 最先空闲的 worker
 - `--queue fifo|latest`：FIFO 用于基线比较；Latest Frame 始终覆盖未处理旧帧。
 - `--headless|--display`：benchmark 默认完全移除 GUI 关键路径。
 - 固定核绑定失败即终止初始化；不允许降级 AUTO 后生成伪三核 benchmark。
-- FIFO 使用最短 pending worker 优先；Latest 使用共享单槽，由空闲 worker 直接领取。
-- ELF2 三轮实测默认选择 1 worker；CLI 仍允许显式运行 1/2/3 worker。
+- FIFO 使用最短 pending worker 优先；Latest 为 FRONT/NEAR 各一槽，由空闲 worker领取。
+- Phase11 双摄实测默认选择 3 worker；Phase10 单摄回退仍为 1，CLI 支持 1/2/3。
 - `--worker-cpus` 只接受显式、无重复的 CPU ID，并回读确认。
 - `--mic-gain keep|max`（默认 keep）与 `--tts-volume 0..200`（默认 150），
   避免现场误触发最大硬件增益或制造 eSpeak 削波。
@@ -52,7 +109,7 @@ Media 441 段 H.264、30.017 fps、1.984 Mbps；PROFILE_RESTORE PASS。详见
 RK3588_blind/
 ├── CMakeLists.txt                 # 宿主机纯逻辑测试与 ELF2 板端程序的统一构建入口
 ├── config/
-│   └── default.yaml               # Phase 10 最终启动入口的契约文件
+│   └── default.yaml               # Phase 12 最终三核/双摄启动契约
 ├── src/
 │   ├── main_thread_camera.cpp     # CLI、摄像头、推理回调、显示/音频/录像编排
 │   ├── yolov5model.*              # 本地 RKNN context、copy/zero-copy 输入与安全 output 生命周期
@@ -64,34 +121,39 @@ RK3588_blind/
 │   │   ├── io_mode.*              # copy/zero-copy CLI 稳定枚举
 │   │   ├── phase9_config.*        # --safety-roi / --key-classes / --mic-gain / --tts-volume 解析
 │   │   ├── rknn_io_buffer.*       # RKNN DMA + RGA handle 的 RAII 与缓存所有权边界
-│   │   └── worker_scheduler.*     # 队列策略与最短 pending worker 选择
-│   ├── safety/                    # Phase 7 SceneState + SafetyEventEngine + CommandRouter
+│   │   ├── worker_scheduler.*     # 队列策略与最短 pending worker 选择
+│   │   └── camera_scheduler.*     # 双路 ready-camera round-robin
+│   ├── safety/                    # SceneState + SafetyEvent + MultiCameraEventFusion
 │   └── video/
 │       ├── letterbox.*            # 与硬件无关的 letterbox 参数和 bbox 逆映射
+│       ├── camera_types.*         # 摄像头角色、配置与统一软件时间戳
+│       ├── frame_pair_synchronizer.* # 固定窗口配对诊断
 │       ├── latest_frame.h         # 容量 1、覆盖旧帧、可停止唤醒的 mailbox
 │       └── rga_preprocess.*       # OpenCV/RGA 双后端；NV12→RGB ROI 写入
 ├── tests/
 │   ├── phase*_unit_tests.cpp      # 每阶段纯逻辑测试
 │   ├── phase6_audio_file_smoke.cpp# MIC→VAD→ASR→TTS 文件级烟测
 │   ├── phase7_scenario_smoke.cpp  # 风险/抢占确定性 scenario 烟测
-│   └── test_summarize_phase9.py   # Phase 9 汇总器回归测试
+│   └── test_summarize_phase*.py   # Phase 3–11 汇总器回归测试
 ├── tools/
-│   ├── bench.sh                   # Phase1~9 统一 benchmark 与 Phase5 自动回滚
+│   ├── bench.sh                   # Phase1~11功能benchmark与Phase5自动回滚
 │   ├── telemetry.py               # CPU/NPU/频率/RSS/温度只读采集
-│   ├── summarize_phase*.py        # Phase 5/7/9 汇总器
-│   └── summarize_phase9.py        # Phase 9 FINAL_PASS 判定
+│   ├── summarize_phase*.py        # Phase 3–12 汇总器
+│   └── summarize_phase12.py       # FPS×NPU核心矩阵汇总
 ├── scripts/
-│   ├── start.sh                   # Phase 10 最终启动入口；含 stock 恢复 trap
+│   ├── start.sh                   # Phase12验证的最终启动入口；含stock恢复trap
 │   ├── perf_profile.sh            # stock/balanced/benchmark 与单变量 sysfs profile
 │   ├── setup_mic_gain.sh          # NAU8822 ADC/PGA 加固脚本
 │   ├── phase5_probe.sh            # 只读 topology/BSP 节点探测
+│   ├── phase12_npu_matrix.sh      # 15-case NPU负载矩阵
 │   └── rk3588-blind-perf.service  # 可选 systemd oneshot 模板（默认不安装）
 ├── reports/                       # benchmark 生成物（不纳入 Git）
-├── logs/                          # 开发、调试和板端验证记录
+├── logs/                          # Phase1–12开发、调试和板端验证记录
 ├── docs/
-│   ├── architecture.md            # Phase 10 最终架构总结
-│   ├── benchmark.md               # Phase 10 最终 benchmark 总结
-│   ├── open_source_adoption.md    # Phase 10 上游项目采用说明
+│   ├── architecture.md            # Phase1–12最终架构总结
+│   ├── benchmark.md               # Phase1–12 benchmark总结
+│   ├── multi_camera_phase11.md    # 双摄时序、融合、性能与局限
+│   ├── open_source_adoption.md    # 上游项目采用说明
 │   ├── PHASE9_NOTES.md            # Phase 9 收口摘要与下一步
 │   ├── PROJECT_STATE.md           # 项目当前目标、状态、下一步
 │   └── OPEN_SOURCE.md             # 历史阶段的上游采用说明（Phase 1-6）
@@ -106,16 +168,16 @@ RK3588_blind/
 RKNN worker 独占一个 context 和输入 buffer；主程序只做编排。后处理继续链接
 `reference/` 的基线实现，Phase 2 本地模型层替换了其不安全的逐帧输入提交逻辑。
 
-## 启动入口（Phase 10）
+## 启动入口（Phase 12最终配置）
 
 ```bash
-# 中文说明：以 Phase 10 最终入口启动系统；自动应用 balanced profile 并在
-# 退出时恢复 stock。需要预先在 ELF2 上编译 build-phase9/yolov5_phase9。
-sudo ./scripts/start.sh
+# 中文说明：以Phase12验证的3-worker、双路30FPS配置启动；退出时恢复stock。
+# 中文说明：主程序保持桌面用户权限以访问 PulseAudio；只预热 sysfs 所需 sudo。
+sudo -v && ./scripts/start.sh
 
-# 中文说明：开发期测试与回归仍走 tools/bench.sh：
-./tools/bench.sh --phase 9 --duration 15 \
-  --binary ./build-phase9/yolov5_phase9
+# 中文说明：功能/降级回归仍走Phase11统一入口。
+./tools/bench.sh --phase 11 --duration 15 \
+  --binary ./build-phase11/yolov5_phase11
 ```
 
 ## ELF2 依赖
@@ -165,8 +227,8 @@ ctest --test-dir build-phase6 --output-on-failure
 ## 运行
 
 ```bash
-# 中文说明：Phase 10 推荐入口，自动应用 balanced profile 与退出时恢复 stock。
-sudo ./scripts/start.sh
+# 中文说明：Phase12最终入口，自动应用balanced profile与退出时恢复stock。
+sudo -v && ./scripts/start.sh
 
 # 中文说明：开发期手动启动，使用 headless 与最近一帧策略。
 ./build-phase9/yolov5_phase9 \
@@ -175,13 +237,14 @@ sudo ./scripts/start.sh
   --headless --no-video-output --duration 15
 ```
 
-## Phase 10 文档
+## 最终文档
 
 - `docs/architecture.md`：模块拓扑、数据流、模块依赖表、关键状态机、资源分配。
-- `docs/benchmark.md`：测试环境、验收方法、Phase 1-9 关键结果、Phase 9 三轮实测表、复现命令。
+- `docs/benchmark.md`：Phase1–12关键结果、Phase11验收和Phase12矩阵。
 - `docs/open_source_adoption.md`：上游项目采用表、ELF2 适配要点、License 与分发说明。
-- `config/default.yaml`：Phase 10 启动入口契约；与 `scripts/start.sh`、`docs/architecture.md` 同步。
-- `scripts/start.sh`：Phase 10 最终启动入口，含 stock 恢复 trap。
+- `config/default.yaml`：Phase12最终启动契约；与`scripts/start.sh`、架构文档同步。
+- `scripts/start.sh`：Phase12验证的最终启动入口，含stock恢复trap。
+- `logs/phase12/phase12_analysis.md`：核心数收益边界、日志验证和外部资料。
 
 ## Phase 6 运行与验收
 

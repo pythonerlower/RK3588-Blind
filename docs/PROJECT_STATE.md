@@ -2,67 +2,61 @@
 
 ## Current Goal
 
-Phase 10 工程收口已完成：配置与启动方式以 `config/default.yaml` 为主入口，
-`scripts/start.sh` 为唯一启动脚本，Phase 1-9 的实测结论沉淀到
-`docs/architecture.md`、`docs/benchmark.md`、`docs/open_source_adoption.md`，
-`README.md` 与本文件提供项目最终形态。本阶段不再引入新模型或新依赖，仅做
-工程整理、文档收口与 License / 分发合规梳理。
+Phase12已在Phase11异构双摄最终系统上完成FPS×NPU核心数矩阵，确定最终配置为
+3 worker、FRONT/NEAR均30 FPS。**当前目标是完成代码收口、云端保存与提交**。
 
 ## Acceptance Criteria
 
-- `scripts/start.sh` 在 ELF2 上能完成依赖检查、应用 balanced profile、
-  启动 `yolov5_phase9`、并在退出时无条件恢复 stock。
-- `config/default.yaml` 任意字段修改后，`scripts/start.sh` 与 `docs/architecture.md`
-  仍能描述同一行为，不出现两个事实源。
-- `docs/architecture.md` 必须完整列出每个静态库的职责边界、状态机、宏组合。
-- `docs/benchmark.md` 必须把 Phase 1-9 的关键结论统一成可被外部复现的命令。
-- `docs/open_source_adoption.md` 必须包含上游 commit / version、License、
-  复用方式与 ELF2 适配点；对外分发合规说明必须明确。
-- `README.md` 顶部必须直接给出 Phase 10 入口命令、ELF2 依赖、构建步骤。
+- Phase12矩阵15-case + 6边界复测全部通过，无推理失败，worker正确排空。
+- 双路AI的FRONT E2E P95相对SINGLE_FINAL回退不超过15%。
+- 核心数决策同时依据吞吐、queue wait、Frame Age P95、NPU load和RSS。
+- 两路独立采集，任何一路不反压另一条链路；USB 使用稳定 by-id。
+- FRONT/NEAR 均有真实 NPU task，Latest Frame 有界且无长期 starvation。
+- CLOCK_MONOTONIC、pair delta/match/drop 可观察，不宣称曝光同步。
+- FRONT-only、NEAR-only、融合、cooldown 和三类语音问询有确定性验证。
+- USB 缺失时退化为 Phase 10 FRONT 单摄，进程继续成功运行。
 
 ## Current Status
 
-Phase 10 已完成工程整理；Phase 9 在 ELF2 板端三轮实测仍为 **FINAL_PASS**。
-所有交付文件均已纳入 `phase10` 分支，可作为最终交付基线。
+`PHASE12_PASS=1`。Phase12完成15个矩阵case和6个边界复测，全部运行门通过。
+宿主机与ELF2均为17/17 CTest；最终配置共享3个独立RKNN context并绑定Core0/1/2。
+**代码已完成收口，准备提交云端。**
 
 ## Completed
 
-- 新增 `config/default.yaml`：runtime / model / safety / audio / media /
-  profile / logging 共七区段。
-- 新增 `scripts/start.sh`：依赖检查 + balanced profile + 主程序 + stock
-  恢复 trap。
-- 新增 `docs/architecture.md`：模块拓扑、数据流、模块依赖表、状态机、
-  资源分配、配置契约、可恢复性。
-- 新增 `docs/benchmark.md`：测试环境、验收方法、Phase 1-9 关键结果、
-  Phase 9 三轮实测、复现命令、不可作为证据的结论。
-- 新增 `docs/open_source_adoption.md`：上游 commit / version、License、
-  复用方式、ELF2 适配要点、对外分发说明。
-- 更新 `README.md`：项目入口、文件结构、运行示例、Phase 10 文档索引。
-- 更新 `docs/PROJECT_STATE.md`：Current Goal 转为 Phase 10；Next Step
-  指向分发/合规等真正交付动作。
+- CameraConfig、FrameMetadata、CLOCK_MONOTONIC 时间戳和安全 by-id 校验。
+- 双路独立 GStreamer capture；USB MJPEG→jpegdec→NV12。
+- 两路各一格 Latest Frame、round-robin、共享 3-context RKNN pool。
+- 固定容量 FramePairSynchronizer 与 P50/P95/P99/drop 指标。
+- Per-Channel SceneState/SafetyEventEngine、150 ms Event Fusion 与 cooldown。
+- "前面有什么 / 近处有什么 / 周围安全吗"路由；真实 TTS 播放 smoke 通过。
+- 单摄、双采集、双 AI、USB 缺失四模式 benchmark 与中文日志收口。
+- Phase12矩阵脚本、自动汇总器、原始NPU load/telemetry和原因分析已收口。
+- VNC双画面已在1024×600桌面人工确认，并调整为960×360完整可见。
+- 扬声器无声确认是P19连接器压力敏感型间歇接触故障，不修改播放代码。
+- **Phase12 FPS×NPU核心矩阵完成，1/2/3核适用区间已确定。**
+- **代码收口完成，空目录(debug/lib)和冗余PDF已清理。**
 
 ## Decisions
 
-- 任何字段最终来源都是 `config/default.yaml`；CLI 覆盖只允许在
-  `scripts/start.sh` 顶部以常量表达。
-- `phase10` 分支一个提交对应一个逻辑变化，与 Constitution 第 17 条一致。
-- 对外分发必须连同 `eSpeak-ng`、`YOLOv5` 原始 License；模型二进制不进仓库。
-- 任何对外数字必须能由 `reports/phaseN_*` 三件套重新生成。
+- 软同步仅是软件到达时间匹配；`driver_pts_ns=0` 时明确表示当前后端未提供可靠值。
+- NEAR 未标定时不输出米数；当前模型不声明台阶、坑洞、路沿识别能力。
+- 3 worker 是 Phase11 双摄配置；Phase10 单摄回退 benchmark 保持 1 worker。
+- `pair_match_rate` 受异构采集率影响，不作为硬门；SafetyEvent 不等待 frame pair。
+- NPU核心数按负载选择：低负载1核、双路突发2核、双路30+30且关注P95时3核。
+- 不重复提交同一帧制造NPU利用率；多context提升帧间并行，不缩短单帧推理。
 
 ## Known Limitations
 
-- 30 分钟以上媒体稳定性、掉电文件尾部尚未验证。
-- 真实道路 DANGER ROI 实景证据未完成（当前为合成 bbox + 真人现场 5 条命令 3/5）。
-- ONNX Runtime 内部线程与 A76 的 affinity 单变量 A/B 尚未完成。
-- eSpeak-ng 对外分发的 GPL 合规尚未进入最终发布审查。
-- `docs/OPEN_SOURCE.md` 为历史阶段记录，与 `docs/open_source_adoption.md`
-  共同保留，新内容只追加到 `open_source_adoption.md`。
+- USB UVC 当前可接近 30 FPS；更换设备或 USB 拓扑后仍需重新确认协商帧率。
+- 自动危险TTS在持续DANGER场景会使half-duplex长期抑制ASR；人工语音演示当前使用
+  `--no-detection-audio`，后续需要设计播报合并/限频策略。
+- 真实道路双风险摆拍的可重复场景仍需进一步整理；事件融合已有确定性测试和现场日志。
+- 自动热插拔重连未实现；当前支持启动/运行期失败后的 FRONT 降级。
+- Phase10 已知的长稳、掉电文件尾部和 GPL 分发审查仍未完成。
 
 ## Next Step
 
-后续真正交付动作：
-
-1. 执行 30 分钟以上 ELF2 长稳验证，并入 `logs/phase10/`。
-2. 完成 eSpeak-ng GPL 合规审查与对外分发策略。
-3. 增加真实道路目标 DANGER ROI 实景证据。
-4. 整理面试主线文档并挂到 `docs/interview_mainline.md`。
+1. 设计自动危险播报合并/限频，避免half-duplex使ASR饥饿。
+2. 若产品要求热插拔，再增加有上限退避的UVC重连状态机。
+3. 完成30分钟以上长稳、掉电媒体尾部和GPL分发审查。
